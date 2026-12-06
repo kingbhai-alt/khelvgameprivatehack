@@ -975,6 +975,77 @@ test('12-Core Engine achieves >= 76% 2-Level Fix-Win rate across all 1,499 WinGo
   assert.ok(u2WinPct >= 76, `Expected >= 76% 2-LVL Fix-Win rate on 1,499 30S draws, got ${u2WinPct.toFixed(2)}%`);
 });
 
+test('mineBigSmallSequences enforces length 2..5 windows, minSampleCount >= 3, exact hit rate and frequency formulas', async () => {
+  const { mineBigSmallSequences } = await import('./sequenceMining');
+
+  // Chronological sequence (oldest -> newest):
+  // B, B, S, B, B, S, B, B, B, S, B, B  (12 periods)
+  const chron = [
+    'BIG', 'BIG', 'SMALL',
+    'BIG', 'BIG', 'SMALL',
+    'BIG', 'BIG', 'BIG',
+    'SMALL', 'BIG', 'BIG',
+  ] as const;
+  const sizesDesc = [...chron].reverse();
+
+  const report = mineBigSmallSequences(sizesDesc, {
+    minLength: 2,
+    maxLength: 5,
+    minSampleCount: 3,
+  });
+
+  assert.equal(report.minLength, 2);
+  assert.equal(report.maxLength, 5);
+  assert.equal(report.minSampleCount, 3);
+  assert.equal(report.observedTotalPeriods, 12);
+  assert.equal(report.totalCatalogCombinations, 60);
+
+  assert.ok(report.qualifiedSequences.length > 0);
+  for (const seq of report.qualifiedSequences) {
+    assert.ok(seq.length >= 2 && seq.length <= 5, `Unexpected length ${seq.length}`);
+    assert.ok(seq.samples >= 3, `Expected samples >= 3, got ${seq.samples}`);
+    assert.equal(seq.qualified, true);
+    assert.equal(seq.historicalHitRate, Math.max(seq.nextBigCount, seq.nextSmallCount) / seq.samples);
+    assert.equal(seq.frequency, seq.count / 12);
+  }
+
+  const bb = report.qualifiedSequences.find((s) => s.patternCode === 'BB');
+  assert.ok(bb, 'BB should qualify with samples=4');
+  assert.equal(bb.count, 5);
+  assert.equal(bb.samples, 4);
+  assert.equal(bb.nextBigCount, 1);
+  assert.equal(bb.nextSmallCount, 3);
+  assert.equal(bb.predictedNext, 'SMALL');
+  assert.equal(bb.historicalHitRate, 3 / 4);
+  assert.equal(bb.frequency, 5 / 12);
+
+  const bbs = report.qualifiedSequences.find((s) => s.patternCode === 'BBS');
+  assert.ok(bbs, 'BBS should qualify with samples=3');
+  assert.equal(bbs.historicalHitRate, 1);
+  assert.equal(bbs.predictedNext, 'BIG');
+  assert.equal(bbs.frequency, 3 / 12);
+
+  assert.equal(
+    report.qualifiedSequences.some((s) => s.patternCode === 'BBB'),
+    false
+  );
+
+  assert.deepEqual(
+    report.liveWindows.map((w) => w.patternCode),
+    ['BB', 'SBB', 'BSBB', 'BBSBB']
+  );
+
+  const merged30s = mergeWith500Dataset([], '30S');
+  const nums30s = merged30s.map((d) => Number(d.number));
+  const periods30s = merged30s.map((d) => d.issueNumber);
+  const pred30s = jujutsu_high_winning_predictor('20261206100050086', nums30s, null, 1, nums30s[0], false, periods30s, []);
+  assert.ok(pred30s.sequenceMining, 'jujutsu_high_winning_predictor must populate sequenceMining');
+  assert.ok(pred30s.backtestSummary?.sequenceMining, 'backtestSummary must populate sequenceMining');
+  assert.equal(pred30s.sequenceMining.liveWindows.length, 4);
+  assert.equal(pred30s.sequenceMining.totalCatalogCombinations, 60);
+  assert.ok(pred30s.sequenceMining.totalQualifiedPatterns >= 55);
+});
+
 
 
 

@@ -32,6 +32,7 @@ import {
   QuantumDriftResult,
 } from '../services/lotteryService';
 import { Pattern3To10Analysis } from './patternCombinationEngine';
+import { SequenceMiningReport } from './sequenceMining';
 import { evaluateTwelveCoreEngine, TwelveCoreAnalysis } from './twelveCoreEngine';
 
 export type PredictionResult = 'BIG' | 'SMALL';
@@ -151,6 +152,7 @@ export interface JujutsuPrediction {
   backtestSummary?: BacktestSummary;
   dtrAnalysis?: DynamicTrendRecognitionResult;
   patternMatrix3To10?: Pattern3To10Analysis;
+  sequenceMining?: SequenceMiningReport;
   recoveryModeActive?: boolean;
   highWinVerification?: HighWinVerificationReport;
   twelveCore?: TwelveCoreAnalysis;
@@ -1849,6 +1851,7 @@ export function jujutsu_high_winning_predictor(
     backtestSummary,
     dtrAnalysis,
     patternMatrix3To10,
+    sequenceMining: backtestSummary.sequenceMining,
     recoveryModeActive: effectiveRecovery,
     highWinVerification: backtestSummary.highWinVerification,
     twelveCore,

@@ -3564,14 +3564,14 @@
     "geminiLastSuccessAt": 1796376216714,
     "nvidiaTotal": 13,
     "nvidiaWins": 5,
-    "nvidiaCallsAttempted": 22,
-    "nvidiaCallsSucceeded": 22,
-    "nvidiaTokensUsed": 107897,
-    "nvidiaLastLatencyMs": 2335,
+    "nvidiaCallsAttempted": 24,
+    "nvidiaCallsSucceeded": 24,
+    "nvidiaTokensUsed": 118025,
+    "nvidiaLastLatencyMs": 2223,
     "nvidiaLastHttpStatus": 200,
     "nvidiaLastError": null,
-    "nvidiaLastCallAt": 1796566832757,
-    "nvidiaLastSuccessAt": 1796566832757
+    "nvidiaLastCallAt": 1796567623101,
+    "nvidiaLastSuccessAt": 1796567623101
   },
   "TRX_1M": {
     "mode": "TRX_1M",

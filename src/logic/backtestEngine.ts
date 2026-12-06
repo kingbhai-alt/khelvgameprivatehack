@@ -11,6 +11,7 @@ import {
   evaluateLength3To10PatternMatrix,
   Pattern3To10Analysis,
 } from './patternCombinationEngine';
+import { mineBigSmallSequences, SequenceMiningReport } from './sequenceMining';
 
 export type SizeLabel = 'BIG' | 'SMALL';
 
@@ -112,6 +113,7 @@ export interface BacktestSummary {
   digitProbabilities: Array<{ digit: number; probability: number; hits: number }>;
   windowAnalytics: WindowBlockStat[];
   patternMatrix3To10?: Pattern3To10Analysis;
+  sequenceMining?: SequenceMiningReport;
   recoveryModeActive?: boolean;
   highWinVerification?: HighWinVerificationReport;
 }
@@ -1755,8 +1757,13 @@ export function runFull500RoundBacktest(
     pushCausalTransition(idx);
   }
 
-  // Evaluate upcoming target period on 100% FULL dataset + Exhaustive Length 3..10 Pattern Matrix (4,080 Transitions)
+  // Evaluate upcoming target period on 100% FULL dataset + Exhaustive Length 3..10 Pattern Matrix + Length 2..5 Sequence Mining
   const patternMatrix3To10 = evaluateLength3To10PatternMatrix(sizesDesc, currentLevel, recoveryMode);
+  const sequenceMining = mineBigSmallSequences(sizesDesc, {
+    minLength: 2,
+    maxLength: 5,
+    minSampleCount: 3,
+  });
   const upcomingEval = evaluateMethodsOnSlice(targetPeriod, rawIntsDesc, sizesDesc, true);
   const upcomingVotes = { ...upcomingEval.votes };
   upcomingVotes.EXHAUSTIVE_PATTERN_3_10_MATRIX = patternMatrix3To10.recommendedSize;
@@ -2175,6 +2182,7 @@ export function runFull500RoundBacktest(
     digitProbabilities,
     windowAnalytics,
     patternMatrix3To10,
+    sequenceMining,
     recoveryModeActive: recoveryMode,
     highWinVerification,
   };

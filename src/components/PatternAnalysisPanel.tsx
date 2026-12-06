@@ -4,10 +4,12 @@ import { DrawItem, LotteryStats, WinGoMode, isK3Game } from '../services/lottery
 import { ClusterVote, get_big_small, UserCalculationDetail, DynamicTrendRecognitionResult } from '../logic/jujutsuEngine';
 import { TwelveCoreAnalysis } from '../logic/twelveCoreEngine';
 import { BacktestSummary } from '../logic/backtestEngine';
+import { mineBigSmallSequences } from '../logic/sequenceMining';
 import { GeminiLiveInsight, ServerAiStatus } from '../services/aiService';
 import { SelfLearningState } from '../logic/aiSelfLearningEngine';
 import { PatternMomentumWidget } from './PatternMomentumWidget';
 import { MarketVolatilityHeatmap } from './MarketVolatilityHeatmap';
+import { SequenceMiningCard } from './SequenceMiningCard';
 import { GameBall3D } from './GameBall3D';
 
 interface PatternAnalysisPanelProps {
@@ -290,6 +292,17 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
     return (drawItems || []).slice(0, 16);
   }, [recentTape, drawItems]);
 
+  const sequenceMiningReport = useMemo(() => {
+    if (backtestSummary?.sequenceMining) return backtestSummary.sequenceMining;
+    if (!drawItems || drawItems.length < 2) return null;
+    const sizesDesc = drawItems.map((d) => get_big_small(Number(d.number) || 0, isK3));
+    return mineBigSmallSequences(sizesDesc, {
+      minLength: 2,
+      maxLength: 5,
+      minSampleCount: 3,
+    });
+  }, [backtestSummary?.sequenceMining, drawItems, isK3]);
+
   const milestoneTargets = [10, 25, 50, 100];
   const nvidiaConfigured = Boolean(serverAiStatus?.nvidiaConfigured);
   const isNvidiaCommander =
@@ -452,6 +465,11 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
           </div>
         </section>
       )}
+
+      {/* =====================================================================
+          SEQUENCE MINING (CONSECUTIVE LENGTH 2-5 BIG/SMALL WINDOWS)
+         ===================================================================== */}
+      {sequenceMiningReport && <SequenceMiningCard report={sequenceMiningReport} />}
 
       {/* =====================================================================
           FEATURE 1 (MOVED TO TAB 2): GPT-6.1-SOL + GEMINI AI COMMAND BRAIN
