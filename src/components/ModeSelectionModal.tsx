@@ -33,7 +33,7 @@ export const ModeSelectionModal: React.FC<ModeSelectionModalProps> = ({
   const handleSelect = async (mode: WinGoMode) => {
     setSelected(mode);
     setIsConnecting(true);
-    setStatusText(`Loading 3,197+ Round Historical DB for WinGo ${mode}...`);
+    setStatusText(`Loading 4,196+ Round Historical DB for WinGo ${mode}...`);
     await new Promise((r) => setTimeout(r, 300));
     setStatusText(`Arming 12-Core Walk-Forward, 34 Algos & 2-LVL Fix-Win...`);
     await new Promise((r) => setTimeout(r, 260));
@@ -53,7 +53,7 @@ export const ModeSelectionModal: React.FC<ModeSelectionModalProps> = ({
       id: '1M',
       title: 'WinGo 1M',
       interval: '60s ROUND',
-      tag: '3,197+ DB BACKTESTED',
+      tag: '4,196+ DB BACKTESTED',
       desc: '12-Core Anti-Stuck V15 + 34-Algo Convergence · 2-Level Fix-Win Flow',
       cardBg: 'bg-[#DCFCE7] hover:bg-[#bbf7d0]',
       badgeBg: 'bg-[#4ADE80]',

@@ -1100,7 +1100,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
               KHELV GAME PENEL · QUANT CORE ARCHITECTURE
             </h2>
             <p className="text-xs text-[#111318]/80 leading-relaxed mb-3 font-medium">
-              3,136,000+ Consensus Nodes synchronized with 3,197+ historical rounds, 12-Core Walk-Forward Anti-Stuck V15, 34 mathematical algorithms (including 4,080 Length 3–10 Size Matrix + Mirror, Dragon, ZigZag &amp; Staircase Shield), and 170,000 real calculations.
+              3,136,000+ Consensus Nodes synchronized with 4,196+ historical rounds, 12-Core Walk-Forward Anti-Stuck V15, 34 mathematical algorithms (including 4,080 Length 3–10 Size Matrix + Mirror, Dragon, ZigZag &amp; Staircase Shield), and 170,000 real calculations.
             </p>
             <div className="space-y-2 text-xs font-mono tabular-nums">
               {[

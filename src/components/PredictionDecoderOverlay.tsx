@@ -23,7 +23,7 @@ const TERMINAL_STAGES = [
   {
     atPct: 0,
     code: '0x01',
-    title: 'MOUNTING 3,197+ HISTORICAL MATRIX',
+    title: 'MOUNTING 4,196+ HISTORICAL MATRIX',
     resolvedText: 'BUFFER LOCKED · FULL REGIME MEMORY',
   },
   {
@@ -123,7 +123,7 @@ export const PredictionDecoderOverlay: React.FC<PredictionDecoderOverlayProps> =
   const dynamicStages = [
     {
       ...TERMINAL_STAGES[0],
-      title: `FULL-HISTORY SCAN (${datasetSize || 3197} ROUNDS)`,
+      title: `FULL-HISTORY SCAN (${datasetSize || 4196} ROUNDS)`,
       resolvedText: `100% HISTORY VERIFIED · ZERO TRUNCATION`,
     },
     TERMINAL_STAGES[1],
@@ -202,7 +202,7 @@ export const PredictionDecoderOverlay: React.FC<PredictionDecoderOverlayProps> =
                   {scrambleSize}
                 </div>
                 <div className="inline-block px-2 py-0.5 rounded-full bg-white border border-[#111318] text-[10px] font-mono font-bold text-[#111318]">
-                  {datasetSize || 3197} Rds Backtested
+                  {datasetSize || 4196} Rds Backtested
                 </div>
               </div>
 

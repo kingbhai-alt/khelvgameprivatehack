@@ -69,27 +69,29 @@ interface CoreSignal {
  */
 function evalCore1NgramMarkov(sizesDesc: TwelveCoreSide[]): CoreSignal {
   const n = sizesDesc.length;
-  // Adaptive recent transition Markov prior (last 48 rounds stay vs flip)
-  let stayPrior = 2;
-  let flipPrior = 2;
-  const pLim = Math.min(n - 1, 48);
-  for (let i = 0; i < pLim; i++) {
-    const rw = i < 16 ? 1.5 : 1.0;
-    if (sizesDesc[i] === sizesDesc[i + 1]) stayPrior += rw;
-    else flipPrior += rw;
-  }
   const s0 = sizesDesc[0] || 'BIG';
-  const priorBig = s0 === 'BIG' ? stayPrior / (stayPrior + flipPrior) : flipPrior / (stayPrior + flipPrior);
-  let weightedBig = priorBig * 2.2;
-  let weightedSmall = (1 - priorBig) * 2.2;
+  // Class-conditional asymmetric Markov transition over last 72 rounds
+  let condBig = 3;
+  let condSmall = 3;
+  const pLim = Math.min(n - 1, 72);
+  for (let i = 0; i < pLim; i++) {
+    if (sizesDesc[i + 1] === s0) {
+      const rw = i < 20 ? 1.4 : i < 45 ? 1.0 : 0.7;
+      if (sizesDesc[i] === 'BIG') condBig += rw;
+      else condSmall += rw;
+    }
+  }
+  const priorBig = condBig / (condBig + condSmall);
+  let weightedBig = priorBig * 2.4;
+  let weightedSmall = (1 - priorBig) * 2.4;
   let bestHitOrder = 1;
   let bestSeqPct = Math.round(Math.max(priorBig, 1 - priorBig) * 100);
 
-  for (let order = 1; order <= 3; order++) {
-    if (n <= order + 6) continue;
+  for (let order = 2; order <= 4; order++) {
+    if (n <= order + 8) continue;
     let matchBig = 0;
     let matchSmall = 0;
-    const scanLimit = Math.min(n - order - 1, 110);
+    const scanLimit = Math.min(n - order - 1, 140);
     for (let i = 1; i <= scanLimit; i++) {
       let ok = true;
       for (let k = 0; k < order; k++) {
@@ -99,18 +101,17 @@ function evalCore1NgramMarkov(sizesDesc: TwelveCoreSide[]): CoreSignal {
         }
       }
       if (ok) {
-        const recW = i < 32 ? 1.5 : i < 72 ? 1.15 : 0.85;
+        const recW = i < 40 ? 1.4 : i < 90 ? 1.05 : 0.75;
         if (sizesDesc[i - 1] === 'BIG') matchBig += recW;
         else matchSmall += recW;
       }
     }
     const tot = matchBig + matchSmall;
-    const minSamples = order === 1 ? 6 : order === 2 ? 6 : 8;
-    if (tot >= minSamples) {
-      const pBig = (matchBig + 4.0) / (tot + 8.0);
+    if (tot >= 7) {
+      const pBig = (matchBig + 5.0) / (tot + 10.0);
       const edge = Math.abs(pBig - 0.5);
-      if (edge >= 0.03) {
-        const orderW = (0.7 + order * 0.15) * Math.min(1, tot / 14);
+      if (edge >= 0.04) {
+        const orderW = (0.65 + order * 0.12) * Math.min(1, tot / 14);
         weightedBig += pBig * orderW;
         weightedSmall += (1 - pBig) * orderW;
         const domPct = Math.round(Math.max(pBig, 1 - pBig) * 100);
@@ -305,7 +306,7 @@ function evalCore6TripleEmaMacd(sizesDesc: TwelveCoreSide[]): CoreSignal {
 }
 
 function evalCore7ConnorsRsiBollingerZ(numsDesc: number[], isK3: boolean): CoreSignal {
-  // 3-period RSI on recent numbers + 20-period Bollinger Z-score + adaptive sticky-trend alignment
+  // 3-period RSI on recent numbers + 20-period Bollinger Z-score + 20-round regime stickiness alignment
   const recentChrono = numsDesc.slice(0, Math.min(20, numsDesc.length)).slice().reverse();
   let gains = 0.5;
   let losses = 0.5;
@@ -324,11 +325,10 @@ function evalCore7ConnorsRsiBollingerZ(numsDesc: number[], isK3: boolean): CoreS
   const std = Math.max(0.8, Math.sqrt(variance));
   const lastVal = recentChrono[recentChrono.length - 1] ?? (isK3 ? 10 : 4.5);
   const zScore = (lastVal - mean) / std;
-  const mid = isK3 ? 10.5 : 4.5;
 
-  // Measure local regime stickiness over last 16 transitions
+  // Measure local regime stickiness over last 20 transitions
   let stayCount = 0;
-  const regimeLen = Math.min(numsDesc.length - 1, 16);
+  const regimeLen = Math.min(numsDesc.length - 1, 20);
   for (let i = 0; i < regimeLen; i++) {
     if (getSize(numsDesc[i], isK3) === getSize(numsDesc[i + 1], isK3)) stayCount++;
   }
@@ -336,19 +336,19 @@ function evalCore7ConnorsRsiBollingerZ(numsDesc: number[], isK3: boolean): CoreS
   const lastSize = getSize(numsDesc[0] ?? 5, isK3);
 
   let vote: TwelveCoreSide;
-  if (stayRate >= 0.52) {
+  if (stayRate >= 0.5) {
     // Sticky momentum regime: ride active pressure instead of premature reversal
     if (rsi >= 60 || zScore >= 0.45) vote = 'BIG';
     else if (rsi <= 40 || zScore <= -0.45) vote = 'SMALL';
     else vote = lastSize;
   } else {
-    // Choppy / mean-reverting regime
+    // Choppy / alternating regime
     if (rsi <= 26 || zScore <= -1.35) {
       vote = 'BIG';
     } else if (rsi >= 76 || zScore >= 1.35) {
       vote = 'SMALL';
     } else {
-      vote = mean >= mid ? 'BIG' : 'SMALL';
+      vote = lastSize === 'BIG' ? 'SMALL' : 'BIG';
     }
   }
 
