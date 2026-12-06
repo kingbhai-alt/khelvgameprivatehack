@@ -4,11 +4,12 @@ import { LIVE_BATCH_20261127_NIGHT } from '../data/liveBatch20261127Night';
 import { LIVE_BATCH_20261128_29 } from '../data/liveBatch20261128_29';
 import { LIVE_BATCH_20261129_MID } from '../data/liveBatch20261129Mid';
 import { LIVE_BATCH_20261129_NIGHT } from '../data/liveBatch20261129Night';
+import { LIVE_BATCH_20261205_30S } from '../data/liveBatch20261205_30S';
 
 /**
  * WinGo Lottery Service
  * Connects to live WinGo Draw API (30S, 1M, TRX_1M, K3_1M modes)
- * Merges live API draws with the combined 2,697+ round JaiClub + Kurma + Live historical dataset & Cloud SQL DB records.
+ * Merges live API draws with the combined 3,197+ round JaiClub + Kurma + Live historical dataset & Cloud SQL DB records.
  */
 
 export interface DrawItem {
@@ -132,6 +133,10 @@ export function getLiveBatch20261129NightDrawItems(type: WinGoMode): DrawItem[] 
   return recordsToDrawItems(LIVE_BATCH_20261129_NIGHT, type);
 }
 
+export function getLiveBatch20261205_30SDrawItems(type: WinGoMode): DrawItem[] {
+  return recordsToDrawItems(LIVE_BATCH_20261205_30S, type);
+}
+
 const staticDatasetCache = new Map<WinGoMode, DrawItem[]>();
 
 function compareIssueDesc(aIssue: string, bIssue: string): number {
@@ -174,6 +179,11 @@ function getStaticBaseDataset(type: WinGoMode): DrawItem[] {
   for (const nightLateBatchItem of getLiveBatch20261129NightDrawItems(type)) {
     if (nightLateBatchItem.issueNumber && !map.has(nightLateBatchItem.issueNumber)) {
       map.set(nightLateBatchItem.issueNumber, nightLateBatchItem);
+    }
+  }
+  for (const batch30SItem of getLiveBatch20261205_30SDrawItems(type)) {
+    if (batch30SItem.issueNumber && !map.has(batch30SItem.issueNumber)) {
+      map.set(batch30SItem.issueNumber, batch30SItem);
     }
   }
 

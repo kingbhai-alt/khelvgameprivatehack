@@ -7,6 +7,7 @@ import { LIVE_BATCH_20261127_NIGHT } from '../data/liveBatch20261127Night.ts';
 import { LIVE_BATCH_20261128_29 } from '../data/liveBatch20261128_29.ts';
 import { LIVE_BATCH_20261129_MID } from '../data/liveBatch20261129Mid.ts';
 import { LIVE_BATCH_20261129_NIGHT } from '../data/liveBatch20261129Night.ts';
+import { LIVE_BATCH_20261205_30S } from '../data/liveBatch20261205_30S.ts';
 
 export interface StoredDrawItem {
   issueNumber: string;
@@ -65,6 +66,7 @@ function getAllHistoricalSeedRecords() {
     LIVE_BATCH_20261128_29,
     LIVE_BATCH_20261129_MID,
     LIVE_BATCH_20261129_NIGHT,
+    LIVE_BATCH_20261205_30S,
   ]) {
     for (const item of batch) {
       if (item.period && !byPeriod.has(item.period)) {

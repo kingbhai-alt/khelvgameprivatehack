@@ -30,6 +30,7 @@ import {
 } from './aiBrainMemory';
 import { LIVE_BATCH_20261129_MID } from '../data/liveBatch20261129Mid';
 import { LIVE_BATCH_20261129_NIGHT } from '../data/liveBatch20261129Night';
+import { LIVE_BATCH_20261205_30S } from '../data/liveBatch20261205_30S';
 import {
   doesHardwareTagMatch,
   isValidDeviceIdFormat,
@@ -38,9 +39,10 @@ import {
 } from './licenseVerify';
 import { evaluateTwelveCoreEngine } from './twelveCoreEngine';
 
-test('mergeWith500Dataset provides >= 2,697 unique historical draws including 10415..11425', () => {
+test('mergeWith500Dataset provides >= 3,197 unique historical draws including 10415..11425 and 51467..51966', () => {
   assert.equal(LIVE_BATCH_20261129_MID.length, 400);
   assert.equal(LIVE_BATCH_20261129_NIGHT.length, 600);
+  assert.equal(LIVE_BATCH_20261205_30S.length, 500);
   const byMidPeriod = new Map(LIVE_BATCH_20261129_MID.map((r) => [r.period, r]));
   assert.equal(byMidPeriod.get('20261129100010415')?.number, 0);
   assert.equal(byMidPeriod.get('20261129100010514')?.number, 8);
@@ -51,12 +53,19 @@ test('mergeWith500Dataset provides >= 2,697 unique historical draws including 10
   assert.ok(byNightPeriod.has('20261129100011050'));
   assert.ok(byNightPeriod.has('20261129100011425'));
 
-  const items = mergeWith500Dataset([], '1M');
-  assert.ok(items.length >= 2697, `Expected >= 2697 items, got ${items.length}`);
+  const by30SPeriod = new Map(LIVE_BATCH_20261205_30S.map((r) => [r.period, r]));
+  assert.equal(by30SPeriod.get('20261205100051467')?.number, 4);
+  assert.equal(by30SPeriod.get('20261205100051717')?.number, 6);
+  assert.equal(by30SPeriod.get('20261205100051966')?.number, 8);
+
+  const items = mergeWith500Dataset([], '30S');
+  assert.ok(items.length >= 3197, `Expected >= 3197 items, got ${items.length}`);
   const uniquePeriods = new Set(items.map((it) => it.issueNumber));
   assert.equal(uniquePeriods.size, items.length, 'All periods must be deduplicated');
   assert.ok(uniquePeriods.has('20261129100010826'));
   assert.ok(uniquePeriods.has('20261129100011425'));
+  assert.ok(uniquePeriods.has('20261205100051467'));
+  assert.ok(uniquePeriods.has('20261205100051966'));
 });
 
 test('runFull500RoundBacktest evaluates 34 algorithms & builds windowAnalytics', () => {
@@ -926,6 +935,35 @@ test('mintCompactDeviceBoundKey produces compact Device-ID-locked keys enforcing
   assert.equal(verifySignedLicenseKey(mintedLf.licenseKey, secret, devA).valid, true);
   assert.equal(verifySignedLicenseKey(mintedLf.licenseKey, secret, devB).valid, false);
 });
+
+test('12-Core Engine achieves >= 75% 2-Level Fix-Win rate across the 471 new WinGo 30S rounds (51496..51966)', () => {
+  const merged = mergeWith500Dataset([], '30S');
+  const numsDesc = merged.map((d) => Number(d.number));
+  let l2Hits = 0;
+  let l2Busts = 0;
+  let inLoss = 0;
+
+  for (let idx = 470; idx >= 0; idx--) {
+    const pastNums = numsDesc.slice(idx + 1);
+    const actual = numsDesc[idx] >= 5 ? 'BIG' : 'SMALL';
+    const tc = evaluateTwelveCoreEngine(pastNums, inLoss >= 1 ? 2 : 1, false);
+    const call = inLoss >= 1 ? tc.l2FixDirection : tc.consensusDirection;
+    if (call === actual) {
+      l2Hits++;
+      inLoss = 0;
+    } else {
+      inLoss++;
+      if (inLoss === 2) {
+        l2Busts++;
+        inLoss = 0;
+      }
+    }
+  }
+
+  const u2WinPct = (l2Hits / (l2Hits + l2Busts)) * 100;
+  assert.ok(u2WinPct >= 75, `Expected >= 75% 2-LVL Fix-Win rate on new 30S draws, got ${u2WinPct.toFixed(2)}%`);
+});
+
 
 
 

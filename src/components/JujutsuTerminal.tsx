@@ -1100,7 +1100,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
               KHELV GAME PENEL · QUANT CORE ARCHITECTURE
             </h2>
             <p className="text-xs text-[#111318]/80 leading-relaxed mb-3 font-medium">
-              3,136,000+ Consensus Nodes synchronized with 2,697+ historical rounds, 12-Core Walk-Forward Anti-Stuck V15, 34 mathematical algorithms (including 4,080 Length 3–10 Size Matrix + Mirror, Dragon, ZigZag &amp; Staircase Shield), and 170,000 real calculations.
+              3,136,000+ Consensus Nodes synchronized with 3,197+ historical rounds, 12-Core Walk-Forward Anti-Stuck V15, 34 mathematical algorithms (including 4,080 Length 3–10 Size Matrix + Mirror, Dragon, ZigZag &amp; Staircase Shield), and 170,000 real calculations.
             </p>
             <div className="space-y-2 text-xs font-mono tabular-nums">
               {[
@@ -1109,7 +1109,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                 ['Backtest Ensemble', '34 Algorithms (Length 3-10 + DTR Shield)'],
                 ['Pattern Matrix', '4,080 Length 3-10 Combos (2,040 Prefixes)'],
                 ['Differentiated Calcs', '170,000 Active (10 Families)'],
-                ['Device Security', licenseSession ? `${licenseSession.tier} · ${licenseSession.deviceId}` : '1-Key = 1-Device Locked'],
+                ['Access Mode', licenseSession ? `${licenseSession.tier} · ${licenseSession.deviceId}` : 'Direct Open Access · Live Sync'],
                 ['9X Jackpot Target', 'Empirical Markov Digit Matrix'],
               ].map(([k, v]) => (
                 <div

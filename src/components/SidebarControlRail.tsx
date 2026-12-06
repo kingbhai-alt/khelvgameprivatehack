@@ -465,7 +465,7 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
         <div className="p-2 rounded-xl bg-[#FAF8F2] border-2 border-[#111318] space-y-1.5">
           <div className="flex items-center justify-between gap-1.5">
             <span className="font-black text-[#111318] truncate">
-              {licenseSession ? `${licenseSession.tier} · ${remainingText}` : '1-KEY = 1-DEVICE'}
+              {licenseSession ? `${licenseSession.tier} · ${remainingText}` : 'UNLIMITED · OPEN ACCESS'}
             </span>
             {onOpenModeSelect && (
               <button

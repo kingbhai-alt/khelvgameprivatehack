@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { JujutsuTerminal } from './components/JujutsuTerminal';
-import { KeyGateModal } from './components/KeyGateModal';
 import { ModeSelectionModal } from './components/ModeSelectionModal';
 import { HackerBootSequence } from './components/HackerBootSequence';
 import {
@@ -26,11 +25,7 @@ import {
 import { TwelveCoreAnalysis } from './logic/twelveCoreEngine';
 import { BacktestSummary } from './logic/backtestEngine';
 import { PredictionDecoderOverlay } from './components/PredictionDecoderOverlay';
-import {
-  LicenseSession,
-  checkSessionHeartbeat,
-  clearSession,
-} from './services/licenseService';
+import { clearSession } from './services/licenseService';
 import {
   fetchDatabaseDraws,
   fetchDatabasePredictionLogs,
@@ -71,11 +66,7 @@ export default function App() {
     }
   });
 
-  // 🔐 1. Strict License Gate State: Zero entry without Admin Panel key bound to this Device ID
-  const [licenseSession, setLicenseSession] = useState<LicenseSession | null>(null);
-  const [gateError, setGateError] = useState<string>('');
-
-  // 🎮 2. Mode Selection State: Available strictly after license unlock
+  // 🎮 1. Mode Selection State: Direct Open Access (Key gate disabled)
   const [selectedMode, setSelectedMode] = useState<WinGoMode | null>(null);
 
   // 📊 3. Live Statistics: Starts strictly at 0 on start/restart
@@ -234,54 +225,7 @@ export default function App() {
     };
   }, []);
 
-  const handleLockPanel = (reason?: string) => {
-    clearSession();
-    setLicenseSession(null);
-    setSelectedMode(null);
-    setHistory([]);
-    setIsAppDecoderOpen(false);
-    setPredictionDecodeKey('');
-    setCelebrationResult(null);
-    if (reason) setGateError(reason);
-  };
-
-  // Continuous 1-second expiry guard + 10-second server heartbeat (strict 1-Key = 1-Device + instant revocation lock)
-  useEffect(() => {
-    if (!licenseSession) return;
-    let cancelled = false;
-
-    const expiryInterval = setInterval(() => {
-      if (Date.now() >= licenseSession.expiresAt) {
-        handleLockPanel('License key expired. Request a fresh key from the KHELV Admin Panel.');
-      }
-    }, 1000);
-
-    const runHeartbeat = async () => {
-      const status = await checkSessionHeartbeat(licenseSession);
-      if (!cancelled && !status.active) {
-        const msg =
-          status.reason === 'DEVICE_MISMATCH'
-            ? 'Hardware Device ID mismatch detected. Session locked.'
-            : status.reason === 'KEY_REVOKED'
-            ? 'This key was revoked or unbound by the Admin Panel.'
-            : 'License session expired or invalidated by server.';
-        handleLockPanel(msg);
-      }
-    };
-
-    const hbInterval = setInterval(runHeartbeat, 10000);
-    const onFocus = () => {
-      runHeartbeat();
-    };
-    window.addEventListener('focus', onFocus);
-
-    return () => {
-      cancelled = true;
-      clearInterval(expiryInterval);
-      clearInterval(hbInterval);
-      window.removeEventListener('focus', onFocus);
-    };
-  }, [licenseSession]);
+  // Direct open access mode: no key lock / heartbeat restriction active
 
   const handleReturnToModeSelect = () => {
     currentLossLevelRef.current = 1;
@@ -497,9 +441,9 @@ export default function App() {
     return () => clearInterval(interval);
   }, [selectedMode]);
 
-  // Main Prediction & Draw Fetching Loop (Active only when licensed & mode is selected)
+  // Main Prediction & Draw Fetching Loop (Active as soon as mode is selected)
   useEffect(() => {
-    if (!licenseSession || !selectedMode) return;
+    if (!selectedMode) return;
 
     let isMounted = true;
     let pollTimeout: any = null;
@@ -1102,7 +1046,7 @@ export default function App() {
       isMounted = false;
       if (pollTimeout) clearTimeout(pollTimeout);
     };
-  }, [selectedMode, licenseSession?.keyId]);
+  }, [selectedMode]);
 
   const runGeminiQuery = (
     payload: GeminiPredictionPayload,
@@ -1271,30 +1215,17 @@ export default function App() {
         />
       )}
 
-      {/* 🔐 STEP 1: STRICT HARDWARE-LOCKED ADMIN PANEL KEY GATE */}
-      {introCompleted && !licenseSession && (
-        <KeyGateModal
-          initialError={gateError}
-          onUnlocked={(session) => {
-            setGateError('');
-            setLicenseSession(session);
-          }}
-        />
-      )}
-
-      {/* 🎮 STEP 2: WINGO MODE SELECTION (ONLY AFTER KEY UNLOCK) */}
-      {introCompleted && licenseSession && !selectedMode && (
+      {/* 🎮 STEP 1: DIRECT WINGO MODE SELECTION (KEY SYSTEM DISABLED) */}
+      {introCompleted && !selectedMode && (
         <ModeSelectionModal
-          licenseSession={licenseSession}
-          onLockPanel={() => handleLockPanel()}
           onSelectMode={(mode) => {
             handleSwitchMode(mode);
           }}
         />
       )}
 
-      {/* 💻 STEP 3: UNLIMITED COMMAND DESK & 4s PREDICTION DECODER (ONLY AFTER KEY UNLOCK) */}
-      {introCompleted && licenseSession && selectedMode && (
+      {/* 💻 STEP 2: UNLIMITED COMMAND DESK & 4s PREDICTION DECODER */}
+      {introCompleted && selectedMode && (
         <div className="relative z-10 w-full min-h-[100dvh] flex flex-col">
           {/* 4-SECOND FRAMER MOTION CYBER-TERMINAL DECODING OVERLAY TRIGGERED IN APP.TSX BEFORE SIGNAL REVEAL */}
           <PredictionDecoderOverlay
@@ -1325,8 +1256,6 @@ export default function App() {
             backtestSummary={backtestSummary}
             dtrAnalysis={dtrAnalysis}
             twelveCore={twelveCore}
-            licenseSession={licenseSession}
-            onLockPanel={() => handleLockPanel()}
             gameMode={selectedMode}
             onSwitchMode={handleSwitchMode}
             onOpenModeSelect={handleReturnToModeSelect}

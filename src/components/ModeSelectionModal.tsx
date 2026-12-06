@@ -4,13 +4,13 @@ import { formatRemainingTime, LicenseSession } from '../services/licenseService'
 import { BrandLogo } from './BrandLogo';
 
 interface ModeSelectionModalProps {
-  licenseSession: LicenseSession;
+  licenseSession?: LicenseSession | null;
   onSelectMode: (mode: WinGoMode) => void;
-  onLockPanel: () => void;
+  onLockPanel?: () => void;
 }
 
 export const ModeSelectionModal: React.FC<ModeSelectionModalProps> = ({
-  licenseSession,
+  licenseSession = null,
   onSelectMode,
   onLockPanel,
 }) => {
@@ -18,21 +18,22 @@ export const ModeSelectionModal: React.FC<ModeSelectionModalProps> = ({
   const [isConnecting, setIsConnecting] = useState(false);
   const [statusText, setStatusText] = useState('');
   const [remainingText, setRemainingText] = useState(() =>
-    formatRemainingTime(licenseSession.expiresAt)
+    licenseSession ? formatRemainingTime(licenseSession.expiresAt) : 'UNLIMITED'
   );
 
   useEffect(() => {
+    if (!licenseSession) return;
     setRemainingText(formatRemainingTime(licenseSession.expiresAt));
     const t = setInterval(() => {
       setRemainingText(formatRemainingTime(licenseSession.expiresAt));
     }, 1000);
     return () => clearInterval(t);
-  }, [licenseSession.expiresAt]);
+  }, [licenseSession]);
 
   const handleSelect = async (mode: WinGoMode) => {
     setSelected(mode);
     setIsConnecting(true);
-    setStatusText(`Loading 2,697+ Round Historical DB for WinGo ${mode}...`);
+    setStatusText(`Loading 3,197+ Round Historical DB for WinGo ${mode}...`);
     await new Promise((r) => setTimeout(r, 300));
     setStatusText(`Arming 12-Core Walk-Forward, 34 Algos & 2-LVL Fix-Win...`);
     await new Promise((r) => setTimeout(r, 260));
@@ -52,7 +53,7 @@ export const ModeSelectionModal: React.FC<ModeSelectionModalProps> = ({
       id: '1M',
       title: 'WinGo 1M',
       interval: '60s ROUND',
-      tag: '2,697+ DB BACKTESTED',
+      tag: '3,197+ DB BACKTESTED',
       desc: '12-Core Anti-Stuck V15 + 34-Algo Convergence · 2-Level Fix-Win Flow',
       cardBg: 'bg-[#DCFCE7] hover:bg-[#bbf7d0]',
       badgeBg: 'bg-[#4ADE80]',
@@ -104,23 +105,27 @@ export const ModeSelectionModal: React.FC<ModeSelectionModalProps> = ({
                   KHELV GAME PENEL
                 </h2>
                 <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#111318] text-[#F8CE3B] font-mono font-bold">
-                  {licenseSession.tier} · {remainingText}
+                  {licenseSession ? `${licenseSession.tier} · ${remainingText}` : 'OPEN ACCESS'}
                 </span>
               </div>
               <p className="text-[11px] text-[#111318] font-mono font-bold mt-0.5 truncate">
-                Device Locked: {licenseSession.deviceId} · Key #{licenseSession.keyId}
+                {licenseSession
+                  ? `Device Locked: ${licenseSession.deviceId} · Key #${licenseSession.keyId}`
+                  : '2-LVL Fix-Win · 12-Core Walk-Forward · 34 Algos Live'}
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            data-testid="lock-panel-mode-btn"
-            onClick={onLockPanel}
-            className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FFE4EA] nb-btn font-mono font-black text-[11px] text-[#111318] uppercase cursor-pointer shrink-0"
-          >
-            Lock / Switch Key
-          </button>
+          {licenseSession && onLockPanel && (
+            <button
+              type="button"
+              data-testid="lock-panel-mode-btn"
+              onClick={onLockPanel}
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FFE4EA] nb-btn font-mono font-black text-[11px] text-[#111318] uppercase cursor-pointer shrink-0"
+            >
+              Lock / Switch Key
+            </button>
+          )}
         </div>
 
         {/* Main White Mode Grid Card */}
@@ -173,7 +178,9 @@ export const ModeSelectionModal: React.FC<ModeSelectionModalProps> = ({
           )}
 
           <div className="rounded-xl bg-[#FAF8F2] border-2 border-[#111318] py-2 px-3 text-[11px] text-[#111318] font-mono font-bold text-center">
-            DEVICE-LOCKED 1:1 · 12-Core Anti-Stuck V15 &amp; 34 Algos Armed
+            {licenseSession
+              ? 'DEVICE-LOCKED 1:1 · 12-Core Anti-Stuck V15 & 34 Algos Armed'
+              : 'OPEN ACCESS · 12-Core Anti-Stuck V15 & 34 Algos Armed'}
           </div>
         </div>
       </div>

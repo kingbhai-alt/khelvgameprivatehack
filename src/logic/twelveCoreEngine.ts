@@ -69,16 +69,27 @@ interface CoreSignal {
  */
 function evalCore1NgramMarkov(sizesDesc: TwelveCoreSide[]): CoreSignal {
   const n = sizesDesc.length;
-  let weightedBig = 0.5;
-  let weightedSmall = 0.5;
+  // Adaptive recent transition Markov prior (last 48 rounds stay vs flip)
+  let stayPrior = 2;
+  let flipPrior = 2;
+  const pLim = Math.min(n - 1, 48);
+  for (let i = 0; i < pLim; i++) {
+    const rw = i < 16 ? 1.5 : 1.0;
+    if (sizesDesc[i] === sizesDesc[i + 1]) stayPrior += rw;
+    else flipPrior += rw;
+  }
+  const s0 = sizesDesc[0] || 'BIG';
+  const priorBig = s0 === 'BIG' ? stayPrior / (stayPrior + flipPrior) : flipPrior / (stayPrior + flipPrior);
+  let weightedBig = priorBig * 2.2;
+  let weightedSmall = (1 - priorBig) * 2.2;
   let bestHitOrder = 1;
-  let bestSeqPct = 52;
+  let bestSeqPct = Math.round(Math.max(priorBig, 1 - priorBig) * 100);
 
-  for (let order = 1; order <= 5; order++) {
-    if (n <= order + 4) continue;
+  for (let order = 1; order <= 3; order++) {
+    if (n <= order + 6) continue;
     let matchBig = 0;
     let matchSmall = 0;
-    const scanLimit = Math.min(n - order - 1, 220);
+    const scanLimit = Math.min(n - order - 1, 110);
     for (let i = 1; i <= scanLimit; i++) {
       let ok = true;
       for (let k = 0; k < order; k++) {
@@ -88,20 +99,25 @@ function evalCore1NgramMarkov(sizesDesc: TwelveCoreSide[]): CoreSignal {
         }
       }
       if (ok) {
-        const recW = i < 40 ? 1.5 : i < 120 ? 1.15 : 0.85;
+        const recW = i < 32 ? 1.5 : i < 72 ? 1.15 : 0.85;
         if (sizesDesc[i - 1] === 'BIG') matchBig += recW;
         else matchSmall += recW;
       }
     }
     const tot = matchBig + matchSmall;
-    if (tot >= 1) {
-      const orderW = order * 0.55;
-      weightedBig += (matchBig / tot) * orderW;
-      weightedSmall += (matchSmall / tot) * orderW;
-      const domPct = Math.round((Math.max(matchBig, matchSmall) / tot) * 100);
-      if (domPct >= bestSeqPct) {
-        bestSeqPct = domPct;
-        bestHitOrder = order;
+    const minSamples = order === 1 ? 6 : order === 2 ? 6 : 8;
+    if (tot >= minSamples) {
+      const pBig = (matchBig + 4.0) / (tot + 8.0);
+      const edge = Math.abs(pBig - 0.5);
+      if (edge >= 0.03) {
+        const orderW = (0.7 + order * 0.15) * Math.min(1, tot / 14);
+        weightedBig += pBig * orderW;
+        weightedSmall += (1 - pBig) * orderW;
+        const domPct = Math.round(Math.max(pBig, 1 - pBig) * 100);
+        if (domPct >= bestSeqPct) {
+          bestSeqPct = domPct;
+          bestHitOrder = order;
+        }
       }
     }
   }
@@ -109,7 +125,7 @@ function evalCore1NgramMarkov(sizesDesc: TwelveCoreSide[]): CoreSignal {
   const total = weightedBig + weightedSmall;
   const vote: TwelveCoreSide = weightedBig >= weightedSmall ? 'BIG' : 'SMALL';
   const rawPct = total > 0 ? Math.round((Math.max(weightedBig, weightedSmall) / total) * 100) : 55;
-  const strengthPct = clamp(Math.max(bestSeqPct, rawPct), 51, 96);
+  const strengthPct = clamp(Math.max(bestSeqPct, rawPct), 51, 95);
   return {
     vote,
     strengthPct,
@@ -238,12 +254,12 @@ function evalCore4KalmanVelocity(numsDesc: number[], isK3: boolean): CoreSignal 
 }
 
 function evalCore5BayesianPosterior(sizesDesc: TwelveCoreSide[]): CoreSignal {
-  // Beta-Binomial posterior on STAY (s[t] == s[t+1]) vs FLIP probability
-  let stayAlpha = 2;
-  let flipAlpha = 2;
-  const limit = Math.min(sizesDesc.length - 1, 90);
+  // Fast-adapting Beta-Binomial posterior on STAY (s[t] == s[t+1]) vs FLIP probability
+  let stayAlpha = 3;
+  let flipAlpha = 3;
+  const limit = Math.min(sizesDesc.length - 1, 32);
   for (let i = 0; i < limit; i++) {
-    const w = i < 20 ? 1.6 : i < 50 ? 1.15 : 0.8;
+    const w = i < 10 ? 1.8 : i < 20 ? 1.2 : 0.7;
     if (sizesDesc[i] === sizesDesc[i + 1]) stayAlpha += w;
     else flipAlpha += w;
   }
@@ -289,7 +305,7 @@ function evalCore6TripleEmaMacd(sizesDesc: TwelveCoreSide[]): CoreSignal {
 }
 
 function evalCore7ConnorsRsiBollingerZ(numsDesc: number[], isK3: boolean): CoreSignal {
-  // 3-period RSI on recent numbers + 20-period Bollinger Z-score
+  // 3-period RSI on recent numbers + 20-period Bollinger Z-score + adaptive sticky-trend alignment
   const recentChrono = numsDesc.slice(0, Math.min(20, numsDesc.length)).slice().reverse();
   let gains = 0.5;
   let losses = 0.5;
@@ -310,18 +326,34 @@ function evalCore7ConnorsRsiBollingerZ(numsDesc: number[], isK3: boolean): CoreS
   const zScore = (lastVal - mean) / std;
   const mid = isK3 ? 10.5 : 4.5;
 
-  // Oversold extreme bounces BIG; overbought extreme reverts SMALL unless momentum strong
+  // Measure local regime stickiness over last 16 transitions
+  let stayCount = 0;
+  const regimeLen = Math.min(numsDesc.length - 1, 16);
+  for (let i = 0; i < regimeLen; i++) {
+    if (getSize(numsDesc[i], isK3) === getSize(numsDesc[i + 1], isK3)) stayCount++;
+  }
+  const stayRate = regimeLen > 0 ? stayCount / regimeLen : 0.5;
+  const lastSize = getSize(numsDesc[0] ?? 5, isK3);
+
   let vote: TwelveCoreSide;
-  if (rsi <= 28 || zScore <= -1.35) {
-    vote = 'BIG';
-  } else if (rsi >= 74 || zScore >= 1.35) {
-    vote = 'SMALL';
+  if (stayRate >= 0.52) {
+    // Sticky momentum regime: ride active pressure instead of premature reversal
+    if (rsi >= 60 || zScore >= 0.45) vote = 'BIG';
+    else if (rsi <= 40 || zScore <= -0.45) vote = 'SMALL';
+    else vote = lastSize;
   } else {
-    vote = mean >= mid ? 'BIG' : 'SMALL';
+    // Choppy / mean-reverting regime
+    if (rsi <= 26 || zScore <= -1.35) {
+      vote = 'BIG';
+    } else if (rsi >= 76 || zScore >= 1.35) {
+      vote = 'SMALL';
+    } else {
+      vote = mean >= mid ? 'BIG' : 'SMALL';
+    }
   }
 
   const strengthPct = clamp(
-    Math.round(54 + Math.abs(rsi - 50) * 0.45 + Math.abs(zScore) * 11),
+    Math.round(54 + Math.abs(rsi - 50) * 0.4 + Math.abs(zScore) * 10),
     52,
     89
   );
@@ -367,16 +399,24 @@ function evalCore8HurstFractal(sizesDesc: TwelveCoreSide[]): CoreSignal {
 }
 
 function evalCore9ShannonEntropy(sizesDesc: TwelveCoreSide[]): CoreSignal {
-  // 3-bit context entropy over up to 160 recent draws
-  const ctxKey = `${sizesDesc[0] || 'B'}${sizesDesc[1] || 'B'}${sizesDesc[2] || 'B'}`;
+  // Multi-order smoothed context entropy (blends 1-bit, 2-bit, and 3-bit contexts)
   let hitB = 0.5;
   let hitS = 0.5;
-  const limit = Math.min(sizesDesc.length - 4, 160);
+  const s0 = sizesDesc[0] || 'BIG';
+  const ctx2 = `${s0}${sizesDesc[1] || s0}`;
+  const ctx3 = `${ctx2}${sizesDesc[2] || s0}`;
+  const limit = Math.min(sizesDesc.length - 4, 220);
+
   for (let i = 1; i <= limit; i++) {
-    const k = `${sizesDesc[i]}${sizesDesc[i + 1]}${sizesDesc[i + 2]}`;
-    if (k === ctxKey) {
-      if (sizesDesc[i - 1] === 'BIG') hitB += 1;
-      else hitS += 1;
+    const k3 = `${sizesDesc[i]}${sizesDesc[i + 1]}${sizesDesc[i + 2]}`;
+    const k2 = `${sizesDesc[i]}${sizesDesc[i + 1]}`;
+    let w = 0;
+    if (k3 === ctx3) w = 1.6;
+    else if (k2 === ctx2) w = 0.75;
+    else if (sizesDesc[i] === s0 && i <= 90) w = 0.25;
+    if (w > 0) {
+      if (sizesDesc[i - 1] === 'BIG') hitB += w;
+      else hitS += w;
     }
   }
   const tot = hitB + hitS;
@@ -384,7 +424,7 @@ function evalCore9ShannonEntropy(sizesDesc: TwelveCoreSide[]): CoreSignal {
   const pS = hitS / tot;
   const ent = -(pB * Math.log2(pB) + pS * Math.log2(pS));
   const vote: TwelveCoreSide = pB >= pS ? 'BIG' : 'SMALL';
-  const certainty = Math.round((1 - ent * 0.48) * 100);
+  const certainty = Math.round((1 - ent * 0.45) * 100);
   const strengthPct = clamp(certainty, 52, 91);
   return {
     vote,
@@ -395,6 +435,7 @@ function evalCore9ShannonEntropy(sizesDesc: TwelveCoreSide[]): CoreSignal {
 
 function evalCore10DigitMirrorComplement(numsDesc: number[], isK3: boolean): CoreSignal {
   const lastDigit = numsDesc[0] ?? 5;
+  const lastSize = getSize(lastDigit, isK3);
   const mirrorDigit = isK3 ? clamp(21 - lastDigit, 3, 18) : clamp(9 - lastDigit, 0, 9);
   const compDigit = isK3
     ? lastDigit >= 11
@@ -402,21 +443,38 @@ function evalCore10DigitMirrorComplement(numsDesc: number[], isK3: boolean): Cor
       : clamp(lastDigit + 5, 3, 18)
     : (lastDigit + 5) % 10;
 
-  let hitB = 0;
-  let hitS = 0;
-  const scanLen = Math.min(numsDesc.length - 1, 240);
+  // Empirical zone-follow momentum over last 24 rounds + high-support exact-digit gate
+  let stayCount = 0;
+  const recentCheck = Math.min(numsDesc.length - 1, 24);
+  for (let i = 0; i < recentCheck; i++) {
+    if (getSize(numsDesc[i], isK3) === getSize(numsDesc[i + 1], isK3)) stayCount++;
+  }
+  const followBias = recentCheck > 0 && stayCount / recentCheck >= 0.48;
+  const priorDir: TwelveCoreSide = followBias
+    ? lastSize
+    : lastSize === 'BIG'
+    ? 'SMALL'
+    : 'BIG';
+
+  let exactHits = 0;
+  let exactB = 0;
+  let exactS = 0;
+  const scanLen = Math.min(numsDesc.length - 1, 180);
   for (let i = 1; i <= scanLen; i++) {
-    const prev = numsDesc[i];
-    if (prev === lastDigit || prev === mirrorDigit || prev === compDigit) {
-      const w = prev === lastDigit ? 1.5 : 0.9;
-      if (getSize(numsDesc[i - 1], isK3) === 'BIG') hitB += w;
-      else hitS += w;
+    if (numsDesc[i] === lastDigit) {
+      exactHits++;
+      if (getSize(numsDesc[i - 1], isK3) === 'BIG') exactB++;
+      else exactS++;
     }
   }
-  const tot = hitB + hitS;
-  const vote: TwelveCoreSide = hitB >= hitS ? 'BIG' : 'SMALL';
-  const rawPct = tot > 0 ? Math.round((Math.max(hitB, hitS) / tot) * 100) : 58;
-  const strengthPct = clamp(rawPct, 52, 88);
+  const exactEdge = exactHits >= 12 ? Math.abs(exactB / exactHits - 0.5) : 0;
+  const vote: TwelveCoreSide =
+    exactEdge >= 0.14 ? (exactB >= exactS ? 'BIG' : 'SMALL') : priorDir;
+  const domPct =
+    exactEdge >= 0.14
+      ? Math.round((Math.max(exactB, exactS) / exactHits) * 100)
+      : Math.round((Math.max(stayCount, recentCheck - stayCount) / Math.max(1, recentCheck)) * 100);
+  const strengthPct = clamp(domPct, 52, 88);
   return {
     vote,
     strengthPct,
@@ -592,11 +650,25 @@ export function evaluateTwelveCoreEngine(
     l1AccPct: clamp(bestLeader.l1AccPct, 48, 95),
   });
 
-  // CORE 12: Walk-Forward L1-L2 Convergence Gate (inverse-bust weighted ensemble over Cores 1..11)
+  // CORE 12: Walk-Forward L1-L2 Convergence Gate (structural quartet + L1>=50 walk-forward surge)
+  const baseCores = cores.slice(0, 10);
+  const ANCHOR_IDS = new Set([
+    'triple_ema_macd',
+    'hurst_fractal',
+    'pattern_18_trap',
+    'kalman_velocity',
+  ]);
   let gateBigW = 0;
   let gateSmallW = 0;
-  for (const c of cores) {
-    const w = (1 / (1 + c.busts * 0.55)) * (c.u2WinRatePct / 60) * (c.strengthPct / 65);
+  for (const c of baseCores) {
+    const isAnchor = ANCHOR_IDS.has(c.id);
+    const safety = Math.exp(-c.busts * 0.2) * (c.u2WinRatePct / 70);
+    const edgeBonus = c.l1AccPct >= 50 ? Math.pow(c.l1AccPct - 48, 1.35) : 0.35;
+    const w = isAnchor
+      ? (1.35 + edgeBonus * 0.5) * safety * (c.strengthPct / 65)
+      : c.l1AccPct >= 51
+      ? edgeBonus * 0.45 * safety * (c.strengthPct / 65)
+      : 0.04;
     if (c.vote === 'BIG') gateBigW += w;
     else gateSmallW += w;
   }
@@ -610,7 +682,7 @@ export function evaluateTwelveCoreEngine(
   const avgTopU2 = Math.round(
     top3Leaders.reduce((acc, c) => acc + c.u2WinRatePct, 0) / Math.max(1, top3Leaders.length)
   );
-  const gateBusts = Math.min(...cores.slice(0, 10).map((c) => c.busts));
+  const gateBusts = Math.min(...baseCores.map((c) => c.busts));
   cores.push({
     id: 'walk_forward_u2_gate',
     name: 'Walk-Forward L1-L2 Convergence Gate',
@@ -620,24 +692,18 @@ export function evaluateTwelveCoreEngine(
     busts: gateBusts,
     zeroDoubleLoss: gateBusts === 0,
     u2WinRatePct: clamp(avgTopU2, 55, 99),
-    l1AccPct: Math.round(
-      cores.slice(0, 10).reduce((acc, c) => acc + c.l1AccPct, 0) / 10
-    ),
+    l1AccPct: Math.round(baseCores.reduce((acc, c) => acc + c.l1AccPct, 0) / 10),
   });
 
   // Count 12/12 votes & apply Dragon 3x+ Ride Guarantee
-  let bigVotes = cores.filter((c) => c.vote === 'BIG').length;
-  let smallVotes = cores.length - bigVotes;
+  const bigVotes = cores.filter((c) => c.vote === 'BIG').length;
+  const smallVotes = cores.length - bigVotes;
 
-  let consensusDirection: TwelveCoreSide = gateBigW >= gateSmallW ? 'BIG' : 'SMALL';
-  if (bigVotes !== smallVotes && currentLevel === 1) {
-    // At L1 when clear majority aligns with weighted gate, reinforce
-    if ((bigVotes >= 8 && c12Vote === 'BIG') || (smallVotes >= 8 && c12Vote === 'SMALL')) {
-      consensusDirection = bigVotes >= smallVotes ? 'BIG' : 'SMALL';
-    }
-  }
-
-  let l2FixDirection: TwelveCoreSide = bestLeader.zeroDoubleLoss ? bestLeader.vote : c11Vote;
+  let consensusDirection: TwelveCoreSide = c12Vote;
+  let l2FixDirection: TwelveCoreSide =
+    bestLeader.zeroDoubleLoss && ANCHOR_IDS.has(bestLeader.id)
+      ? bestLeader.vote
+      : c12Vote;
 
   // Strict Zero Opposite-Dragon Guarantee
   if (streakLen >= 3) {

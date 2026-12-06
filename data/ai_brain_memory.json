@@ -1,490 +1,490 @@
 {
   "1M": {
     "mode": "1M",
-    "bootstrapDrawsCount": 2697,
-    "lastBootstrappedAt": 1796384965935,
+    "bootstrapDrawsCount": 3197,
+    "lastBootstrappedAt": 1796563241381,
     "streakStats": [
       {
         "bucket": "1x",
-        "continueCount": 663,
-        "cutCount": 708,
-        "total": 1371,
-        "continuePct": 48.4
+        "continueCount": 795,
+        "cutCount": 804,
+        "total": 1599,
+        "continuePct": 49.7
       },
       {
         "bucket": "2x",
-        "continueCount": 338,
-        "cutCount": 325,
-        "total": 663,
-        "continuePct": 51
+        "continueCount": 405,
+        "cutCount": 390,
+        "total": 795,
+        "continuePct": 50.9
       },
       {
         "bucket": "3x",
-        "continueCount": 167,
-        "cutCount": 171,
-        "total": 338,
-        "continuePct": 49.4
+        "continueCount": 200,
+        "cutCount": 204,
+        "total": 404,
+        "continuePct": 49.5
       },
       {
         "bucket": "4x",
-        "continueCount": 79,
-        "cutCount": 88,
-        "total": 167,
-        "continuePct": 47.3
+        "continueCount": 95,
+        "cutCount": 105,
+        "total": 200,
+        "continuePct": 47.5
       },
       {
         "bucket": "5x+",
-        "continueCount": 78,
-        "cutCount": 79,
-        "total": 157,
-        "continuePct": 49.7
+        "continueCount": 103,
+        "cutCount": 95,
+        "total": 198,
+        "continuePct": 52
       }
     ],
     "topGrams": [
       {
-        "pattern": "BSS",
-        "bigNext": 147,
-        "smallNext": 189,
-        "total": 336,
+        "pattern": "SSS",
+        "bigNext": 202,
+        "smallNext": 236,
+        "total": 438,
         "favored": "SMALL",
-        "winRatePct": 56.3
+        "winRatePct": 53.9
       },
       {
         "pattern": "BBB",
-        "bigNext": 128,
-        "smallNext": 167,
-        "total": 295,
+        "bigNext": 162,
+        "smallNext": 202,
+        "total": 364,
         "favored": "SMALL",
-        "winRatePct": 56.6
+        "winRatePct": 55.5
       },
       {
-        "pattern": "SSS",
-        "bigNext": 171,
-        "smallNext": 196,
-        "total": 367,
+        "pattern": "BSS",
+        "bigNext": 185,
+        "smallNext": 218,
+        "total": 403,
         "favored": "SMALL",
-        "winRatePct": 53.4
+        "winRatePct": 54.1
       },
       {
-        "pattern": "BSSS",
-        "bigNext": 70,
-        "smallNext": 101,
-        "total": 171,
+        "pattern": "SSSS",
+        "bigNext": 108,
+        "smallNext": 128,
+        "total": 236,
         "favored": "SMALL",
-        "winRatePct": 59.1
+        "winRatePct": 54.2
+      },
+      {
+        "pattern": "BBSB",
+        "bigNext": 112,
+        "smallNext": 92,
+        "total": 204,
+        "favored": "BIG",
+        "winRatePct": 54.9
+      },
+      {
+        "pattern": "SBBS",
+        "bigNext": 83,
+        "smallNext": 104,
+        "total": 187,
+        "favored": "SMALL",
+        "winRatePct": 55.6
       },
       {
         "pattern": "BBBS",
-        "bigNext": 73,
-        "smallNext": 94,
-        "total": 167,
+        "bigNext": 92,
+        "smallNext": 110,
+        "total": 202,
+        "favored": "SMALL",
+        "winRatePct": 54.5
+      },
+      {
+        "pattern": "BSSS",
+        "bigNext": 92,
+        "smallNext": 110,
+        "total": 202,
+        "favored": "SMALL",
+        "winRatePct": 54.5
+      },
+      {
+        "pattern": "BBBB",
+        "bigNext": 70,
+        "smallNext": 92,
+        "total": 162,
+        "favored": "SMALL",
+        "winRatePct": 56.8
+      },
+      {
+        "pattern": "BSBB",
+        "bigNext": 102,
+        "smallNext": 85,
+        "total": 187,
+        "favored": "BIG",
+        "winRatePct": 54.5
+      },
+      {
+        "pattern": "BSSB",
+        "bigNext": 93,
+        "smallNext": 108,
+        "total": 201,
+        "favored": "SMALL",
+        "winRatePct": 53.7
+      },
+      {
+        "pattern": "SSSB",
+        "bigNext": 94,
+        "smallNext": 108,
+        "total": 202,
+        "favored": "SMALL",
+        "winRatePct": 53.5
+      },
+      {
+        "pattern": "SSBS",
+        "bigNext": 94,
+        "smallNext": 107,
+        "total": 201,
+        "favored": "SMALL",
+        "winRatePct": 53.2
+      },
+      {
+        "pattern": "SSBB",
+        "bigNext": 107,
+        "smallNext": 95,
+        "total": 202,
+        "favored": "BIG",
+        "winRatePct": 53
+      },
+      {
+        "pattern": "SSSSS",
+        "bigNext": 56,
+        "smallNext": 72,
+        "total": 128,
         "favored": "SMALL",
         "winRatePct": 56.3
       },
       {
-        "pattern": "SBSS",
-        "bigNext": 103,
-        "smallNext": 85,
-        "total": 188,
-        "favored": "BIG",
-        "winRatePct": 54.8
-      },
-      {
-        "pattern": "SSSB",
-        "bigNext": 77,
-        "smallNext": 94,
-        "total": 171,
-        "favored": "SMALL",
-        "winRatePct": 55
-      },
-      {
-        "pattern": "BBSB",
-        "bigNext": 96,
-        "smallNext": 81,
-        "total": 177,
-        "favored": "BIG",
-        "winRatePct": 54.2
-      },
-      {
-        "pattern": "BBBB",
-        "bigNext": 55,
-        "smallNext": 73,
-        "total": 128,
-        "favored": "SMALL",
-        "winRatePct": 57
-      },
-      {
-        "pattern": "SSBS",
-        "bigNext": 78,
-        "smallNext": 91,
-        "total": 169,
-        "favored": "SMALL",
-        "winRatePct": 53.8
-      },
-      {
-        "pattern": "BSBB",
-        "bigNext": 86,
-        "smallNext": 72,
-        "total": 158,
-        "favored": "BIG",
-        "winRatePct": 54.4
-      },
-      {
-        "pattern": "SBBS",
-        "bigNext": 72,
-        "smallNext": 86,
-        "total": 158,
-        "favored": "SMALL",
-        "winRatePct": 54.4
-      },
-      {
-        "pattern": "BSSB",
-        "bigNext": 77,
-        "smallNext": 88,
-        "total": 165,
-        "favored": "SMALL",
-        "winRatePct": 53.3
-      },
-      {
-        "pattern": "BSSSS",
-        "bigNext": 38,
-        "smallNext": 56,
-        "total": 94,
-        "favored": "SMALL",
-        "winRatePct": 59.6
-      },
-      {
-        "pattern": "SSSBB",
-        "bigNext": 31,
-        "smallNext": 49,
-        "total": 80,
-        "favored": "SMALL",
-        "winRatePct": 61.3
-      },
-      {
-        "pattern": "SBBBS",
-        "bigNext": 54,
-        "smallNext": 40,
-        "total": 94,
-        "favored": "BIG",
-        "winRatePct": 57.4
-      },
-      {
-        "pattern": "SBSSB",
-        "bigNext": 51,
-        "smallNext": 37,
-        "total": 88,
-        "favored": "BIG",
-        "winRatePct": 58
-      },
-      {
-        "pattern": "BBSBB",
-        "bigNext": 50,
-        "smallNext": 36,
-        "total": 86,
-        "favored": "BIG",
-        "winRatePct": 58.1
-      },
-      {
-        "pattern": "BBBSS",
-        "bigNext": 28,
-        "smallNext": 43,
-        "total": 71,
-        "favored": "SMALL",
-        "winRatePct": 60.6
-      },
-      {
-        "pattern": "SBBBSB",
-        "bigNext": 33,
-        "smallNext": 18,
-        "total": 51,
-        "favored": "BIG",
-        "winRatePct": 64.7
-      },
-      {
-        "pattern": "BSSSB",
-        "bigNext": 32,
-        "smallNext": 45,
-        "total": 77,
-        "favored": "SMALL",
-        "winRatePct": 58.4
-      },
-      {
-        "pattern": "SSSSS",
-        "bigNext": 46,
-        "smallNext": 56,
-        "total": 102,
-        "favored": "SMALL",
-        "winRatePct": 54.9
-      },
-      {
         "pattern": "SSSSSS",
-        "bigNext": 21,
-        "smallNext": 35,
-        "total": 56,
+        "bigNext": 27,
+        "smallNext": 45,
+        "total": 72,
         "favored": "SMALL",
         "winRatePct": 62.5
       },
       {
-        "pattern": "BSSBS",
-        "bigNext": 34,
-        "smallNext": 44,
-        "total": 78,
+        "pattern": "BBSBB",
+        "bigNext": 59,
+        "smallNext": 43,
+        "total": 102,
+        "favored": "BIG",
+        "winRatePct": 57.8
+      },
+      {
+        "pattern": "BBBSS",
+        "bigNext": 37,
+        "smallNext": 53,
+        "total": 90,
         "favored": "SMALL",
+        "winRatePct": 58.9
+      },
+      {
+        "pattern": "SBBBS",
+        "bigNext": 62,
+        "smallNext": 48,
+        "total": 110,
+        "favored": "BIG",
         "winRatePct": 56.4
       },
       {
-        "pattern": "SSBSS",
-        "bigNext": 38,
-        "smallNext": 47,
-        "total": 85,
+        "pattern": "SBBSS",
+        "bigNext": 40,
+        "smallNext": 55,
+        "total": 95,
         "favored": "SMALL",
-        "winRatePct": 55.3
+        "winRatePct": 57.9
+      },
+      {
+        "pattern": "SSSBB",
+        "bigNext": 40,
+        "smallNext": 55,
+        "total": 95,
+        "favored": "SMALL",
+        "winRatePct": 57.9
       },
       {
         "pattern": "BSBBS",
-        "bigNext": 41,
-        "smallNext": 31,
-        "total": 72,
+        "bigNext": 49,
+        "smallNext": 34,
+        "total": 83,
         "favored": "BIG",
-        "winRatePct": 56.9
+        "winRatePct": 59
       },
       {
-        "pattern": "BSSSBS",
-        "bigNext": 17,
-        "smallNext": 29,
-        "total": 46,
+        "pattern": "BBBBS",
+        "bigNext": 39,
+        "smallNext": 53,
+        "total": 92,
         "favored": "SMALL",
-        "winRatePct": 63
+        "winRatePct": 57.6
       },
       {
-        "pattern": "SBBSS",
-        "bigNext": 34,
+        "pattern": "SSBBB",
+        "bigNext": 55,
         "smallNext": 43,
-        "total": 77,
+        "total": 98,
+        "favored": "BIG",
+        "winRatePct": 56.1
+      },
+      {
+        "pattern": "SSBSS",
+        "bigNext": 47,
+        "smallNext": 58,
+        "total": 105,
         "favored": "SMALL",
-        "winRatePct": 55.8
+        "winRatePct": 55.2
+      },
+      {
+        "pattern": "SBBBSB",
+        "bigNext": 36,
+        "smallNext": 21,
+        "total": 57,
+        "favored": "BIG",
+        "winRatePct": 63.2
+      },
+      {
+        "pattern": "BSSSS",
+        "bigNext": 50,
+        "smallNext": 58,
+        "total": 108,
+        "favored": "SMALL",
+        "winRatePct": 53.7
+      },
+      {
+        "pattern": "BSSSB",
+        "bigNext": 42,
+        "smallNext": 52,
+        "total": 94,
+        "favored": "SMALL",
+        "winRatePct": 55.3
       }
     ],
     "digitHotTransitions": {
       "0": [
         {
           "digit": 6,
-          "count": 43,
-          "pct": 15.4
+          "count": 48,
+          "pct": 14.3
         },
         {
           "digit": 3,
-          "count": 39,
-          "pct": 13.9
+          "count": 42,
+          "pct": 12.5
         },
         {
           "digit": 4,
-          "count": 30,
+          "count": 36,
           "pct": 10.7
         },
         {
-          "digit": 1,
-          "count": 29,
-          "pct": 10.4
+          "digit": 8,
+          "count": 36,
+          "pct": 10.7
         }
       ],
       "1": [
         {
-          "digit": 5,
-          "count": 36,
-          "pct": 12.7
-        },
-        {
           "digit": 8,
-          "count": 34,
-          "pct": 12
-        },
-        {
-          "digit": 2,
-          "count": 33,
-          "pct": 11.6
+          "count": 43,
+          "pct": 12.8
         },
         {
           "digit": 3,
-          "count": 32,
+          "count": 40,
+          "pct": 11.9
+        },
+        {
+          "digit": 2,
+          "count": 39,
+          "pct": 11.6
+        },
+        {
+          "digit": 5,
+          "count": 38,
           "pct": 11.3
         }
       ],
       "2": [
         {
           "digit": 3,
-          "count": 37,
-          "pct": 13.7
+          "count": 41,
+          "pct": 12.9
         },
         {
           "digit": 5,
-          "count": 33,
-          "pct": 12.2
+          "count": 36,
+          "pct": 11.4
         },
         {
           "digit": 6,
-          "count": 30,
-          "pct": 11.1
+          "count": 35,
+          "pct": 11
         },
         {
           "digit": 0,
-          "count": 29,
+          "count": 34,
           "pct": 10.7
         }
       ],
       "3": [
         {
           "digit": 1,
-          "count": 42,
-          "pct": 14.2
+          "count": 47,
+          "pct": 13.8
         },
         {
           "digit": 3,
-          "count": 41,
-          "pct": 13.9
+          "count": 44,
+          "pct": 12.9
         },
         {
           "digit": 7,
-          "count": 30,
-          "pct": 10.2
+          "count": 37,
+          "pct": 10.9
         },
         {
           "digit": 0,
-          "count": 29,
-          "pct": 9.8
+          "count": 36,
+          "pct": 10.6
         }
       ],
       "4": [
         {
           "digit": 9,
-          "count": 33,
-          "pct": 12.7
+          "count": 38,
+          "pct": 12.2
         },
         {
           "digit": 1,
-          "count": 32,
-          "pct": 12.3
-        },
-        {
-          "digit": 4,
-          "count": 30,
+          "count": 36,
           "pct": 11.5
         },
         {
-          "digit": 2,
-          "count": 29,
+          "digit": 4,
+          "count": 35,
           "pct": 11.2
+        },
+        {
+          "digit": 3,
+          "count": 33,
+          "pct": 10.6
         }
       ],
       "5": [
         {
           "digit": 3,
-          "count": 33,
-          "pct": 12.5
-        },
-        {
-          "digit": 5,
-          "count": 29,
-          "pct": 11
-        },
-        {
-          "digit": 4,
-          "count": 28,
-          "pct": 10.6
+          "count": 35,
+          "pct": 11.6
         },
         {
           "digit": 9,
-          "count": 28,
-          "pct": 10.6
+          "count": 34,
+          "pct": 11.2
+        },
+        {
+          "digit": 5,
+          "count": 33,
+          "pct": 10.9
+        },
+        {
+          "digit": 7,
+          "count": 31,
+          "pct": 10.2
         }
       ],
       "6": [
         {
           "digit": 0,
-          "count": 40,
-          "pct": 14.7
+          "count": 46,
+          "pct": 14
         },
         {
           "digit": 5,
-          "count": 30,
-          "pct": 11
+          "count": 37,
+          "pct": 11.2
         },
         {
           "digit": 1,
-          "count": 29,
-          "pct": 10.7
+          "count": 34,
+          "pct": 10.3
         },
         {
           "digit": 7,
-          "count": 29,
-          "pct": 10.7
+          "count": 34,
+          "pct": 10.3
         }
       ],
       "7": [
         {
           "digit": 4,
-          "count": 40,
-          "pct": 14.8
+          "count": 44,
+          "pct": 13.7
         },
         {
           "digit": 0,
-          "count": 33,
-          "pct": 12.2
+          "count": 38,
+          "pct": 11.8
         },
         {
           "digit": 1,
-          "count": 31,
-          "pct": 11.4
+          "count": 38,
+          "pct": 11.8
         },
         {
           "digit": 7,
-          "count": 31,
-          "pct": 11.4
+          "count": 38,
+          "pct": 11.8
         }
       ],
       "8": [
         {
           "digit": 2,
-          "count": 35,
-          "pct": 14.7
+          "count": 40,
+          "pct": 13.8
         },
         {
           "digit": 0,
-          "count": 28,
-          "pct": 11.8
+          "count": 36,
+          "pct": 12.5
         },
         {
           "digit": 6,
-          "count": 28,
-          "pct": 11.8
+          "count": 36,
+          "pct": 12.5
         },
         {
           "digit": 4,
-          "count": 25,
-          "pct": 10.5
+          "count": 31,
+          "pct": 10.7
         }
       ],
       "9": [
         {
           "digit": 7,
-          "count": 37,
-          "pct": 14.1
-        },
-        {
-          "digit": 0,
-          "count": 31,
-          "pct": 11.8
+          "count": 40,
+          "pct": 12.8
         },
         {
           "digit": 1,
-          "count": 31,
-          "pct": 11.8
+          "count": 36,
+          "pct": 11.5
         },
         {
-          "digit": 2,
-          "count": 31,
-          "pct": 11.8
+          "digit": 0,
+          "count": 35,
+          "pct": 11.2
+        },
+        {
+          "digit": 9,
+          "count": 33,
+          "pct": 10.6
         }
       ]
     },
@@ -547,6 +547,7 @@
       }
     },
     "learnedRules": [
+      "Rule 2 (L2 recovery) is paramount at Level >= 2, overriding minor QD/Entropy conflicts.",
       "Rule 2 (L2 recovery) overrides minor QD/Entropy conflicts when Level >= 2, especially in MIRROR_PALINDROME.",
       "CHOPPY_MIXED L3 guard: L3 MISS on CHOPPY_MIXED: AI called SMALL, actual BIG(8) -> Adjust CHOPPY_MIXED weight",
       "Rule 2 (L2 recovery) overrides minor QD/Entropy conflicts when Level >= 2.",
@@ -1173,527 +1174,527 @@
     "geminiLastError": null,
     "geminiLastCallAt": 1796384534499,
     "geminiLastSuccessAt": 1796384534499,
-    "nvidiaCallsAttempted": 16,
-    "nvidiaCallsSucceeded": 12,
-    "nvidiaTokensUsed": 48308,
-    "nvidiaLastLatencyMs": 2294,
+    "nvidiaCallsAttempted": 17,
+    "nvidiaCallsSucceeded": 13,
+    "nvidiaTokensUsed": 53365,
+    "nvidiaLastLatencyMs": 2334,
     "nvidiaLastHttpStatus": 200,
     "nvidiaLastError": null,
-    "nvidiaLastCallAt": 1796386623771,
-    "nvidiaLastSuccessAt": 1796386623771,
+    "nvidiaLastCallAt": 1796561746344,
+    "nvidiaLastSuccessAt": 1796561746344,
     "nvidiaTotal": 7,
     "nvidiaWins": 3
   },
   "30S": {
     "mode": "30S",
-    "bootstrapDrawsCount": 2697,
-    "lastBootstrappedAt": 1796376006886,
+    "bootstrapDrawsCount": 3197,
+    "lastBootstrappedAt": 1796563241385,
     "streakStats": [
       {
         "bucket": "1x",
-        "continueCount": 663,
-        "cutCount": 708,
-        "total": 1371,
-        "continuePct": 48.4
+        "continueCount": 795,
+        "cutCount": 804,
+        "total": 1599,
+        "continuePct": 49.7
       },
       {
         "bucket": "2x",
-        "continueCount": 338,
-        "cutCount": 325,
-        "total": 663,
-        "continuePct": 51
+        "continueCount": 405,
+        "cutCount": 390,
+        "total": 795,
+        "continuePct": 50.9
       },
       {
         "bucket": "3x",
-        "continueCount": 167,
-        "cutCount": 171,
-        "total": 338,
-        "continuePct": 49.4
+        "continueCount": 200,
+        "cutCount": 204,
+        "total": 404,
+        "continuePct": 49.5
       },
       {
         "bucket": "4x",
-        "continueCount": 79,
-        "cutCount": 88,
-        "total": 167,
-        "continuePct": 47.3
+        "continueCount": 95,
+        "cutCount": 105,
+        "total": 200,
+        "continuePct": 47.5
       },
       {
         "bucket": "5x+",
-        "continueCount": 78,
-        "cutCount": 79,
-        "total": 157,
-        "continuePct": 49.7
+        "continueCount": 103,
+        "cutCount": 95,
+        "total": 198,
+        "continuePct": 52
       }
     ],
     "topGrams": [
       {
-        "pattern": "BSS",
-        "bigNext": 147,
-        "smallNext": 189,
-        "total": 336,
+        "pattern": "SSS",
+        "bigNext": 202,
+        "smallNext": 236,
+        "total": 438,
         "favored": "SMALL",
-        "winRatePct": 56.3
+        "winRatePct": 53.9
       },
       {
         "pattern": "BBB",
-        "bigNext": 128,
-        "smallNext": 167,
-        "total": 295,
+        "bigNext": 162,
+        "smallNext": 202,
+        "total": 364,
         "favored": "SMALL",
-        "winRatePct": 56.6
+        "winRatePct": 55.5
       },
       {
-        "pattern": "SSS",
-        "bigNext": 171,
-        "smallNext": 196,
-        "total": 367,
+        "pattern": "BSS",
+        "bigNext": 185,
+        "smallNext": 218,
+        "total": 403,
         "favored": "SMALL",
-        "winRatePct": 53.4
+        "winRatePct": 54.1
       },
       {
-        "pattern": "BSSS",
-        "bigNext": 70,
-        "smallNext": 101,
-        "total": 171,
+        "pattern": "SSSS",
+        "bigNext": 108,
+        "smallNext": 128,
+        "total": 236,
         "favored": "SMALL",
-        "winRatePct": 59.1
+        "winRatePct": 54.2
+      },
+      {
+        "pattern": "BBSB",
+        "bigNext": 112,
+        "smallNext": 92,
+        "total": 204,
+        "favored": "BIG",
+        "winRatePct": 54.9
+      },
+      {
+        "pattern": "SBBS",
+        "bigNext": 83,
+        "smallNext": 104,
+        "total": 187,
+        "favored": "SMALL",
+        "winRatePct": 55.6
       },
       {
         "pattern": "BBBS",
-        "bigNext": 73,
-        "smallNext": 94,
-        "total": 167,
+        "bigNext": 92,
+        "smallNext": 110,
+        "total": 202,
+        "favored": "SMALL",
+        "winRatePct": 54.5
+      },
+      {
+        "pattern": "BSSS",
+        "bigNext": 92,
+        "smallNext": 110,
+        "total": 202,
+        "favored": "SMALL",
+        "winRatePct": 54.5
+      },
+      {
+        "pattern": "BBBB",
+        "bigNext": 70,
+        "smallNext": 92,
+        "total": 162,
+        "favored": "SMALL",
+        "winRatePct": 56.8
+      },
+      {
+        "pattern": "BSBB",
+        "bigNext": 102,
+        "smallNext": 85,
+        "total": 187,
+        "favored": "BIG",
+        "winRatePct": 54.5
+      },
+      {
+        "pattern": "BSSB",
+        "bigNext": 93,
+        "smallNext": 108,
+        "total": 201,
+        "favored": "SMALL",
+        "winRatePct": 53.7
+      },
+      {
+        "pattern": "SSSB",
+        "bigNext": 94,
+        "smallNext": 108,
+        "total": 202,
+        "favored": "SMALL",
+        "winRatePct": 53.5
+      },
+      {
+        "pattern": "SSBS",
+        "bigNext": 94,
+        "smallNext": 107,
+        "total": 201,
+        "favored": "SMALL",
+        "winRatePct": 53.2
+      },
+      {
+        "pattern": "SSBB",
+        "bigNext": 107,
+        "smallNext": 95,
+        "total": 202,
+        "favored": "BIG",
+        "winRatePct": 53
+      },
+      {
+        "pattern": "SSSSS",
+        "bigNext": 56,
+        "smallNext": 72,
+        "total": 128,
         "favored": "SMALL",
         "winRatePct": 56.3
       },
       {
-        "pattern": "SBSS",
-        "bigNext": 103,
-        "smallNext": 85,
-        "total": 188,
-        "favored": "BIG",
-        "winRatePct": 54.8
-      },
-      {
-        "pattern": "SSSB",
-        "bigNext": 77,
-        "smallNext": 94,
-        "total": 171,
-        "favored": "SMALL",
-        "winRatePct": 55
-      },
-      {
-        "pattern": "BBSB",
-        "bigNext": 96,
-        "smallNext": 81,
-        "total": 177,
-        "favored": "BIG",
-        "winRatePct": 54.2
-      },
-      {
-        "pattern": "BBBB",
-        "bigNext": 55,
-        "smallNext": 73,
-        "total": 128,
-        "favored": "SMALL",
-        "winRatePct": 57
-      },
-      {
-        "pattern": "SSBS",
-        "bigNext": 78,
-        "smallNext": 91,
-        "total": 169,
-        "favored": "SMALL",
-        "winRatePct": 53.8
-      },
-      {
-        "pattern": "BSBB",
-        "bigNext": 86,
-        "smallNext": 72,
-        "total": 158,
-        "favored": "BIG",
-        "winRatePct": 54.4
-      },
-      {
-        "pattern": "SBBS",
-        "bigNext": 72,
-        "smallNext": 86,
-        "total": 158,
-        "favored": "SMALL",
-        "winRatePct": 54.4
-      },
-      {
-        "pattern": "BSSB",
-        "bigNext": 77,
-        "smallNext": 88,
-        "total": 165,
-        "favored": "SMALL",
-        "winRatePct": 53.3
-      },
-      {
-        "pattern": "BSSSS",
-        "bigNext": 38,
-        "smallNext": 56,
-        "total": 94,
-        "favored": "SMALL",
-        "winRatePct": 59.6
-      },
-      {
-        "pattern": "SSSBB",
-        "bigNext": 31,
-        "smallNext": 49,
-        "total": 80,
-        "favored": "SMALL",
-        "winRatePct": 61.3
-      },
-      {
-        "pattern": "SBBBS",
-        "bigNext": 54,
-        "smallNext": 40,
-        "total": 94,
-        "favored": "BIG",
-        "winRatePct": 57.4
-      },
-      {
-        "pattern": "SBSSB",
-        "bigNext": 51,
-        "smallNext": 37,
-        "total": 88,
-        "favored": "BIG",
-        "winRatePct": 58
-      },
-      {
-        "pattern": "BBSBB",
-        "bigNext": 50,
-        "smallNext": 36,
-        "total": 86,
-        "favored": "BIG",
-        "winRatePct": 58.1
-      },
-      {
-        "pattern": "BBBSS",
-        "bigNext": 28,
-        "smallNext": 43,
-        "total": 71,
-        "favored": "SMALL",
-        "winRatePct": 60.6
-      },
-      {
-        "pattern": "SBBBSB",
-        "bigNext": 33,
-        "smallNext": 18,
-        "total": 51,
-        "favored": "BIG",
-        "winRatePct": 64.7
-      },
-      {
-        "pattern": "BSSSB",
-        "bigNext": 32,
-        "smallNext": 45,
-        "total": 77,
-        "favored": "SMALL",
-        "winRatePct": 58.4
-      },
-      {
-        "pattern": "SSSSS",
-        "bigNext": 46,
-        "smallNext": 56,
-        "total": 102,
-        "favored": "SMALL",
-        "winRatePct": 54.9
-      },
-      {
         "pattern": "SSSSSS",
-        "bigNext": 21,
-        "smallNext": 35,
-        "total": 56,
+        "bigNext": 27,
+        "smallNext": 45,
+        "total": 72,
         "favored": "SMALL",
         "winRatePct": 62.5
       },
       {
-        "pattern": "BSSBS",
-        "bigNext": 34,
-        "smallNext": 44,
-        "total": 78,
+        "pattern": "BBSBB",
+        "bigNext": 59,
+        "smallNext": 43,
+        "total": 102,
+        "favored": "BIG",
+        "winRatePct": 57.8
+      },
+      {
+        "pattern": "BBBSS",
+        "bigNext": 37,
+        "smallNext": 53,
+        "total": 90,
         "favored": "SMALL",
+        "winRatePct": 58.9
+      },
+      {
+        "pattern": "SBBBS",
+        "bigNext": 62,
+        "smallNext": 48,
+        "total": 110,
+        "favored": "BIG",
         "winRatePct": 56.4
       },
       {
-        "pattern": "SSBSS",
-        "bigNext": 38,
-        "smallNext": 47,
-        "total": 85,
+        "pattern": "SBBSS",
+        "bigNext": 40,
+        "smallNext": 55,
+        "total": 95,
         "favored": "SMALL",
-        "winRatePct": 55.3
+        "winRatePct": 57.9
+      },
+      {
+        "pattern": "SSSBB",
+        "bigNext": 40,
+        "smallNext": 55,
+        "total": 95,
+        "favored": "SMALL",
+        "winRatePct": 57.9
       },
       {
         "pattern": "BSBBS",
-        "bigNext": 41,
-        "smallNext": 31,
-        "total": 72,
+        "bigNext": 49,
+        "smallNext": 34,
+        "total": 83,
         "favored": "BIG",
-        "winRatePct": 56.9
+        "winRatePct": 59
       },
       {
-        "pattern": "BSSSBS",
-        "bigNext": 17,
-        "smallNext": 29,
-        "total": 46,
+        "pattern": "BBBBS",
+        "bigNext": 39,
+        "smallNext": 53,
+        "total": 92,
         "favored": "SMALL",
-        "winRatePct": 63
+        "winRatePct": 57.6
       },
       {
-        "pattern": "SBBSS",
-        "bigNext": 34,
+        "pattern": "SSBBB",
+        "bigNext": 55,
         "smallNext": 43,
-        "total": 77,
+        "total": 98,
+        "favored": "BIG",
+        "winRatePct": 56.1
+      },
+      {
+        "pattern": "SSBSS",
+        "bigNext": 47,
+        "smallNext": 58,
+        "total": 105,
         "favored": "SMALL",
-        "winRatePct": 55.8
+        "winRatePct": 55.2
+      },
+      {
+        "pattern": "SBBBSB",
+        "bigNext": 36,
+        "smallNext": 21,
+        "total": 57,
+        "favored": "BIG",
+        "winRatePct": 63.2
+      },
+      {
+        "pattern": "BSSSS",
+        "bigNext": 50,
+        "smallNext": 58,
+        "total": 108,
+        "favored": "SMALL",
+        "winRatePct": 53.7
+      },
+      {
+        "pattern": "BSSSB",
+        "bigNext": 42,
+        "smallNext": 52,
+        "total": 94,
+        "favored": "SMALL",
+        "winRatePct": 55.3
       }
     ],
     "digitHotTransitions": {
       "0": [
         {
           "digit": 6,
-          "count": 43,
-          "pct": 15.4
+          "count": 48,
+          "pct": 14.3
         },
         {
           "digit": 3,
-          "count": 39,
-          "pct": 13.9
+          "count": 42,
+          "pct": 12.5
         },
         {
           "digit": 4,
-          "count": 30,
+          "count": 36,
           "pct": 10.7
         },
         {
-          "digit": 1,
-          "count": 29,
-          "pct": 10.4
+          "digit": 8,
+          "count": 36,
+          "pct": 10.7
         }
       ],
       "1": [
         {
-          "digit": 5,
-          "count": 36,
-          "pct": 12.7
-        },
-        {
           "digit": 8,
-          "count": 34,
-          "pct": 12
-        },
-        {
-          "digit": 2,
-          "count": 33,
-          "pct": 11.6
+          "count": 43,
+          "pct": 12.8
         },
         {
           "digit": 3,
-          "count": 32,
+          "count": 40,
+          "pct": 11.9
+        },
+        {
+          "digit": 2,
+          "count": 39,
+          "pct": 11.6
+        },
+        {
+          "digit": 5,
+          "count": 38,
           "pct": 11.3
         }
       ],
       "2": [
         {
           "digit": 3,
-          "count": 37,
-          "pct": 13.7
+          "count": 41,
+          "pct": 12.9
         },
         {
           "digit": 5,
-          "count": 33,
-          "pct": 12.2
+          "count": 36,
+          "pct": 11.4
         },
         {
           "digit": 6,
-          "count": 30,
-          "pct": 11.1
+          "count": 35,
+          "pct": 11
         },
         {
           "digit": 0,
-          "count": 29,
+          "count": 34,
           "pct": 10.7
         }
       ],
       "3": [
         {
           "digit": 1,
-          "count": 42,
-          "pct": 14.2
+          "count": 47,
+          "pct": 13.8
         },
         {
           "digit": 3,
-          "count": 41,
-          "pct": 13.9
+          "count": 44,
+          "pct": 12.9
         },
         {
           "digit": 7,
-          "count": 30,
-          "pct": 10.2
+          "count": 37,
+          "pct": 10.9
         },
         {
           "digit": 0,
-          "count": 29,
-          "pct": 9.8
+          "count": 36,
+          "pct": 10.6
         }
       ],
       "4": [
         {
           "digit": 9,
-          "count": 33,
-          "pct": 12.7
+          "count": 38,
+          "pct": 12.2
         },
         {
           "digit": 1,
-          "count": 32,
-          "pct": 12.3
-        },
-        {
-          "digit": 4,
-          "count": 30,
+          "count": 36,
           "pct": 11.5
         },
         {
-          "digit": 2,
-          "count": 29,
+          "digit": 4,
+          "count": 35,
           "pct": 11.2
+        },
+        {
+          "digit": 3,
+          "count": 33,
+          "pct": 10.6
         }
       ],
       "5": [
         {
           "digit": 3,
-          "count": 33,
-          "pct": 12.5
-        },
-        {
-          "digit": 5,
-          "count": 29,
-          "pct": 11
-        },
-        {
-          "digit": 4,
-          "count": 28,
-          "pct": 10.6
+          "count": 35,
+          "pct": 11.6
         },
         {
           "digit": 9,
-          "count": 28,
-          "pct": 10.6
+          "count": 34,
+          "pct": 11.2
+        },
+        {
+          "digit": 5,
+          "count": 33,
+          "pct": 10.9
+        },
+        {
+          "digit": 7,
+          "count": 31,
+          "pct": 10.2
         }
       ],
       "6": [
         {
           "digit": 0,
-          "count": 40,
-          "pct": 14.7
+          "count": 46,
+          "pct": 14
         },
         {
           "digit": 5,
-          "count": 30,
-          "pct": 11
+          "count": 37,
+          "pct": 11.2
         },
         {
           "digit": 1,
-          "count": 29,
-          "pct": 10.7
+          "count": 34,
+          "pct": 10.3
         },
         {
           "digit": 7,
-          "count": 29,
-          "pct": 10.7
+          "count": 34,
+          "pct": 10.3
         }
       ],
       "7": [
         {
           "digit": 4,
-          "count": 40,
-          "pct": 14.8
+          "count": 44,
+          "pct": 13.7
         },
         {
           "digit": 0,
-          "count": 33,
-          "pct": 12.2
+          "count": 38,
+          "pct": 11.8
         },
         {
           "digit": 1,
-          "count": 31,
-          "pct": 11.4
+          "count": 38,
+          "pct": 11.8
         },
         {
           "digit": 7,
-          "count": 31,
-          "pct": 11.4
+          "count": 38,
+          "pct": 11.8
         }
       ],
       "8": [
         {
           "digit": 2,
-          "count": 35,
-          "pct": 14.7
+          "count": 40,
+          "pct": 13.8
         },
         {
           "digit": 0,
-          "count": 28,
-          "pct": 11.8
+          "count": 36,
+          "pct": 12.5
         },
         {
           "digit": 6,
-          "count": 28,
-          "pct": 11.8
+          "count": 36,
+          "pct": 12.5
         },
         {
           "digit": 4,
-          "count": 25,
-          "pct": 10.5
+          "count": 31,
+          "pct": 10.7
         }
       ],
       "9": [
         {
           "digit": 7,
-          "count": 37,
-          "pct": 14.1
-        },
-        {
-          "digit": 0,
-          "count": 31,
-          "pct": 11.8
+          "count": 40,
+          "pct": 12.8
         },
         {
           "digit": 1,
-          "count": 31,
-          "pct": 11.8
+          "count": 36,
+          "pct": 11.5
         },
         {
-          "digit": 2,
-          "count": 31,
-          "pct": 11.8
+          "digit": 0,
+          "count": 35,
+          "pct": 11.2
+        },
+        {
+          "digit": 9,
+          "count": 33,
+          "pct": 10.6
         }
       ]
     },
-    "totalTrades": 86,
-    "wins": 45,
-    "losses": 41,
-    "jackpots": 10,
-    "l1Wins": 22,
-    "l2Wins": 14,
-    "l3Wins": 5,
+    "totalTrades": 97,
+    "wins": 50,
+    "losses": 47,
+    "jackpots": 11,
+    "l1Wins": 23,
+    "l2Wins": 16,
+    "l3Wins": 6,
     "l4Wins": 3,
-    "l5Wins": 1,
-    "lossesOverL3": 5,
+    "l5Wins": 2,
+    "lossesOverL3": 7,
     "gpt61Wins": 3,
     "gpt61Total": 5,
     "geminiWins": 32,
     "geminiTotal": 54,
     "byRegime": {
       "CHOPPY_MIXED": {
-        "wins": 13,
-        "jackpots": 2,
-        "losses": 13,
-        "total": 26,
-        "winRatePct": 50
+        "wins": 15,
+        "jackpots": 3,
+        "losses": 16,
+        "total": 31,
+        "winRatePct": 48.4
       },
       "ZIGZAG_4+": {
         "wins": 8,
@@ -1703,18 +1704,18 @@
         "winRatePct": 57.1
       },
       "MIRROR_PALINDROME": {
-        "wins": 4,
+        "wins": 6,
         "jackpots": 1,
-        "losses": 5,
-        "total": 9,
-        "winRatePct": 44.4
+        "losses": 7,
+        "total": 13,
+        "winRatePct": 46.2
       },
       "DRAGON_3+": {
-        "wins": 12,
+        "wins": 13,
         "jackpots": 3,
         "losses": 10,
-        "total": 22,
-        "winRatePct": 54.5
+        "total": 23,
+        "winRatePct": 56.5
       },
       "ONE_CUT_AFTER_DRAGON": {
         "wins": 4,
@@ -1726,12 +1727,28 @@
       "PAIR_2_2": {
         "wins": 4,
         "jackpots": 1,
-        "losses": 3,
-        "total": 7,
-        "winRatePct": 57.1
+        "losses": 4,
+        "total": 8,
+        "winRatePct": 50
       }
     },
     "learnedRules": [
+      "Prioritize L2 Fix Direction (BIG) over conflicting Quant Ensemble (SMALL) when L2 recovery is high (89%).",
+      "Never repeat L2 PAIR_2_2 BIG call when actual is SMALL(2); weight adjusted downwards.",
+      "Strictly adhere to Dragon Momentum (BIG) when Current Streak >= 3, overriding conflicting SMALL signals for under-2 win rate.",
+      "When 2x BIG, prioritize Dragon Momentum (BIG) over Quant Ensemble (SMALL) per Rule 7 adaptation.",
+      "Strictly adhere to Dragon Momentum (BIG) when Current Streak >= 3, regardless of other L2/Quant outputs.",
+      "When 2x BIG, strictly ride the Dragon (BIG); ignore conflicting SMALL signals from Quant/Ensemble to maintain under-2 win rate.",
+      "CHOPPY_MIXED L4 guard: L4 MISS on CHOPPY_MIXED: AI called SMALL, actual BIG(5) -> Adjust CHOPPY_MIXED weight",
+      "CHOPPY_MIXED L3 guard: L3 MISS on CHOPPY_MIXED: AI called SMALL, actual BIG(9) -> Adjust CHOPPY_MIXED weight",
+      "Never repeat L2 PAIR_2_2 BIG call when actual is SMALL(2); adjust weight downwards.",
+      "PAIR_2_2 L2 guard: L2 MISS on PAIR_2_2: AI called BIG, actual SMALL(2) -> Adjust PAIR_2_2 weight",
+      "When 2x BIG, prioritize Dragon Momentum (BIG) over Quant Ensemble (SMALL) per Rule 8 adaptation.",
+      "In CHOPPY_MIXED with 1x BIG, L2 recovery consensus (SMALL) overrides 3-10 Matrix reversal (BIG) per Rule 1.",
+      "When L2 recovery cores align to SMALL in CHOPPY_MIXED, prioritize SMALL despite conflicting 3-10 Matrix reversal signals.",
+      "Prioritize 3-10 Matrix reversal (BIG) over low-performing MIRROR_PALINDROME ledger when L2 recovery cores align to BIG, but here L2 cores point to SMALL recovery.",
+      "Prioritize 3-10 Matrix reversal (BIG) over low-performing MIRROR_PALINDROME historical ledger when L2 recovery cores align to BIG.",
+      "When 1x BIG in CHOPPY_MIXED, prioritize L2 recovery (CRITICAL_DRAGON_ZIGZAG_SHIELD) over simple streak continuation (Rule 6).",
       "When Current Streak is 1x BIG, prioritize L2 recovery patterns (CRITICAL_DRAGON_ZIGZAG_SHIELD) over simple streak continuation.",
       "Strictly adhere to Dragon ride logic when Current Streak >= 3, overriding counter-trend entropy.",
       "In PAIR_2_2 regimes, if Quant ensemble > 60% indicates SMALL after a 2-streak BIG, prioritize the 3-10 Matrix reversal over streak continuity.",
@@ -1740,24 +1757,229 @@
       "During active 5x+ streaks, never shift to counter-trend indicators regardless of entropy levels.",
       "When Current Streak >= 4, prioritize Dragon momentum over secondary digital-root flip probabilities to sustain U2/U3 success.",
       "Always prioritize the active Dragon streak ride (Current >= 3) to prevent early reversal losses in high-drift regimes.",
-      "For 2x SMALL streaks in mirror regimes, prioritize 3-10 Matrix L8 over N-gram continuity when ensemble confidence >85%.",
-      "In CHOPPY_MIXED regimes with <50% BIG bias, favor the Quant ensemble majority call over N-gram continuity to bypass persistent symmetry traps.",
-      "Maintain 2x SMALL streak stability by utilizing Quant ensemble majority consensus (>60%) rather than pure historical streak-length continuity.",
-      "Bypass streak continuation in ZIGZAG_4+ regimes, enforcing reversals to high-probability digits (3, 5) when Quant ensemble confidence exceeds 85%.",
-      "Prioritize high-confidence N-gram triggers (SBSS->BIG, BSSS->SMALL) to override weak 1x/2x momentum in CHOPPY_MIXED regimes.",
-      "In 1x streak regimes with high-entropy transitions, favor Quantitative ensemble consensus over historical N-gram streak-continuation heuristics.",
-      "Always honor the Dragon streak ride (Current Streak >= 3) to prevent early reversal losses in high-drift regimes.",
-      "For 2x SMALL streaks, utilize Quant ensemble majority consensus (>60%) rather than pure historical N-gram continuity to ensure stability.",
-      "In ZIGZAG_4+ regimes, bypass streak continuation and force reversal to high-probability digits (3, 5) when ensemble confidence >85%.",
-      "Prioritize N-Gram sequence triggers (SBSS->BIG, BSSS->SMALL) to override weak 1x/2x streak momentum in CHOPPY_MIXED regimes.",
-      "In ZIGZAG_4+ regimes, bypass streak continuation and favor high-probability reversal digits when ensemble confidence >85%.",
-      "When in CHOPPY_MIXED regime, prioritize Quant ensemble >80% consensus over streak-based momentum to effectively bypass symmetry-trap reversals.",
-      "In 2x SMALL streak, prioritize Quant ensemble majority (60%+) over individual N-Gram reversal signals to sustain under-2 stability.",
-      "In CHOPPY_MIXED regime with 1x streak, prioritize Quant ensemble consensus (>80%) over simple N-Gram continuity to ensure under-2 stability.",
-      "Apply momentum-following exclusively after a 4x streak length, contingent on maintaining 170K Quant ensemble precision for Under-2 stability.",
-      "In ZIGZAG_4+ regimes, bypass streak continuation and force reversal to high-probability digits (5, 7) when ensemble confidence exceeds 85%."
+      "For 2x SMALL streaks in mirror regimes, prioritize 3-10 Matrix L8 over N-gram continuity when ensemble confidence >85%."
     ],
     "recentTrades": [
+      {
+        "period": "20261206100051603",
+        "gameMode": "30S",
+        "level": 2,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          5,
+          9
+        ],
+        "predictedDigit": 5,
+        "actualNumber": 9,
+        "actualSize": "BIG",
+        "outcome": "WIN",
+        "modelUsed": "nvidia/nemotron-3.5-bolt-e4b",
+        "confidence": 97,
+        "lesson": "L2 WIN on CHOPPY_MIXED: AI BIG matched BIG(9)",
+        "memoryRuleLearned": "Strictly adhere to Dragon Momentum (BIG) when Current Streak >= 3, overriding conflicting SMALL signals for under-2 win rate.",
+        "timestamp": 1796563310677
+      },
+      {
+        "period": "20261206100051602",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "MIRROR_PALINDROME",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          5,
+          8
+        ],
+        "predictedDigit": 8,
+        "actualNumber": 2,
+        "actualSize": "SMALL",
+        "outcome": "LOSS",
+        "modelUsed": "nvidia/nemotron-3.5-bolt-e4b",
+        "confidence": 99,
+        "lesson": "L1 MISS on MIRROR_PALINDROME: AI called BIG, actual SMALL(2) -> Adjust MIRROR_PALINDROME weight",
+        "memoryRuleLearned": "When 2x BIG, prioritize Dragon Momentum (BIG) over Quant Ensemble (SMALL) per Rule 7 adaptation.",
+        "timestamp": 1796563264358
+      },
+      {
+        "period": "20261206100051586",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "DRAGON_3+",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          8,
+          9
+        ],
+        "predictedDigit": 8,
+        "actualNumber": 5,
+        "actualSize": "BIG",
+        "outcome": "WIN",
+        "modelUsed": "nvidia/nemotron-3.5-bolt-e4b",
+        "confidence": 96,
+        "lesson": "L1 WIN on DRAGON_3+: AI BIG matched BIG(5)",
+        "memoryRuleLearned": "Strictly adhere to Dragon Momentum (BIG) when Current Streak >= 3, regardless of other L2/Quant outputs.",
+        "timestamp": 1796562781592
+      },
+      {
+        "period": "20261206100051585",
+        "gameMode": "30S",
+        "level": 5,
+        "regime": "MIRROR_PALINDROME",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          7,
+          9
+        ],
+        "predictedDigit": 9,
+        "actualNumber": 8,
+        "actualSize": "BIG",
+        "outcome": "WIN",
+        "modelUsed": "nvidia/nemotron-3.5-bolt-e4b",
+        "confidence": 91,
+        "lesson": "L5 WIN on MIRROR_PALINDROME: AI BIG matched BIG(8)",
+        "memoryRuleLearned": "When 2x BIG, strictly ride the Dragon (BIG); ignore conflicting SMALL signals from Quant/Ensemble to maintain under-2 win rate.",
+        "timestamp": 1796562753350
+      },
+      {
+        "period": "20261206100051584",
+        "gameMode": "30S",
+        "level": 4,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          0,
+          2
+        ],
+        "predictedDigit": 0,
+        "actualNumber": 5,
+        "actualSize": "BIG",
+        "outcome": "LOSS",
+        "modelUsed": "nvidia/nemotron-3.5-bolt-e4b",
+        "confidence": 96,
+        "lesson": "L4 MISS on CHOPPY_MIXED: AI called SMALL, actual BIG(5) -> Adjust CHOPPY_MIXED weight",
+        "memoryRuleLearned": "In CHOPPY_MIXED with 1x BIG, L2 recovery consensus (SMALL) overrides 3-10 Matrix reversal (BIG) per Rule 1.",
+        "timestamp": 1796562719694
+      },
+      {
+        "period": "20261206100051583",
+        "gameMode": "30S",
+        "level": 3,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          2,
+          4
+        ],
+        "predictedDigit": 2,
+        "actualNumber": 9,
+        "actualSize": "BIG",
+        "outcome": "LOSS",
+        "modelUsed": "nvidia/nemotron-3.5-bolt-e4b",
+        "confidence": 96,
+        "lesson": "L3 MISS on CHOPPY_MIXED: AI called SMALL, actual BIG(9) -> Adjust CHOPPY_MIXED weight",
+        "memoryRuleLearned": "Never repeat L2 PAIR_2_2 BIG call when actual is SMALL(2); adjust weight downwards.",
+        "timestamp": 1796562690749
+      },
+      {
+        "period": "20261206100051582",
+        "gameMode": "30S",
+        "level": 2,
+        "regime": "PAIR_2_2",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          7,
+          9
+        ],
+        "predictedDigit": 7,
+        "actualNumber": 2,
+        "actualSize": "SMALL",
+        "outcome": "LOSS",
+        "modelUsed": "nvidia/nemotron-3.5-bolt-e4b",
+        "confidence": 96,
+        "lesson": "L2 MISS on PAIR_2_2: AI called BIG, actual SMALL(2) -> Adjust PAIR_2_2 weight",
+        "memoryRuleLearned": "When 2x BIG, prioritize Dragon Momentum (BIG) over Quant Ensemble (SMALL) per Rule 8 adaptation.",
+        "timestamp": 1796562676637
+      },
+      {
+        "period": "20261206100051581",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          0,
+          2
+        ],
+        "predictedDigit": 0,
+        "actualNumber": 6,
+        "actualSize": "BIG",
+        "outcome": "LOSS",
+        "modelUsed": "nvidia/nemotron-3.5-bolt-e4b",
+        "confidence": 96,
+        "lesson": "L1 MISS on CHOPPY_MIXED: AI called SMALL, actual BIG(6) -> Adjust CHOPPY_MIXED weight",
+        "memoryRuleLearned": "In CHOPPY_MIXED with 1x BIG, L2 recovery consensus (SMALL) overrides 3-10 Matrix reversal (BIG) per Rule 1.",
+        "timestamp": 1796562629812
+      },
+      {
+        "period": "20261206100051574",
+        "gameMode": "30S",
+        "level": 2,
+        "regime": "MIRROR_PALINDROME",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          0,
+          3
+        ],
+        "predictedDigit": 0,
+        "actualNumber": 3,
+        "actualSize": "SMALL",
+        "outcome": "WIN",
+        "modelUsed": "nvidia/nemotron-3.5-bolt-e4b",
+        "confidence": 96,
+        "lesson": "L2 WIN on MIRROR_PALINDROME: AI SMALL matched SMALL(3)",
+        "memoryRuleLearned": "Prioritize 3-10 Matrix reversal (BIG) over low-performing MIRROR_PALINDROME ledger when L2 recovery cores align to BIG, but here L2 cores point to SMALL recovery.",
+        "timestamp": 1796562419764
+      },
+      {
+        "period": "20261206100051567",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "MIRROR_PALINDROME",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          6,
+          8
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 4,
+        "actualSize": "SMALL",
+        "outcome": "LOSS",
+        "modelUsed": "nvidia/nemotron-3.5-bolt-e4b",
+        "confidence": 99,
+        "lesson": "L1 MISS on MIRROR_PALINDROME: AI called BIG, actual SMALL(4) -> Adjust MIRROR_PALINDROME weight",
+        "memoryRuleLearned": "Prioritize 3-10 Matrix reversal (BIG) over low-performing MIRROR_PALINDROME historical ledger when L2 recovery cores align to BIG.",
+        "timestamp": 1796562212643
+      },
+      {
+        "period": "20261206100051566",
+        "gameMode": "30S",
+        "level": 3,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          0,
+          3
+        ],
+        "predictedDigit": 0,
+        "actualNumber": 0,
+        "actualSize": "SMALL",
+        "outcome": "JACKPOT",
+        "modelUsed": "nvidia/nemotron-3.5-bolt-e4b",
+        "confidence": 96,
+        "lesson": "L3 WIN on CHOPPY_MIXED: AI SMALL matched SMALL(0)",
+        "memoryRuleLearned": "When 1x BIG in CHOPPY_MIXED, prioritize L2 recovery (CRITICAL_DRAGON_ZIGZAG_SHIELD) over simple streak continuation (Rule 6).",
+        "timestamp": 1796562179204
+      },
       {
         "period": "20261206100051409",
         "gameMode": "30S",
@@ -3339,503 +3561,503 @@
     "geminiLastError": null,
     "geminiLastCallAt": 1796376216714,
     "geminiLastSuccessAt": 1796376216714,
-    "nvidiaTotal": 2,
-    "nvidiaWins": 0,
-    "nvidiaCallsAttempted": 4,
-    "nvidiaCallsSucceeded": 4,
-    "nvidiaTokensUsed": 17894,
-    "nvidiaLastLatencyMs": 2232,
+    "nvidiaTotal": 13,
+    "nvidiaWins": 5,
+    "nvidiaCallsAttempted": 21,
+    "nvidiaCallsSucceeded": 21,
+    "nvidiaTokensUsed": 102814,
+    "nvidiaLastLatencyMs": 3391,
     "nvidiaLastHttpStatus": 200,
     "nvidiaLastError": null,
-    "nvidiaLastCallAt": 1796557473304,
-    "nvidiaLastSuccessAt": 1796557473304
+    "nvidiaLastCallAt": 1796563329539,
+    "nvidiaLastSuccessAt": 1796563329539
   },
   "TRX_1M": {
     "mode": "TRX_1M",
-    "bootstrapDrawsCount": 2697,
-    "lastBootstrappedAt": 1796323874907,
+    "bootstrapDrawsCount": 3197,
+    "lastBootstrappedAt": 1796563241388,
     "streakStats": [
       {
         "bucket": "1x",
-        "continueCount": 663,
-        "cutCount": 708,
-        "total": 1371,
-        "continuePct": 48.4
+        "continueCount": 795,
+        "cutCount": 804,
+        "total": 1599,
+        "continuePct": 49.7
       },
       {
         "bucket": "2x",
-        "continueCount": 338,
-        "cutCount": 325,
-        "total": 663,
-        "continuePct": 51
+        "continueCount": 405,
+        "cutCount": 390,
+        "total": 795,
+        "continuePct": 50.9
       },
       {
         "bucket": "3x",
-        "continueCount": 167,
-        "cutCount": 171,
-        "total": 338,
-        "continuePct": 49.4
+        "continueCount": 200,
+        "cutCount": 204,
+        "total": 404,
+        "continuePct": 49.5
       },
       {
         "bucket": "4x",
-        "continueCount": 79,
-        "cutCount": 88,
-        "total": 167,
-        "continuePct": 47.3
+        "continueCount": 95,
+        "cutCount": 105,
+        "total": 200,
+        "continuePct": 47.5
       },
       {
         "bucket": "5x+",
-        "continueCount": 78,
-        "cutCount": 79,
-        "total": 157,
-        "continuePct": 49.7
+        "continueCount": 103,
+        "cutCount": 95,
+        "total": 198,
+        "continuePct": 52
       }
     ],
     "topGrams": [
       {
-        "pattern": "BSS",
-        "bigNext": 147,
-        "smallNext": 189,
-        "total": 336,
+        "pattern": "SSS",
+        "bigNext": 202,
+        "smallNext": 236,
+        "total": 438,
         "favored": "SMALL",
-        "winRatePct": 56.3
+        "winRatePct": 53.9
       },
       {
         "pattern": "BBB",
-        "bigNext": 128,
-        "smallNext": 167,
-        "total": 295,
+        "bigNext": 162,
+        "smallNext": 202,
+        "total": 364,
         "favored": "SMALL",
-        "winRatePct": 56.6
+        "winRatePct": 55.5
       },
       {
-        "pattern": "SSS",
-        "bigNext": 171,
-        "smallNext": 196,
-        "total": 367,
+        "pattern": "BSS",
+        "bigNext": 185,
+        "smallNext": 218,
+        "total": 403,
         "favored": "SMALL",
-        "winRatePct": 53.4
+        "winRatePct": 54.1
       },
       {
-        "pattern": "BSSS",
-        "bigNext": 70,
-        "smallNext": 101,
-        "total": 171,
+        "pattern": "SSSS",
+        "bigNext": 108,
+        "smallNext": 128,
+        "total": 236,
         "favored": "SMALL",
-        "winRatePct": 59.1
+        "winRatePct": 54.2
+      },
+      {
+        "pattern": "BBSB",
+        "bigNext": 112,
+        "smallNext": 92,
+        "total": 204,
+        "favored": "BIG",
+        "winRatePct": 54.9
+      },
+      {
+        "pattern": "SBBS",
+        "bigNext": 83,
+        "smallNext": 104,
+        "total": 187,
+        "favored": "SMALL",
+        "winRatePct": 55.6
       },
       {
         "pattern": "BBBS",
-        "bigNext": 73,
-        "smallNext": 94,
-        "total": 167,
+        "bigNext": 92,
+        "smallNext": 110,
+        "total": 202,
+        "favored": "SMALL",
+        "winRatePct": 54.5
+      },
+      {
+        "pattern": "BSSS",
+        "bigNext": 92,
+        "smallNext": 110,
+        "total": 202,
+        "favored": "SMALL",
+        "winRatePct": 54.5
+      },
+      {
+        "pattern": "BBBB",
+        "bigNext": 70,
+        "smallNext": 92,
+        "total": 162,
+        "favored": "SMALL",
+        "winRatePct": 56.8
+      },
+      {
+        "pattern": "BSBB",
+        "bigNext": 102,
+        "smallNext": 85,
+        "total": 187,
+        "favored": "BIG",
+        "winRatePct": 54.5
+      },
+      {
+        "pattern": "BSSB",
+        "bigNext": 93,
+        "smallNext": 108,
+        "total": 201,
+        "favored": "SMALL",
+        "winRatePct": 53.7
+      },
+      {
+        "pattern": "SSSB",
+        "bigNext": 94,
+        "smallNext": 108,
+        "total": 202,
+        "favored": "SMALL",
+        "winRatePct": 53.5
+      },
+      {
+        "pattern": "SSBS",
+        "bigNext": 94,
+        "smallNext": 107,
+        "total": 201,
+        "favored": "SMALL",
+        "winRatePct": 53.2
+      },
+      {
+        "pattern": "SSBB",
+        "bigNext": 107,
+        "smallNext": 95,
+        "total": 202,
+        "favored": "BIG",
+        "winRatePct": 53
+      },
+      {
+        "pattern": "SSSSS",
+        "bigNext": 56,
+        "smallNext": 72,
+        "total": 128,
         "favored": "SMALL",
         "winRatePct": 56.3
       },
       {
-        "pattern": "SBSS",
-        "bigNext": 103,
-        "smallNext": 85,
-        "total": 188,
-        "favored": "BIG",
-        "winRatePct": 54.8
-      },
-      {
-        "pattern": "SSSB",
-        "bigNext": 77,
-        "smallNext": 94,
-        "total": 171,
-        "favored": "SMALL",
-        "winRatePct": 55
-      },
-      {
-        "pattern": "BBSB",
-        "bigNext": 96,
-        "smallNext": 81,
-        "total": 177,
-        "favored": "BIG",
-        "winRatePct": 54.2
-      },
-      {
-        "pattern": "BBBB",
-        "bigNext": 55,
-        "smallNext": 73,
-        "total": 128,
-        "favored": "SMALL",
-        "winRatePct": 57
-      },
-      {
-        "pattern": "SSBS",
-        "bigNext": 78,
-        "smallNext": 91,
-        "total": 169,
-        "favored": "SMALL",
-        "winRatePct": 53.8
-      },
-      {
-        "pattern": "BSBB",
-        "bigNext": 86,
-        "smallNext": 72,
-        "total": 158,
-        "favored": "BIG",
-        "winRatePct": 54.4
-      },
-      {
-        "pattern": "SBBS",
-        "bigNext": 72,
-        "smallNext": 86,
-        "total": 158,
-        "favored": "SMALL",
-        "winRatePct": 54.4
-      },
-      {
-        "pattern": "BSSB",
-        "bigNext": 77,
-        "smallNext": 88,
-        "total": 165,
-        "favored": "SMALL",
-        "winRatePct": 53.3
-      },
-      {
-        "pattern": "BSSSS",
-        "bigNext": 38,
-        "smallNext": 56,
-        "total": 94,
-        "favored": "SMALL",
-        "winRatePct": 59.6
-      },
-      {
-        "pattern": "SSSBB",
-        "bigNext": 31,
-        "smallNext": 49,
-        "total": 80,
-        "favored": "SMALL",
-        "winRatePct": 61.3
-      },
-      {
-        "pattern": "SBBBS",
-        "bigNext": 54,
-        "smallNext": 40,
-        "total": 94,
-        "favored": "BIG",
-        "winRatePct": 57.4
-      },
-      {
-        "pattern": "SBSSB",
-        "bigNext": 51,
-        "smallNext": 37,
-        "total": 88,
-        "favored": "BIG",
-        "winRatePct": 58
-      },
-      {
-        "pattern": "BBSBB",
-        "bigNext": 50,
-        "smallNext": 36,
-        "total": 86,
-        "favored": "BIG",
-        "winRatePct": 58.1
-      },
-      {
-        "pattern": "BBBSS",
-        "bigNext": 28,
-        "smallNext": 43,
-        "total": 71,
-        "favored": "SMALL",
-        "winRatePct": 60.6
-      },
-      {
-        "pattern": "SBBBSB",
-        "bigNext": 33,
-        "smallNext": 18,
-        "total": 51,
-        "favored": "BIG",
-        "winRatePct": 64.7
-      },
-      {
-        "pattern": "BSSSB",
-        "bigNext": 32,
-        "smallNext": 45,
-        "total": 77,
-        "favored": "SMALL",
-        "winRatePct": 58.4
-      },
-      {
-        "pattern": "SSSSS",
-        "bigNext": 46,
-        "smallNext": 56,
-        "total": 102,
-        "favored": "SMALL",
-        "winRatePct": 54.9
-      },
-      {
         "pattern": "SSSSSS",
-        "bigNext": 21,
-        "smallNext": 35,
-        "total": 56,
+        "bigNext": 27,
+        "smallNext": 45,
+        "total": 72,
         "favored": "SMALL",
         "winRatePct": 62.5
       },
       {
-        "pattern": "BSSBS",
-        "bigNext": 34,
-        "smallNext": 44,
-        "total": 78,
+        "pattern": "BBSBB",
+        "bigNext": 59,
+        "smallNext": 43,
+        "total": 102,
+        "favored": "BIG",
+        "winRatePct": 57.8
+      },
+      {
+        "pattern": "BBBSS",
+        "bigNext": 37,
+        "smallNext": 53,
+        "total": 90,
         "favored": "SMALL",
+        "winRatePct": 58.9
+      },
+      {
+        "pattern": "SBBBS",
+        "bigNext": 62,
+        "smallNext": 48,
+        "total": 110,
+        "favored": "BIG",
         "winRatePct": 56.4
       },
       {
-        "pattern": "SSBSS",
-        "bigNext": 38,
-        "smallNext": 47,
-        "total": 85,
+        "pattern": "SBBSS",
+        "bigNext": 40,
+        "smallNext": 55,
+        "total": 95,
         "favored": "SMALL",
-        "winRatePct": 55.3
+        "winRatePct": 57.9
+      },
+      {
+        "pattern": "SSSBB",
+        "bigNext": 40,
+        "smallNext": 55,
+        "total": 95,
+        "favored": "SMALL",
+        "winRatePct": 57.9
       },
       {
         "pattern": "BSBBS",
-        "bigNext": 41,
-        "smallNext": 31,
-        "total": 72,
+        "bigNext": 49,
+        "smallNext": 34,
+        "total": 83,
         "favored": "BIG",
-        "winRatePct": 56.9
+        "winRatePct": 59
       },
       {
-        "pattern": "BSSSBS",
-        "bigNext": 17,
-        "smallNext": 29,
-        "total": 46,
+        "pattern": "BBBBS",
+        "bigNext": 39,
+        "smallNext": 53,
+        "total": 92,
         "favored": "SMALL",
-        "winRatePct": 63
+        "winRatePct": 57.6
       },
       {
-        "pattern": "SBBSS",
-        "bigNext": 34,
+        "pattern": "SSBBB",
+        "bigNext": 55,
         "smallNext": 43,
-        "total": 77,
+        "total": 98,
+        "favored": "BIG",
+        "winRatePct": 56.1
+      },
+      {
+        "pattern": "SSBSS",
+        "bigNext": 47,
+        "smallNext": 58,
+        "total": 105,
         "favored": "SMALL",
-        "winRatePct": 55.8
+        "winRatePct": 55.2
+      },
+      {
+        "pattern": "SBBBSB",
+        "bigNext": 36,
+        "smallNext": 21,
+        "total": 57,
+        "favored": "BIG",
+        "winRatePct": 63.2
+      },
+      {
+        "pattern": "BSSSS",
+        "bigNext": 50,
+        "smallNext": 58,
+        "total": 108,
+        "favored": "SMALL",
+        "winRatePct": 53.7
+      },
+      {
+        "pattern": "BSSSB",
+        "bigNext": 42,
+        "smallNext": 52,
+        "total": 94,
+        "favored": "SMALL",
+        "winRatePct": 55.3
       }
     ],
     "digitHotTransitions": {
       "0": [
         {
           "digit": 6,
-          "count": 43,
-          "pct": 15.4
+          "count": 48,
+          "pct": 14.3
         },
         {
           "digit": 3,
-          "count": 39,
-          "pct": 13.9
+          "count": 42,
+          "pct": 12.5
         },
         {
           "digit": 4,
-          "count": 30,
+          "count": 36,
           "pct": 10.7
         },
         {
-          "digit": 1,
-          "count": 29,
-          "pct": 10.4
+          "digit": 8,
+          "count": 36,
+          "pct": 10.7
         }
       ],
       "1": [
         {
-          "digit": 5,
-          "count": 36,
-          "pct": 12.7
-        },
-        {
           "digit": 8,
-          "count": 34,
-          "pct": 12
-        },
-        {
-          "digit": 2,
-          "count": 33,
-          "pct": 11.6
+          "count": 43,
+          "pct": 12.8
         },
         {
           "digit": 3,
-          "count": 32,
+          "count": 40,
+          "pct": 11.9
+        },
+        {
+          "digit": 2,
+          "count": 39,
+          "pct": 11.6
+        },
+        {
+          "digit": 5,
+          "count": 38,
           "pct": 11.3
         }
       ],
       "2": [
         {
           "digit": 3,
-          "count": 37,
-          "pct": 13.7
+          "count": 41,
+          "pct": 12.9
         },
         {
           "digit": 5,
-          "count": 33,
-          "pct": 12.2
+          "count": 36,
+          "pct": 11.4
         },
         {
           "digit": 6,
-          "count": 30,
-          "pct": 11.1
+          "count": 35,
+          "pct": 11
         },
         {
           "digit": 0,
-          "count": 29,
+          "count": 34,
           "pct": 10.7
         }
       ],
       "3": [
         {
           "digit": 1,
-          "count": 42,
-          "pct": 14.2
+          "count": 47,
+          "pct": 13.8
         },
         {
           "digit": 3,
-          "count": 41,
-          "pct": 13.9
+          "count": 44,
+          "pct": 12.9
         },
         {
           "digit": 7,
-          "count": 30,
-          "pct": 10.2
+          "count": 37,
+          "pct": 10.9
         },
         {
           "digit": 0,
-          "count": 29,
-          "pct": 9.8
+          "count": 36,
+          "pct": 10.6
         }
       ],
       "4": [
         {
           "digit": 9,
-          "count": 33,
-          "pct": 12.7
+          "count": 38,
+          "pct": 12.2
         },
         {
           "digit": 1,
-          "count": 32,
-          "pct": 12.3
-        },
-        {
-          "digit": 4,
-          "count": 30,
+          "count": 36,
           "pct": 11.5
         },
         {
-          "digit": 2,
-          "count": 29,
+          "digit": 4,
+          "count": 35,
           "pct": 11.2
+        },
+        {
+          "digit": 3,
+          "count": 33,
+          "pct": 10.6
         }
       ],
       "5": [
         {
           "digit": 3,
-          "count": 33,
-          "pct": 12.5
-        },
-        {
-          "digit": 5,
-          "count": 29,
-          "pct": 11
-        },
-        {
-          "digit": 4,
-          "count": 28,
-          "pct": 10.6
+          "count": 35,
+          "pct": 11.6
         },
         {
           "digit": 9,
-          "count": 28,
-          "pct": 10.6
+          "count": 34,
+          "pct": 11.2
+        },
+        {
+          "digit": 5,
+          "count": 33,
+          "pct": 10.9
+        },
+        {
+          "digit": 7,
+          "count": 31,
+          "pct": 10.2
         }
       ],
       "6": [
         {
           "digit": 0,
-          "count": 40,
-          "pct": 14.7
+          "count": 46,
+          "pct": 14
         },
         {
           "digit": 5,
-          "count": 30,
-          "pct": 11
+          "count": 37,
+          "pct": 11.2
         },
         {
           "digit": 1,
-          "count": 29,
-          "pct": 10.7
+          "count": 34,
+          "pct": 10.3
         },
         {
           "digit": 7,
-          "count": 29,
-          "pct": 10.7
+          "count": 34,
+          "pct": 10.3
         }
       ],
       "7": [
         {
           "digit": 4,
-          "count": 40,
-          "pct": 14.8
+          "count": 44,
+          "pct": 13.7
         },
         {
           "digit": 0,
-          "count": 33,
-          "pct": 12.2
+          "count": 38,
+          "pct": 11.8
         },
         {
           "digit": 1,
-          "count": 31,
-          "pct": 11.4
+          "count": 38,
+          "pct": 11.8
         },
         {
           "digit": 7,
-          "count": 31,
-          "pct": 11.4
+          "count": 38,
+          "pct": 11.8
         }
       ],
       "8": [
         {
           "digit": 2,
-          "count": 35,
-          "pct": 14.7
+          "count": 40,
+          "pct": 13.8
         },
         {
           "digit": 0,
-          "count": 28,
-          "pct": 11.8
+          "count": 36,
+          "pct": 12.5
         },
         {
           "digit": 6,
-          "count": 28,
-          "pct": 11.8
+          "count": 36,
+          "pct": 12.5
         },
         {
           "digit": 4,
-          "count": 25,
-          "pct": 10.5
+          "count": 31,
+          "pct": 10.7
         }
       ],
       "9": [
         {
           "digit": 7,
-          "count": 37,
-          "pct": 14.1
-        },
-        {
-          "digit": 0,
-          "count": 31,
-          "pct": 11.8
+          "count": 40,
+          "pct": 12.8
         },
         {
           "digit": 1,
-          "count": 31,
-          "pct": 11.8
+          "count": 36,
+          "pct": 11.5
         },
         {
-          "digit": 2,
-          "count": 31,
-          "pct": 11.8
+          "digit": 0,
+          "count": 35,
+          "pct": 11.2
+        },
+        {
+          "digit": 9,
+          "count": 33,
+          "pct": 10.6
         }
       ]
     },
@@ -3864,578 +4086,578 @@
   },
   "K3_1M": {
     "mode": "K3_1M",
-    "bootstrapDrawsCount": 2697,
-    "lastBootstrappedAt": 1796323874910,
+    "bootstrapDrawsCount": 3197,
+    "lastBootstrappedAt": 1796563241392,
     "streakStats": [
       {
         "bucket": "1x",
-        "continueCount": 454,
-        "cutCount": 161,
-        "total": 615,
-        "continuePct": 73.8
+        "continueCount": 533,
+        "cutCount": 194,
+        "total": 727,
+        "continuePct": 73.3
       },
       {
         "bucket": "2x",
-        "continueCount": 371,
-        "cutCount": 83,
-        "total": 454,
-        "continuePct": 81.7
+        "continueCount": 432,
+        "cutCount": 100,
+        "total": 532,
+        "continuePct": 81.2
       },
       {
         "bucket": "3x",
-        "continueCount": 271,
-        "cutCount": 100,
-        "total": 371,
-        "continuePct": 73
+        "continueCount": 314,
+        "cutCount": 118,
+        "total": 432,
+        "continuePct": 72.7
       },
       {
         "bucket": "4x",
-        "continueCount": 210,
-        "cutCount": 61,
-        "total": 271,
-        "continuePct": 77.5
+        "continueCount": 243,
+        "cutCount": 71,
+        "total": 314,
+        "continuePct": 77.4
       },
       {
         "bucket": "5x+",
-        "continueCount": 776,
-        "cutCount": 209,
-        "total": 985,
-        "continuePct": 78.8
+        "continueCount": 948,
+        "cutCount": 243,
+        "total": 1191,
+        "continuePct": 79.6
       }
     ],
     "topGrams": [
       {
         "pattern": "SSS",
-        "bigNext": 215,
-        "smallNext": 1057,
-        "total": 1272,
+        "bigNext": 256,
+        "smallNext": 1278,
+        "total": 1534,
         "favored": "SMALL",
-        "winRatePct": 83.1
+        "winRatePct": 83.3
       },
       {
         "pattern": "SSSS",
-        "bigNext": 189,
-        "smallNext": 869,
-        "total": 1058,
+        "bigNext": 223,
+        "smallNext": 1056,
+        "total": 1279,
         "favored": "SMALL",
-        "winRatePct": 82.1
+        "winRatePct": 82.6
       },
       {
         "pattern": "SSSSS",
-        "bigNext": 158,
-        "smallNext": 711,
-        "total": 869,
+        "bigNext": 185,
+        "smallNext": 872,
+        "total": 1057,
         "favored": "SMALL",
-        "winRatePct": 81.8
+        "winRatePct": 82.5
       },
       {
         "pattern": "SSSSSS",
-        "bigNext": 131,
-        "smallNext": 580,
-        "total": 711,
+        "bigNext": 153,
+        "smallNext": 720,
+        "total": 873,
         "favored": "SMALL",
-        "winRatePct": 81.6
+        "winRatePct": 82.5
       },
       {
         "pattern": "SSB",
-        "bigNext": 27,
-        "smallNext": 214,
-        "total": 241,
+        "bigNext": 29,
+        "smallNext": 255,
+        "total": 284,
         "favored": "SMALL",
-        "winRatePct": 88.8
+        "winRatePct": 89.8
       },
       {
         "pattern": "SSSB",
-        "bigNext": 26,
-        "smallNext": 188,
-        "total": 214,
-        "favored": "SMALL",
-        "winRatePct": 87.9
-      },
-      {
-        "pattern": "SBB",
-        "bigNext": 32,
-        "smallNext": 178,
-        "total": 210,
-        "favored": "SMALL",
-        "winRatePct": 84.8
-      },
-      {
-        "pattern": "SSBB",
-        "bigNext": 23,
-        "smallNext": 155,
-        "total": 178,
+        "bigNext": 33,
+        "smallNext": 222,
+        "total": 255,
         "favored": "SMALL",
         "winRatePct": 87.1
       },
       {
+        "pattern": "SSBB",
+        "bigNext": 24,
+        "smallNext": 182,
+        "total": 206,
+        "favored": "SMALL",
+        "winRatePct": 88.3
+      },
+      {
+        "pattern": "SBB",
+        "bigNext": 40,
+        "smallNext": 207,
+        "total": 247,
+        "favored": "SMALL",
+        "winRatePct": 83.8
+      },
+      {
         "pattern": "SSSSB",
-        "bigNext": 31,
-        "smallNext": 158,
-        "total": 189,
-        "favored": "SMALL",
-        "winRatePct": 83.6
-      },
-      {
-        "pattern": "SSSBB",
-        "bigNext": 22,
-        "smallNext": 133,
-        "total": 155,
-        "favored": "SMALL",
-        "winRatePct": 85.8
-      },
-      {
-        "pattern": "SSBBB",
-        "bigNext": 16,
-        "smallNext": 113,
-        "total": 129,
-        "favored": "SMALL",
-        "winRatePct": 87.6
-      },
-      {
-        "pattern": "SSSSSB",
-        "bigNext": 27,
-        "smallNext": 131,
-        "total": 158,
+        "bigNext": 38,
+        "smallNext": 184,
+        "total": 222,
         "favored": "SMALL",
         "winRatePct": 82.9
       },
       {
-        "pattern": "SBBB",
+        "pattern": "SSSBB",
         "bigNext": 26,
-        "smallNext": 129,
-        "total": 155,
+        "smallNext": 156,
+        "total": 182,
         "favored": "SMALL",
-        "winRatePct": 83.2
+        "winRatePct": 85.7
+      },
+      {
+        "pattern": "SSBBB",
+        "bigNext": 17,
+        "smallNext": 127,
+        "total": 144,
+        "favored": "SMALL",
+        "winRatePct": 88.2
+      },
+      {
+        "pattern": "SSSSSB",
+        "bigNext": 32,
+        "smallNext": 152,
+        "total": 184,
+        "favored": "SMALL",
+        "winRatePct": 82.6
       },
       {
         "pattern": "SSSBBB",
-        "bigNext": 15,
-        "smallNext": 98,
-        "total": 113,
+        "bigNext": 16,
+        "smallNext": 111,
+        "total": 127,
         "favored": "SMALL",
-        "winRatePct": 86.7
+        "winRatePct": 87.4
+      },
+      {
+        "pattern": "SBBB",
+        "bigNext": 32,
+        "smallNext": 144,
+        "total": 176,
+        "favored": "SMALL",
+        "winRatePct": 81.8
       },
       {
         "pattern": "SSSSBB",
-        "bigNext": 22,
-        "smallNext": 112,
-        "total": 134,
+        "bigNext": 28,
+        "smallNext": 128,
+        "total": 156,
         "favored": "SMALL",
-        "winRatePct": 83.6
-      },
-      {
-        "pattern": "BSS",
-        "bigNext": 176,
-        "smallNext": 66,
-        "total": 242,
-        "favored": "BIG",
-        "winRatePct": 72.7
-      },
-      {
-        "pattern": "BBS",
-        "bigNext": 156,
-        "smallNext": 55,
-        "total": 211,
-        "favored": "BIG",
-        "winRatePct": 73.9
-      },
-      {
-        "pattern": "BSSSS",
-        "bigNext": 142,
-        "smallNext": 47,
-        "total": 189,
-        "favored": "BIG",
-        "winRatePct": 75.1
+        "winRatePct": 82.1
       },
       {
         "pattern": "SSBS",
-        "bigNext": 4,
-        "smallNext": 59,
-        "total": 63,
+        "bigNext": 5,
+        "smallNext": 73,
+        "total": 78,
         "favored": "SMALL",
-        "winRatePct": 93.7
+        "winRatePct": 93.6
+      },
+      {
+        "pattern": "BSS",
+        "bigNext": 205,
+        "smallNext": 80,
+        "total": 285,
+        "favored": "BIG",
+        "winRatePct": 71.9
+      },
+      {
+        "pattern": "BSSSS",
+        "bigNext": 165,
+        "smallNext": 58,
+        "total": 223,
+        "favored": "BIG",
+        "winRatePct": 74
+      },
+      {
+        "pattern": "BBS",
+        "bigNext": 176,
+        "smallNext": 71,
+        "total": 247,
+        "favored": "BIG",
+        "winRatePct": 71.3
       },
       {
         "pattern": "BSSS",
-        "bigNext": 154,
-        "smallNext": 61,
-        "total": 215,
+        "bigNext": 181,
+        "smallNext": 75,
+        "total": 256,
         "favored": "BIG",
-        "winRatePct": 71.6
+        "winRatePct": 70.7
       },
       {
         "pattern": "SSSBS",
-        "bigNext": 4,
-        "smallNext": 55,
-        "total": 59,
+        "bigNext": 7,
+        "smallNext": 66,
+        "total": 73,
         "favored": "SMALL",
-        "winRatePct": 93.2
-      },
-      {
-        "pattern": "SBBBS",
-        "bigNext": 9,
-        "smallNext": 65,
-        "total": 74,
-        "favored": "SMALL",
-        "winRatePct": 87.8
+        "winRatePct": 90.4
       },
       {
         "pattern": "SSBBBB",
-        "bigNext": 6,
-        "smallNext": 58,
-        "total": 64,
+        "bigNext": 7,
+        "smallNext": 64,
+        "total": 71,
         "favored": "SMALL",
-        "winRatePct": 90.6
+        "winRatePct": 90.1
+      },
+      {
+        "pattern": "SBBBS",
+        "bigNext": 12,
+        "smallNext": 73,
+        "total": 85,
+        "favored": "SMALL",
+        "winRatePct": 85.9
       },
       {
         "pattern": "BSSSSS",
-        "bigNext": 117,
-        "smallNext": 41,
-        "total": 158,
+        "bigNext": 135,
+        "smallNext": 50,
+        "total": 185,
         "favored": "BIG",
-        "winRatePct": 74.1
+        "winRatePct": 73
       },
       {
-        "pattern": "BBSS",
-        "bigNext": 125,
-        "smallNext": 51,
-        "total": 176,
-        "favored": "BIG",
-        "winRatePct": 71
-      },
-      {
-        "pattern": "SBBBSS",
-        "bigNext": 8,
-        "smallNext": 55,
-        "total": 63,
+        "pattern": "SBBSS",
+        "bigNext": 6,
+        "smallNext": 59,
+        "total": 65,
         "favored": "SMALL",
-        "winRatePct": 87.3
+        "winRatePct": 90.8
       },
       {
-        "pattern": "BBSSSS",
-        "bigNext": 104,
-        "smallNext": 38,
-        "total": 142,
-        "favored": "BIG",
-        "winRatePct": 73.2
+        "pattern": "SBBS",
+        "bigNext": 8,
+        "smallNext": 63,
+        "total": 71,
+        "favored": "SMALL",
+        "winRatePct": 88.7
       },
       {
         "pattern": "SSBSS",
-        "bigNext": 2,
-        "smallNext": 41,
-        "total": 43,
+        "bigNext": 3,
+        "smallNext": 50,
+        "total": 53,
         "favored": "SMALL",
-        "winRatePct": 95.3
+        "winRatePct": 94.3
+      },
+      {
+        "pattern": "SBBSSS",
+        "bigNext": 4,
+        "smallNext": 52,
+        "total": 56,
+        "favored": "SMALL",
+        "winRatePct": 92.9
       }
     ],
     "digitHotTransitions": {
       "3": [
         {
           "digit": 6,
-          "count": 9,
-          "pct": 32.1
+          "count": 10,
+          "pct": 32.3
         },
         {
           "digit": 5,
-          "count": 8,
-          "pct": 28.6
+          "count": 9,
+          "pct": 29
         },
         {
           "digit": 3,
-          "count": 3,
-          "pct": 10.7
+          "count": 4,
+          "pct": 12.9
         },
         {
           "digit": 4,
           "count": 3,
-          "pct": 10.7
+          "pct": 9.7
         }
       ],
       "4": [
         {
           "digit": 4,
-          "count": 17,
-          "pct": 23.6
+          "count": 20,
+          "pct": 24.7
         },
         {
           "digit": 5,
-          "count": 16,
-          "pct": 22.2
+          "count": 19,
+          "pct": 23.5
         },
         {
           "digit": 6,
-          "count": 13,
-          "pct": 18.1
+          "count": 14,
+          "pct": 17.3
         },
         {
           "digit": 7,
           "count": 13,
-          "pct": 18.1
+          "pct": 16
         }
       ],
       "5": [
         {
           "digit": 7,
-          "count": 33,
-          "pct": 23.1
-        },
-        {
-          "digit": 6,
-          "count": 25,
-          "pct": 17.5
+          "count": 38,
+          "pct": 22.1
         },
         {
           "digit": 5,
-          "count": 24,
-          "pct": 16.8
+          "count": 32,
+          "pct": 18.6
         },
         {
-          "digit": 4,
-          "count": 17,
-          "pct": 11.9
+          "digit": 6,
+          "count": 32,
+          "pct": 18.6
+        },
+        {
+          "digit": 8,
+          "count": 21,
+          "pct": 12.2
         }
       ],
       "6": [
         {
           "digit": 7,
-          "count": 45,
-          "pct": 22.3
+          "count": 62,
+          "pct": 24.7
         },
         {
           "digit": 6,
-          "count": 43,
-          "pct": 21.3
+          "count": 52,
+          "pct": 20.7
         },
         {
           "digit": 9,
-          "count": 30,
-          "pct": 14.9
+          "count": 37,
+          "pct": 14.7
         },
         {
           "digit": 8,
-          "count": 29,
-          "pct": 14.4
+          "count": 33,
+          "pct": 13.1
         }
       ],
       "7": [
         {
           "digit": 7,
-          "count": 66,
-          "pct": 20.9
+          "count": 80,
+          "pct": 20.5
         },
         {
           "digit": 8,
-          "count": 54,
-          "pct": 17.1
+          "count": 67,
+          "pct": 17.2
         },
         {
           "digit": 9,
-          "count": 45,
-          "pct": 14.2
+          "count": 57,
+          "pct": 14.6
         },
         {
           "digit": 6,
-          "count": 39,
-          "pct": 12.3
+          "count": 54,
+          "pct": 13.8
         }
       ],
       "8": [
         {
           "digit": 8,
-          "count": 65,
-          "pct": 19.1
+          "count": 81,
+          "pct": 19.6
         },
         {
           "digit": 7,
-          "count": 62,
-          "pct": 18.2
+          "count": 74,
+          "pct": 17.9
         },
         {
           "digit": 9,
-          "count": 52,
-          "pct": 15.2
+          "count": 63,
+          "pct": 15.3
         },
         {
           "digit": 10,
-          "count": 42,
-          "pct": 12.3
+          "count": 49,
+          "pct": 11.9
         }
       ],
       "9": [
         {
           "digit": 10,
-          "count": 72,
-          "pct": 19.4
+          "count": 88,
+          "pct": 20.1
         },
         {
           "digit": 9,
-          "count": 66,
-          "pct": 17.8
+          "count": 74,
+          "pct": 16.9
         },
         {
           "digit": 8,
-          "count": 56,
+          "count": 66,
           "pct": 15.1
         },
         {
           "digit": 11,
-          "count": 47,
-          "pct": 12.7
+          "count": 57,
+          "pct": 13
         }
       ],
       "10": [
         {
-          "digit": 10,
-          "count": 63,
-          "pct": 18.1
-        },
-        {
           "digit": 8,
-          "count": 59,
-          "pct": 16.9
+          "count": 70,
+          "pct": 17.1
         },
         {
           "digit": 9,
-          "count": 59,
-          "pct": 16.9
+          "count": 70,
+          "pct": 17.1
+        },
+        {
+          "digit": 10,
+          "count": 70,
+          "pct": 17.1
         },
         {
           "digit": 11,
-          "count": 56,
-          "pct": 16
+          "count": 66,
+          "pct": 16.1
         }
       ],
       "11": [
         {
-          "digit": 9,
-          "count": 59,
-          "pct": 19
+          "digit": 11,
+          "count": 70,
+          "pct": 19.2
         },
         {
-          "digit": 11,
-          "count": 59,
-          "pct": 19
+          "digit": 9,
+          "count": 66,
+          "pct": 18.1
         },
         {
           "digit": 10,
-          "count": 42,
-          "pct": 13.5
+          "count": 52,
+          "pct": 14.2
         },
         {
           "digit": 12,
-          "count": 39,
-          "pct": 12.6
+          "count": 45,
+          "pct": 12.3
         }
       ],
       "12": [
         {
-          "digit": 11,
-          "count": 42,
-          "pct": 18.1
-        },
-        {
           "digit": 12,
-          "count": 42,
-          "pct": 18.1
+          "count": 49,
+          "pct": 18.5
         },
         {
           "digit": 10,
-          "count": 38,
-          "pct": 16.4
+          "count": 45,
+          "pct": 17
         },
         {
-          "digit": 13,
+          "digit": 11,
+          "count": 44,
+          "pct": 16.6
+        },
+        {
+          "digit": 9,
           "count": 32,
-          "pct": 13.8
+          "pct": 12.1
         }
       ],
       "13": [
         {
-          "digit": 12,
-          "count": 30,
-          "pct": 20.5
+          "digit": 11,
+          "count": 33,
+          "pct": 19.9
         },
         {
-          "digit": 11,
-          "count": 26,
-          "pct": 17.8
+          "digit": 12,
+          "count": 32,
+          "pct": 19.3
         },
         {
           "digit": 10,
-          "count": 20,
-          "pct": 13.7
+          "count": 23,
+          "pct": 13.9
         },
         {
           "digit": 13,
-          "count": 18,
-          "pct": 12.3
+          "count": 21,
+          "pct": 12.7
         }
       ],
       "14": [
         {
           "digit": 12,
-          "count": 20,
-          "pct": 19.4
+          "count": 23,
+          "pct": 19.8
         },
         {
           "digit": 13,
-          "count": 20,
-          "pct": 19.4
+          "count": 22,
+          "pct": 19
         },
         {
           "digit": 10,
-          "count": 14,
-          "pct": 13.6
+          "count": 17,
+          "pct": 14.7
         },
         {
-          "digit": 14,
+          "digit": 11,
           "count": 14,
-          "pct": 13.6
+          "pct": 12.1
         }
       ],
       "15": [
         {
           "digit": 14,
-          "count": 16,
-          "pct": 30.2
+          "count": 17,
+          "pct": 28.3
+        },
+        {
+          "digit": 13,
+          "count": 10,
+          "pct": 16.7
         },
         {
           "digit": 10,
           "count": 8,
-          "pct": 15.1
+          "pct": 13.3
         },
         {
           "digit": 12,
           "count": 8,
-          "pct": 15.1
-        },
-        {
-          "digit": 13,
-          "count": 8,
-          "pct": 15.1
+          "pct": 13.3
         }
       ],
       "16": [
         {
           "digit": 11,
+          "count": 6,
+          "pct": 22.2
+        },
+        {
+          "digit": 15,
           "count": 5,
-          "pct": 25
+          "pct": 18.5
+        },
+        {
+          "digit": 12,
+          "count": 4,
+          "pct": 14.8
         },
         {
           "digit": 13,
           "count": 4,
-          "pct": 20
-        },
-        {
-          "digit": 15,
-          "count": 4,
-          "pct": 20
-        },
-        {
-          "digit": 12,
-          "count": 3,
-          "pct": 15
+          "pct": 14.8
         }
       ],
       "17": [
@@ -4459,17 +4681,17 @@
         {
           "digit": 14,
           "count": 2,
-          "pct": 40
+          "pct": 33.3
+        },
+        {
+          "digit": 16,
+          "count": 2,
+          "pct": 33.3
         },
         {
           "digit": 18,
           "count": 2,
-          "pct": 40
-        },
-        {
-          "digit": 16,
-          "count": 1,
-          "pct": 20
+          "pct": 33.3
         }
       ]
     },

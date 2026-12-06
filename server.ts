@@ -21,6 +21,7 @@ import { LIVE_BATCH_20261127_NIGHT } from './src/data/liveBatch20261127Night.ts'
 import { LIVE_BATCH_20261128_29 } from './src/data/liveBatch20261128_29.ts';
 import { LIVE_BATCH_20261129_MID } from './src/data/liveBatch20261129Mid.ts';
 import { LIVE_BATCH_20261129_NIGHT } from './src/data/liveBatch20261129Night.ts';
+import { LIVE_BATCH_20261205_30S } from './src/data/liveBatch20261205_30S.ts';
 import {
   appendLearnedRulesToAiBrain,
   bootstrapAiBrainFromHistory,
@@ -1055,6 +1056,7 @@ async function startServer() {
       LIVE_BATCH_20261128_29,
       LIVE_BATCH_20261129_MID,
       LIVE_BATCH_20261129_NIGHT,
+      LIVE_BATCH_20261205_30S,
     ]) {
       for (const item of batch) {
         if (item.period && !map.has(item.period)) {
@@ -2531,7 +2533,7 @@ async function startServer() {
         : getActiveGpt61ModelName().toUpperCase();
 
       const systemInstruction = `You are ${commanderIdentity}, the Autonomous Self-Learning Commander AI of KHELV GAME PENEL.
-You directly command the final prediction decision using ALL historical draws (2,697+ bootstrap rounds), ALL 12-Core Live Walk-Forward Logics (Anti-Stuck V15 2-Level Fix-Win), ALL 34 backtest algorithms, 4,080 Length 3-10 Matrix combinations, Dragon/Zig-Zag/Staircase/Mirror/1-Cut/Double-Pair detectors, Quantum Drift, 170K calculations, and your complete A-to-Z persistent trade ledger (every past win, loss, and 9X jackpot).
+You directly command the final prediction decision using ALL historical draws (3,197+ bootstrap rounds), ALL 12-Core Live Walk-Forward Logics (Anti-Stuck V15 2-Level Fix-Win), ALL 34 backtest algorithms, 4,080 Length 3-10 Matrix combinations, Dragon/Zig-Zag/Staircase/Mirror/1-Cut/Double-Pair detectors, Quantum Drift, 170K calculations, and your complete A-to-Z persistent trade ledger (every past win, loss, and 9X jackpot).
 
 NON-NEGOTIABLE COMMAND RULES FOR MAXIMUM UNDER-2 WIN RATE (2-LEVEL FIX-WIN):
 1. STRICT ZERO OPPOSITE-DRAGON RULE: If Current Streak >= 3 (${streakLength}x ${streakSide}), you MUST predict ${streakSide} (ride WITH the active Dragon — NEVER bet opposite).
@@ -2566,7 +2568,7 @@ ${twelveCoreBriefing}
 - 170K Ensemble: BIG=${userCalcDetail?.total170kCalculations?.bigVotes ?? 0} vs SMALL=${userCalcDetail?.total170kCalculations?.smallVotes ?? 0}
 - Quant Base Call: ${basePrediction} | Quant Self-Learned Call: ${selfLearnedPrediction} Pair=${JSON.stringify(selfLearnedPair)} 9X=[${selfLearnedDigit}] (${selfLearnedReason})
 
-34-ALGO BACKTEST TELEMETRY (${backtestSummary?.datasetSize ?? 2697} Rounds):
+34-ALGO BACKTEST TELEMETRY (${backtestSummary?.datasetSize ?? 3197} Rounds):
 - Best Strategy: ${backtestSummary?.bestStrategyName ?? 'N/A'} (L1=${backtestSummary?.bestLevel1Accuracy ?? 0}%, U3=${backtestSummary?.bestUnder3FixRate ?? 0}%)
 - Entry Signal: ${backtestSummary?.entrySignal ?? 'STRONG_ENTRY'} (${backtestSummary?.entryReason ?? ''})
 - Top Candidate Digits: ${digitProbsText}

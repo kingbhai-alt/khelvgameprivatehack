@@ -9,7 +9,7 @@ interface HackerBootSequenceProps {
 
 const BOOT_STAGES = [
   'KHELV QUANTUM KERNEL ONLINE · VERIFYING MATRIX',
-  'MOUNTING 2,697+ HISTORICAL DRAWS & 34 ALGORITHMS',
+  'MOUNTING 3,197+ HISTORICAL DRAWS & 34 ALGORITHMS',
   'ARMING 4,080 LENGTH 3–10 PATTERNS & DTR SHIELD',
   '20 CONSENSUS CLUSTERS SYNCHRONIZED · ACCESS READY',
 ];
@@ -136,7 +136,7 @@ export const HackerBootSequence: React.FC<HackerBootSequenceProps> = ({
 
           <div className="flex items-center justify-between text-[11px] font-mono pt-0.5 tabular-nums">
             <span className="px-2 py-0.5 rounded-md bg-[#FAF8F2] border border-[#111318] text-[#111318] font-black">
-              2,697+ ROUNDS · 4,080 MATRIX
+              3,197+ ROUNDS · 4,080 MATRIX
             </span>
             <span className="text-[#111318] font-black">
               AUTO IN {remainingSec.toFixed(1)}S
