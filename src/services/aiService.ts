@@ -4,6 +4,9 @@ import {
   PatternFeatures,
   SelfLearningState,
 } from '../logic/aiSelfLearningEngine';
+import { PrivateNumberServerSignal } from '../logic/privateNumberServer';
+
+export type { PrivateNumberServerSignal };
 
 export interface GeminiPredictionPayload {
   gameMode: string;
@@ -316,6 +319,27 @@ export async function triggerDeepAiTraining(
     if (!contentType.includes('application/json')) return null;
     const json = await res.json();
     return json.status || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchPrivateNumberServerSignal(
+  gameMode: string,
+  targetPeriod?: string,
+  dir?: 'BIG' | 'SMALL'
+): Promise<PrivateNumberServerSignal | null> {
+  try {
+    const qs = new URLSearchParams({ type: gameMode });
+    if (targetPeriod) qs.set('period', targetPeriod);
+    if (dir) qs.set('dir', dir);
+    const res = await fetch(`/api/private-number-server?${qs.toString()}`);
+    if (!res.ok) return null;
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) return null;
+    const json = await res.json();
+    if (!json || json.ok === false) return null;
+    return json as PrivateNumberServerSignal;
   } catch {
     return null;
   }

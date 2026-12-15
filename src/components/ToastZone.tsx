@@ -20,15 +20,15 @@ export const ToastZone: React.FC<ToastZoneProps> = ({ toasts, onDismiss }) => {
         <div
           key={t.id}
           onClick={() => onDismiss(t.id)}
-          className="pointer-events-auto w-[min(380px,94vw)] flex items-center gap-3 p-3 rounded-2xl backdrop-blur-xl bg-gradient-to-r from-sky-950/95 via-sky-900/90 to-slate-900/95 border border-sky-400/40 shadow-[0_18px_42px_rgba(2,132,199,0.38)] cursor-pointer select-none transition-transform active:scale-98 animate-[toastTop_0.5s_cubic-bezier(0.2,1.3,0.3,1)_both]"
+          className="pointer-events-auto w-[min(380px,94vw)] flex items-center gap-3 p-3 rounded-xl backdrop-blur-xl bg-[#13101E]/95 border border-[#A855F7]/40 shadow-[0_16px_38px_rgba(88,28,135,0.45)] cursor-pointer select-none transition-transform active:scale-98 animate-fade-up"
         >
-          <span className="text-2xl flex-shrink-0">{t.icon}</span>
+          <span className="text-xl flex-shrink-0">{t.icon}</span>
           <div className="flex-1 min-w-0">
-            <b className="block text-xs sm:text-sm font-extrabold text-white tracking-wide truncate">
+            <b className="block text-xs sm:text-sm font-bold text-[#F5F3FF] tracking-wide truncate">
               {t.title}
             </b>
             {t.subtitle && (
-              <span className="block text-[11px] text-sky-200 mt-0.5 leading-snug">
+              <span className="block text-[11px] text-[#C084FC] mt-0.5 leading-snug">
                 {t.subtitle}
               </span>
             )}

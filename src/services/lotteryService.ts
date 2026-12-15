@@ -6,11 +6,13 @@ import { LIVE_BATCH_20261129_MID } from '../data/liveBatch20261129Mid';
 import { LIVE_BATCH_20261129_NIGHT } from '../data/liveBatch20261129Night';
 import { LIVE_BATCH_20261205_30S } from '../data/liveBatch20261205_30S';
 import { LIVE_BATCH_20261206_30S } from '../data/liveBatch20261206_30S';
+import { LIVE_BATCH_20261206_NIGHT_30S } from '../data/liveBatch20261206Night_30S';
+import { CSV_20K_HISTORY_30S } from '../data/csv20kHistory30S';
 
 /**
  * WinGo Lottery Service
- * Connects to live WinGo Draw API (30S, 1M, TRX_1M, K3_1M modes)
- * Merges live API draws with the combined 4,196+ round JaiClub + Kurma + Live historical dataset & Cloud SQL DB records.
+ * Connects to live WinGo Draw API (30S, 1M, 3M, 5M, TRX_1M, K3_1M modes)
+ * Merges live API draws with the combined 20,779+ round CSV + historical dataset & Cloud SQL DB records.
  */
 
 export interface DrawItem {
@@ -77,7 +79,7 @@ export interface LastResultInfo {
   level?: 1 | 2 | 3 | 4 | 5;
 }
 
-export type WinGoMode = '1M' | 'TRX_1M' | 'K3_1M' | '30S';
+export type WinGoMode = '1M' | '3M' | '5M' | 'TRX_1M' | 'K3_1M' | '30S';
 export type WingoMode = WinGoMode;
 
 export function isK3Game(mode: WinGoMode | string): boolean {
@@ -142,6 +144,14 @@ export function getLiveBatch20261206_30SDrawItems(type: WinGoMode): DrawItem[] {
   return recordsToDrawItems(LIVE_BATCH_20261206_30S, type);
 }
 
+export function getLiveBatch20261206Night_30SDrawItems(type: WinGoMode): DrawItem[] {
+  return recordsToDrawItems(LIVE_BATCH_20261206_NIGHT_30S, type);
+}
+
+export function getCsv20kHistory30SDrawItems(type: WinGoMode): DrawItem[] {
+  return recordsToDrawItems(CSV_20K_HISTORY_30S, type);
+}
+
 const staticDatasetCache = new Map<WinGoMode, DrawItem[]>();
 
 function compareIssueDesc(aIssue: string, bIssue: string): number {
@@ -196,6 +206,16 @@ function getStaticBaseDataset(type: WinGoMode): DrawItem[] {
       map.set(batch1206Item.issueNumber, batch1206Item);
     }
   }
+  for (const batch1206NightItem of getLiveBatch20261206Night_30SDrawItems(type)) {
+    if (batch1206NightItem.issueNumber && !map.has(batch1206NightItem.issueNumber)) {
+      map.set(batch1206NightItem.issueNumber, batch1206NightItem);
+    }
+  }
+  for (const csvItem of getCsv20kHistory30SDrawItems(type)) {
+    if (csvItem.issueNumber && !map.has(csvItem.issueNumber)) {
+      map.set(csvItem.issueNumber, csvItem);
+    }
+  }
 
   const sorted = Array.from(map.values()).sort((a, b) => compareIssueDesc(a.issueNumber, b.issueNumber));
   staticDatasetCache.set(type, sorted);
@@ -205,7 +225,7 @@ function getStaticBaseDataset(type: WinGoMode): DrawItem[] {
 export function mergeWith500Dataset(liveItems: DrawItem[], type: WinGoMode): DrawItem[] {
   const baseList = getStaticBaseDataset(type);
   if (!liveItems || liveItems.length === 0) {
-    return baseList.slice(0, 25000);
+    return baseList.slice(0, 30000);
   }
 
   const map = new Map<string, DrawItem>();
@@ -220,7 +240,7 @@ export function mergeWith500Dataset(liveItems: DrawItem[], type: WinGoMode): Dra
 
   const merged = Array.from(map.values());
   merged.sort((a, b) => compareIssueDesc(a.issueNumber, b.issueNumber));
-  return merged.slice(0, 25000);
+  return merged.slice(0, 30000);
 }
 
 export async function fetchLiveDrawHistory(type: WinGoMode = '1M'): Promise<DrawItem[]> {
@@ -258,11 +278,19 @@ export async function fetchLiveDrawHistory(type: WinGoMode = '1M'): Promise<Draw
 
   // Try 2: Direct API fetch
   try {
+    const winGoApiCode =
+      type === '30S'
+        ? 'WinGo_30S'
+        : type === '3M'
+        ? 'WinGo_3M'
+        : type === '5M'
+        ? 'WinGo_5M'
+        : 'WinGo_1M';
     const directUrl = isK3
       ? `https://draw.ar-lottery01.com/K3/K3_1M/GetHistoryIssuePage.json?ts=${ts}`
       : isTrx
       ? `https://draw.ar-lottery01.com/TrxWinGo/TrxWinGo_1M/GetHistoryIssuePage.json?ts=${ts}`
-      : `https://draw.ar-lottery01.com/WinGo/${type === '30S' ? 'WinGo_30S' : 'WinGo_1M'}/GetHistoryIssuePage.json?ts=${ts}`;
+      : `https://draw.ar-lottery01.com/WinGo/${winGoApiCode}/GetHistoryIssuePage.json?ts=${ts}`;
     const directRes = await fetch(directUrl, {
       cache: 'no-store',
       signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(3500) : undefined,

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { PANDA_LOGO_URL } from '../assets/pandaMascot';
 
 interface BrandLogoProps {
   src?: string;
@@ -8,12 +7,12 @@ interface BrandLogoProps {
 }
 
 /**
- * Resilient KHELV GAME PENEL brand crest styled to harmonize with the
- * Neo-Brutalist Cream & Ink Black theme with inline SVG fallback.
+ * BLACK PANTHER crest with /assets/black-panther-crest.jpg primary visual
+ * and a dark-obsidian + royal-purple geometric panther shield fallback.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
-  src = PANDA_LOGO_URL,
-  alt = 'KHELV GAME PENEL',
+  src = '/assets/black-panther-crest.jpg',
+  alt = 'BLACK PANTHER',
   className = 'w-11 h-11 rounded-xl',
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
@@ -27,41 +26,24 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       <div
         role="img"
         aria-label={alt}
-        className={`${className} flex items-center justify-center bg-[#111318] border-2 border-[#111318] shadow-[2px_2px_0px_#111318] overflow-hidden shrink-0`}
+        className={`${className} flex items-center justify-center bg-[#09080E] border border-[#A855F7]/40 overflow-hidden shrink-0`}
       >
         <svg viewBox="0 0 64 64" className="w-[82%] h-[82%]" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="32" cy="32" r="28" stroke="#F8CE3B" strokeWidth="3" />
           <path
-            d="M16 26L22 17L32 23L42 17L48 26L44 33H20L16 26Z"
-            fill="#F8CE3B"
-            stroke="#111318"
+            d="M32 6L54 16V33C54 45.5 44.5 54.5 32 58C19.5 54.5 10 45.5 10 33V16L32 6Z"
+            fill="#13101E"
+            stroke="#A855F7"
+            strokeWidth="2.5"
+          />
+          <path
+            d="M21 22L27 27L32 23L37 27L43 22L45 34L32 45L19 34L21 22Z"
+            fill="#1F1733"
+            stroke="#C084FC"
             strokeWidth="2"
             strokeLinejoin="round"
           />
-          <text
-            x="32"
-            y="45"
-            textAnchor="middle"
-            fill="#FAF8F2"
-            fontSize="8.5"
-            fontWeight="900"
-            fontFamily="monospace"
-            letterSpacing="0.8"
-          >
-            KHELV
-          </text>
-          <text
-            x="32"
-            y="53"
-            textAnchor="middle"
-            fill="#F8CE3B"
-            fontSize="6.2"
-            fontWeight="800"
-            fontFamily="monospace"
-            letterSpacing="0.5"
-          >
-            PENEL
-          </text>
+          <path d="M24 31L29 33L25 35L24 31Z" fill="#E9D5FF" />
+          <path d="M40 31L35 33L39 35L40 31Z" fill="#E9D5FF" />
         </svg>
       </div>
     );
@@ -73,7 +55,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setImgFailed(true)}
-      className={`${className} object-cover shrink-0 bg-[#111318]`}
+      className={`${className} object-cover shrink-0 bg-[#09080E]`}
     />
   );
 };

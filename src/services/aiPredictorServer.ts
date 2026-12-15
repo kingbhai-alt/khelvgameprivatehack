@@ -701,14 +701,14 @@ export async function recordAiLearningOutcome(input: AiLearnInput): Promise<AiMe
   }
 
   // 6. Quota-Safe Self-Reflection:
-  // Only spend a live Gemini Flash-Lite reflection call on actual Level-3/full LOSS with a 5-min cooldown
-  if (!isWon && input.level >= 3 && Date.now() - lastReflectionCallMs > 300_000) {
+  // Only spend a live Gemini Flash-Lite reflection call on actual Level-2 bust LOSS with a 5-min cooldown
+  if (!isWon && input.level >= 2 && Date.now() - lastReflectionCallMs > 300_000) {
     const geminiKey = process.env.GEMINI_API_KEY?.trim();
     if (geminiKey) {
       lastReflectionCallMs = Date.now();
       try {
         const ai = createGeminiClient();
-        const reflectPrompt = `Mode=${input.gameMode} L3-Miss Pred=${input.aiPredictedSize || input.localPredictedSize} Actual=${input.actualSize}(${input.actualNumber}) 3Gram=${gram3} Streak=${streakKey} IST=${istInfo.label}. 1 tactical rule <=105 chars.`;
+        const reflectPrompt = `Mode=${input.gameMode} L2-Bust Pred=${input.aiPredictedSize || input.localPredictedSize} Actual=${input.actualSize}(${input.actualNumber}) 3Gram=${gram3} Streak=${streakKey} IST=${istInfo.label}. 1 tactical rule <=105 chars.`;
         let lessonText = '';
         for (const slot of GEMINI_FREE_SLOTS) {
           try {
@@ -717,7 +717,7 @@ export async function recordAiLearningOutcome(input: AiLearnInput): Promise<AiMe
               contents: reflectPrompt,
               config: {
                 systemInstruction:
-                  'Return 1 concise plain-text rule (under 105 characters) to prevent future >L3 losses.',
+                  'Return 1 concise plain-text rule (under 105 characters) to prevent future L2 double-losses.',
               },
             });
             lessonText = (reflectResp.text || '').trim().slice(0, 140);

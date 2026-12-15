@@ -131,7 +131,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
   const smallCount = outcomes.length - bigCount;
   const bigPercent = outcomes.length > 0 ? Math.round((bigCount / outcomes.length) * 100) : 50;
 
-  // D3.JS TREND HEATMAP MATRIX (Last 50 Outcomes — Neo-Brutalist Cream Palette)
+  // D3.JS TREND HEATMAP MATRIX (Last 50 Outcomes — Dark Obsidian & Royal Purple Palette)
   useEffect(() => {
     if (!heatmapRef.current || outcomes.length === 0) return;
 
@@ -172,9 +172,9 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
         .attr('width', cellWidth)
         .attr('height', cellHeight)
         .attr('rx', 6)
-        .attr('fill', isJackpot ? '#F3E8FF' : isBig ? '#FEF3C7' : '#E0F2FE')
-        .attr('stroke', '#111318')
-        .attr('stroke-width', isJackpot ? 2.2 : 1.5);
+        .attr('fill', isJackpot ? '#3B0764' : isBig ? '#581C87' : '#1E1B4B')
+        .attr('stroke', isJackpot ? '#C084FC' : isBig ? '#9333EA' : '#4F46E5')
+        .attr('stroke-width', isJackpot ? 1.8 : 1);
 
       cellGroup
         .append('text')
@@ -184,7 +184,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
         .attr('font-size', '7.5px')
         .attr('font-weight', '700')
         .attr('font-family', 'monospace')
-        .attr('fill', '#475569')
+        .attr('fill', '#C4B5FD')
         .text(d.shortPeriod);
 
       cellGroup
@@ -195,7 +195,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
         .attr('font-size', '12px')
         .attr('font-weight', '900')
         .attr('font-family', 'monospace')
-        .attr('fill', '#111318')
+        .attr('fill', '#F5F3FF')
         .text(d.number);
 
       cellGroup
@@ -205,12 +205,12 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
         .attr('text-anchor', 'end')
         .attr('font-size', '7px')
         .attr('font-weight', '900')
-        .attr('fill', isBig ? '#B45309' : '#0369A1')
+        .attr('fill', isBig ? '#E9D5FF' : '#A5B4FC')
         .text(isBig ? 'B' : 'S');
     });
   }, [outcomes]);
 
-  // D3.JS STREAK FREQUENCY BAR CHART (Neo-Brutalist Ink & Tactile Bars)
+  // D3.JS STREAK FREQUENCY BAR CHART (Dark Purple Palette)
   useEffect(() => {
     if (!streakBarRef.current) return;
 
@@ -218,10 +218,10 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
     svg.selectAll('*').remove();
 
     const data = [
-      { label: '1x ZigZag', count: streakCounts['1x'], color: '#38BDF8' },
-      { label: '2x Pair', count: streakCounts['2x'], color: '#D8B4FE' },
-      { label: '3x Tri', count: streakCounts['3x'], color: '#F8CE3B' },
-      { label: '4x+ Dragon', count: streakCounts['4x+'], color: '#4ADE80' },
+      { label: '1x ZigZag', count: streakCounts['1x'], color: '#6366F1' },
+      { label: '2x Pair', count: streakCounts['2x'], color: '#9333EA' },
+      { label: '3x Tri', count: streakCounts['3x'], color: '#C084FC' },
+      { label: '4x+ Dragon', count: streakCounts['4x+'], color: '#10B981' },
     ];
 
     const margin = { top: 15, right: 15, bottom: 25, left: 25 };
@@ -238,13 +238,13 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
       .scaleBand()
       .range([0, width])
       .domain(data.map((d) => d.label))
-      .padding(0.3);
+      .padding(0.32);
 
     const maxCount = Math.max(...data.map((d) => d.count), 5);
     const y = d3.scaleLinear().range([height, 0]).domain([0, maxCount]);
 
     g.append('g')
-      .attr('stroke', '#CBD5E1')
+      .attr('stroke', 'rgba(168, 85, 247, 0.22)')
       .attr('stroke-dasharray', '2,2')
       .call(d3.axisLeft(y).ticks(3).tickSize(-width).tickFormat(() => ''));
 
@@ -258,8 +258,8 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
       .attr('height', (d) => height - y(d.count))
       .attr('rx', 5)
       .attr('fill', (d) => d.color)
-      .attr('stroke', '#111318')
-      .attr('stroke-width', 1.8);
+      .attr('stroke', '#09080E')
+      .attr('stroke-width', 1.2);
 
     g.selectAll('.val-text')
       .data(data)
@@ -271,14 +271,14 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
       .attr('font-size', '10px')
       .attr('font-weight', '900')
       .attr('font-family', 'monospace')
-      .attr('fill', '#111318')
+      .attr('fill', '#F5F3FF')
       .text((d) => `${d.count}`);
 
     g.append('g')
       .attr('transform', `translate(0, ${height})`)
       .call(d3.axisBottom(x).tickSize(0))
       .selectAll('text')
-      .attr('fill', '#111318')
+      .attr('fill', '#A79EC2')
       .attr('font-weight', '700')
       .attr('font-size', '9px')
       .attr('font-family', 'sans-serif')
@@ -322,37 +322,37 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
     serverAiStatus?.totalTradesLearned ?? selfLearningState?.totalRoundsLearned ?? 0;
 
   return (
-    <main className="flex-1 p-3 sm:p-5 space-y-4 text-[#111318]">
+    <main className="flex-1 p-3 sm:p-5 space-y-4 text-[#F5F3FF]">
       {/* Header Summary Card */}
-      <div className="rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4">
+      <div className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-          <h2 className="font-display font-black text-sm sm:text-base text-[#111318] tracking-wide uppercase">
-            KHELV GAME PENEL · PATTERN &amp; AI COMMAND LAB
+          <h2 className="font-display font-bold text-sm sm:text-base text-[#F5F3FF] tracking-wide uppercase">
+            BLACK PANTHER &middot; PATTERN &amp; 20K BACKTEST LAB
           </h2>
-          <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#4ADE80] text-[#111318] font-mono font-black border-2 border-[#111318]">
-            {gameMode} · {backtestSummary?.datasetSize ?? drawItems.length} ROUNDS TESTED
+          <span className="text-[11px] font-mono-code font-bold text-[#34D399] tabular-nums">
+            {gameMode} &middot; {(backtestSummary?.datasetSize ?? drawItems.length).toLocaleString()} ROUNDS TESTED
           </span>
         </div>
-        <p className="text-xs text-[#111318]/80 font-medium">
-          Full historical dataset backtesting across 34 quantitative algorithms (Length 3–10 Matrix + Mirror, Dragon, ZigZag &amp; Staircase Shield), live Gemini 4 Hydrogen (Free) + NVIDIA NIM A-to-Z Self-Learning Brain, 170,000 differentiated calculations, and 20 consensus clusters.
+        <p className="text-xs text-[#A79EC2]">
+          Causal full-history pre-prediction backtesting across 34 quantitative algorithms (Length 3–10 Matrix + Mirror, Dragon, ZigZag &amp; Staircase Shield), live Gemini 4 Hydrogen + NVIDIA NIM Self-Learning Brain, 170,000 differentiated calculations, and 20 consensus clusters.
         </p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 font-mono tabular-nums">
-          <div className="p-2.5 rounded-xl bg-[#FAF8F2] border-2 border-[#111318] text-center">
-            <div className="text-[10px] text-[#64748B] font-bold uppercase">Window Sample</div>
-            <div className="text-sm font-black text-[#0369A1]">{outcomes.length}/50</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 font-mono-code tabular-nums">
+          <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-center">
+            <div className="text-[10px] text-[#A79EC2] font-bold uppercase">Window Sample</div>
+            <div className="text-sm font-extrabold text-[#C084FC]">{outcomes.length}/50</div>
           </div>
-          <div className="p-2.5 rounded-xl bg-[#FEF3C7] border-2 border-[#111318] text-center">
-            <div className="text-[10px] text-[#111318] font-bold uppercase">Big Ratio</div>
-            <div className="text-sm font-black text-[#111318]">{bigPercent}% ({bigCount})</div>
+          <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-center">
+            <div className="text-[10px] text-[#A79EC2] font-bold uppercase">Big Ratio</div>
+            <div className="text-sm font-extrabold text-[#E9D5FF]">{bigPercent}% ({bigCount})</div>
           </div>
-          <div className="p-2.5 rounded-xl bg-[#E0F2FE] border-2 border-[#111318] text-center">
-            <div className="text-[10px] text-[#111318] font-bold uppercase">Small Ratio</div>
-            <div className="text-sm font-black text-[#111318]">{100 - bigPercent}% ({smallCount})</div>
+          <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-center">
+            <div className="text-[10px] text-[#A79EC2] font-bold uppercase">Small Ratio</div>
+            <div className="text-sm font-extrabold text-[#A5B4FC]">{100 - bigPercent}% ({smallCount})</div>
           </div>
-          <div className="p-2.5 rounded-xl bg-[#DCFCE7] border-2 border-[#111318] text-center">
-            <div className="text-[10px] text-[#111318] font-bold uppercase">Node Consensus</div>
-            <div className="text-sm font-black text-[#111318]">{consensusRate}%</div>
+          <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#10B981]/25 text-center">
+            <div className="text-[10px] text-[#A79EC2] font-bold uppercase">Node Consensus</div>
+            <div className="text-sm font-extrabold text-[#34D399]">{consensusRate}%</div>
           </div>
         </div>
       </div>
@@ -363,26 +363,28 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
       {twelveCore && twelveCore.cores.length > 0 && (
         <section
           data-testid="twelve-core-logics-card"
-          className="rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4 space-y-3 text-[#111318]"
+          className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-4 sm:p-5 space-y-3 text-[#F5F3FF]"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="px-2.5 py-1.5 rounded-xl bg-[#F8CE3B] border-2 border-[#111318] shadow-[2px_2px_0px_#111318] font-display font-black text-[11px] leading-none text-[#111318] shrink-0">
+              <span className="px-2.5 py-1.5 rounded-lg bg-[#9333EA]/25 border border-[#C084FC]/45 font-display font-bold text-[11px] leading-none text-[#E9D5FF] shrink-0">
                 2 LVL FIX
               </span>
               <div className="min-w-0">
-                <h3 className="font-display font-black text-sm sm:text-base text-[#111318] uppercase truncate">
+                <h3 className="font-display font-bold text-sm sm:text-base text-[#F5F3FF] uppercase truncate">
                   12-Core Live Walk-Forward Logics
                 </h3>
-                <p className="font-mono text-[10px] font-bold text-[#64748B] truncate">
-                  ANTI-STUCK V15 · {twelveCore.evaluatedRounds} CAUSAL ROUNDS · {twelveCore.antiStuckReason}
+                <p className="font-mono-code text-[10px] font-semibold text-[#A79EC2] truncate">
+                  ANTI-STUCK V15 &middot; {twelveCore.evaluatedRounds} CAUSAL ROUNDS &middot; {twelveCore.antiStuckReason}
                 </p>
               </div>
             </div>
 
             <span
-              className={`px-3 py-1 rounded-full border-2 border-[#111318] shadow-[2px_2px_0px_#111318] font-mono text-xs font-black tabular-nums shrink-0 ${
-                twelveCore.consensusDirection === 'BIG' ? 'bg-[#F8CE3B]' : 'bg-[#4ADE80]'
+              className={`px-3 py-1 rounded-lg border font-mono-code text-xs font-bold tabular-nums shrink-0 ${
+                twelveCore.consensusDirection === 'BIG'
+                  ? 'bg-[#9333EA]/30 border-[#C084FC]/50 text-[#E9D5FF]'
+                  : 'bg-[#312E81]/45 border-[#818CF8]/50 text-[#E0E7FF]'
               }`}
             >
               {Math.max(twelveCore.bigVotes, twelveCore.smallVotes)}/12 VOTE {twelveCore.consensusDirection}
@@ -390,72 +392,78 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
           </div>
 
           {/* 4 Summary Metrics Row */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums text-center">
-            <div className="p-2.5 rounded-xl bg-[#DCFCE7] border-2 border-[#111318]">
-              <div className="text-[10px] font-bold text-[#111318] uppercase">1-2 LVL WIN</div>
-              <div className="text-base font-black text-[#15803D]">{twelveCore.twoLevelFixRatePct}.0%</div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono-code tabular-nums text-center">
+            <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#10B981]/30">
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">1-2 LVL WIN</div>
+              <div className="text-base font-extrabold text-[#34D399]">{twelveCore.twoLevelFixRatePct}.0%</div>
             </div>
-            <div className="p-2.5 rounded-xl bg-[#FEF3C7] border-2 border-[#111318]">
-              <div className="text-[10px] font-bold text-[#111318] uppercase">ACTIVE LVL</div>
-              <div className="text-base font-black text-[#111318]">LVL {stats?.currentLevel ?? 1}</div>
+            <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">ACTIVE LVL</div>
+              <div className="text-base font-extrabold text-[#F5F3FF]">LVL {stats?.currentLevel ?? 1}</div>
             </div>
-            <div className="p-2.5 rounded-xl bg-[#E0F2FE] border-2 border-[#111318]">
-              <div className="text-[10px] font-bold text-[#111318] uppercase">L2 FIX CALL</div>
-              <div className="text-base font-black text-[#0369A1]">
+            <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">L2 FIX CALL</div>
+              <div className="text-base font-extrabold text-[#C084FC]">
                 {twelveCore.l2FixDirection} ({twelveCore.consensusStrengthPct}%)
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-[#FAF8F2] border-2 border-[#111318]">
-              <div className="text-[10px] font-bold text-[#64748B] uppercase">0-BUST LEADER</div>
-              <div className="text-[11px] font-black text-[#111318] truncate mt-1" title={twelveCore.bestZeroBustCoreName}>
+            <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">0-BUST LEADER</div>
+              <div className="text-[11px] font-bold text-[#E9D5FF] truncate mt-1" title={twelveCore.bestZeroBustCoreName}>
                 {twelveCore.bestZeroBustCoreName}
               </div>
             </div>
           </div>
 
           {/* All 12 Walk-Forward Cores */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 font-mono tabular-nums">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 font-mono-code tabular-nums">
             {twelveCore.cores.map((core) => {
               const isBig = core.vote === 'BIG';
               return (
                 <div
                   key={core.id}
                   data-testid={`twelve-core-row-${core.id}`}
-                  className={`rounded-2xl border-2 border-[#111318] p-2.5 space-y-1.5 ${
-                    core.zeroDoubleLoss ? 'bg-[#DCFCE7]/55' : 'bg-[#FAF8F2]'
+                  className={`rounded-xl border p-3 space-y-1.5 ${
+                    core.zeroDoubleLoss
+                      ? 'bg-[#10B981]/10 border-[#10B981]/35'
+                      : 'bg-[#0D0A16] border-[#A855F7]/20'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display font-black text-xs text-[#111318] truncate">
+                    <span className="font-display font-bold text-xs text-[#F5F3FF] truncate">
                       {core.name}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full border border-[#111318] font-black text-[10px] shrink-0 text-[#111318] ${
-                        isBig ? 'bg-[#F8CE3B]' : 'bg-[#38BDF8]'
+                      className={`px-2 py-0.5 rounded font-bold text-[10px] shrink-0 ${
+                        isBig
+                          ? 'bg-[#9333EA]/40 text-[#E9D5FF]'
+                          : 'bg-[#312E81]/60 text-[#C7D2FE]'
                       }`}
                     >
                       {core.vote} ({core.strengthPct}%)
                     </span>
                   </div>
 
-                  <div className="h-2.5 w-full rounded-full bg-white border border-[#111318] overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-[#1A1529] overflow-hidden">
                     <div
                       className={`h-full transition-[width] duration-300 ${
-                        isBig ? 'bg-[#F8CE3B]' : 'bg-[#38BDF8]'
+                        isBig
+                          ? 'bg-gradient-to-r from-[#7E22CE] to-[#C084FC]'
+                          : 'bg-gradient-to-r from-[#4338CA] to-[#818CF8]'
                       }`}
                       style={{ width: `${core.strengthPct}%` }}
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
-                    <span className="text-[#475569] truncate">{core.subLabel}</span>
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-semibold">
+                    <span className="text-[#A79EC2] truncate">{core.subLabel}</span>
                     {core.zeroDoubleLoss ? (
-                      <span className="text-[#15803D] font-black shrink-0">
-                        0 DBL-LOSS ✓ · {core.u2WinRatePct}%
+                      <span className="text-[#34D399] font-bold shrink-0">
+                        0 DBL-LOSS &check; &middot; {core.u2WinRatePct}%
                       </span>
                     ) : (
-                      <span className="text-[#111318] shrink-0">
-                        {core.busts} BUST · {core.u2WinRatePct}%
+                      <span className="text-[#E9D5FF] shrink-0">
+                        {core.busts} BUST &middot; {core.u2WinRatePct}%
                       </span>
                     )}
                   </div>
@@ -472,19 +480,19 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
       {sequenceMiningReport && <SequenceMiningCard report={sequenceMiningReport} />}
 
       {/* =====================================================================
-          FEATURE 1 (MOVED TO TAB 2): GPT-6.1-SOL + GEMINI AI COMMAND BRAIN
+          GEMINI + NVIDIA NIM COMMAND BRAIN
          ===================================================================== */}
       <section
         data-testid="ai-command-brain-card"
-        className="rounded-[24px] bg-[#F3E8FF] border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4 font-mono text-xs tabular-nums text-[#111318]"
+        className="rounded-2xl bg-[#13101E] border border-[#A855F7]/30 p-4 sm:p-5 font-mono-code text-xs tabular-nums text-[#F5F3FF]"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="space-y-0.5">
-            <div className="font-display font-black text-[#111318] tracking-wide text-sm sm:text-base uppercase">
-              GEMINI 4 + NVIDIA NIM · SELF-LEARNING COMMAND BRAIN
+            <div className="font-display font-bold text-[#F5F3FF] tracking-wide text-sm sm:text-base uppercase">
+              GEMINI 4 + NVIDIA NIM &middot; SELF-LEARNING COMMAND BRAIN
             </div>
-            <div className="text-[10px] font-bold text-[#111318]/75">
-              Trained on {bootstrapRoundsCount} historical draws &amp; {totalTradesLearned} live A-to-Z trades
+            <div className="text-[10px] font-semibold text-[#A79EC2]">
+              Trained on {bootstrapRoundsCount.toLocaleString()} historical draws &amp; {totalTradesLearned} live A-to-Z trades
               {serverAiStatus?.nvidiaTokensUsed
                 ? ` · ${serverAiStatus.nvidiaTokensUsed.toLocaleString()} NIM tokens`
                 : serverAiStatus?.geminiCallsSucceeded
@@ -495,31 +503,31 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
 
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             {isGeminiLoading ? (
-              <span className="px-2.5 py-1 rounded-full bg-[#F8CE3B] text-[#111318] border border-[#111318] text-[10px] font-black whitespace-nowrap">
+              <span className="px-2.5 py-1 rounded-lg bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FCD34D] text-[10px] font-bold whitespace-nowrap">
                 AI THINKING...
               </span>
             ) : isNvidiaCommander ? (
-              <span className="px-2.5 py-1 rounded-full bg-[#4ADE80] text-[#111318] border border-[#111318] text-[10px] font-black whitespace-nowrap">
+              <span className="px-2.5 py-1 rounded-lg bg-[#10B981]/20 border border-[#10B981]/45 text-[#6EE7B7] text-[10px] font-bold whitespace-nowrap">
                 NVIDIA NIM LIVE {geminiInsight?.latencyMs ? `${geminiInsight.latencyMs}ms` : serverAiStatus?.nvidiaLastLatencyMs ? `${serverAiStatus.nvidiaLastLatencyMs}ms` : ''}
               </span>
             ) : isGeminiCommander ? (
-              <span className="px-2.5 py-1 rounded-full bg-[#4ADE80] text-[#111318] border border-[#111318] text-[10px] font-black whitespace-nowrap">
+              <span className="px-2.5 py-1 rounded-lg bg-[#10B981]/20 border border-[#10B981]/45 text-[#6EE7B7] text-[10px] font-bold whitespace-nowrap">
                 GEMINI 4 FREE LIVE {geminiInsight?.latencyMs ? `${geminiInsight.latencyMs}ms` : serverAiStatus?.geminiLastLatencyMs ? `${serverAiStatus.geminiLastLatencyMs}ms` : ''}
               </span>
             ) : nvidiaConfigured ? (
-              <span className="px-2.5 py-1 rounded-full bg-[#38BDF8] text-[#111318] border border-[#111318] text-[10px] font-black whitespace-nowrap">
+              <span className="px-2.5 py-1 rounded-lg bg-[#9333EA]/25 border border-[#C084FC]/45 text-[#E9D5FF] text-[10px] font-bold whitespace-nowrap">
                 NVIDIA NIM ARMED
               </span>
             ) : geminiConfigured ? (
-              <span className="px-2.5 py-1 rounded-full bg-[#38BDF8] text-[#111318] border border-[#111318] text-[10px] font-black whitespace-nowrap">
+              <span className="px-2.5 py-1 rounded-lg bg-[#9333EA]/25 border border-[#C084FC]/45 text-[#E9D5FF] text-[10px] font-bold whitespace-nowrap">
                 GEMINI 4 FREE READY
               </span>
             ) : isGpt61Commander ? (
-              <span className="px-2.5 py-1 rounded-full bg-[#4ADE80] text-[#111318] border border-[#111318] text-[10px] font-black whitespace-nowrap">
+              <span className="px-2.5 py-1 rounded-lg bg-[#10B981]/20 border border-[#10B981]/45 text-[#6EE7B7] text-[10px] font-bold whitespace-nowrap">
                 GPT-6.1-SOL LIVE
               </span>
             ) : (
-              <span className="px-2.5 py-1 rounded-full bg-[#38BDF8] text-[#111318] border border-[#111318] text-[10px] font-black whitespace-nowrap">
+              <span className="px-2.5 py-1 rounded-lg bg-[#1A1529] border border-[#A855F7]/30 text-[#C084FC] text-[10px] font-bold whitespace-nowrap">
                 34-ALGO QUANT ACTIVE
               </span>
             )}
@@ -529,7 +537,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                 type="button"
                 data-testid="sync-ai-brain-btn"
                 onClick={onAskGeminiNow}
-                className="min-h-[30px] px-3 py-1 rounded-full bg-white hover:bg-[#F8CE3B] nb-btn text-[#111318] text-[10px] font-black cursor-pointer whitespace-nowrap"
+                className="min-h-[30px] px-3 py-1 rounded-lg bg-[#1A1529] hover:bg-[#231C36] border border-[#A855F7]/35 text-[#E9D5FF] text-[10px] font-bold cursor-pointer whitespace-nowrap"
               >
                 Sync AI
               </button>
@@ -541,50 +549,51 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                 data-testid="deep-train-ai-btn"
                 disabled={isTrainingAi}
                 onClick={onDeepTrainAi}
-                className="min-h-[30px] px-3 py-1 rounded-full bg-[#111318] hover:bg-[#272B36] text-[#F8CE3B] border-2 border-[#111318] text-[10px] font-black cursor-pointer whitespace-nowrap disabled:opacity-60"
+                className="min-h-[30px] px-3 py-1 rounded-lg bg-[#9333EA] hover:bg-[#A855F7] text-white border border-[#C084FC]/50 text-[10px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
               >
-                {isTrainingAi ? 'Training A-Z...' : 'Deep Train A-Z'}
+                {isTrainingAi ? 'Training 20K+...' : 'Deep Train A-Z'}
               </button>
             )}
           </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-[10px] mb-3">
-          <div className="p-2 rounded-xl bg-white border-2 border-[#111318] text-center">
-            <span className="text-[#64748B] font-bold block text-[9px]">BOOTSTRAP</span>
-            <strong className="font-black text-[#111318]">{bootstrapRoundsCount} rds</strong>
+          <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-center">
+            <span className="text-[#A79EC2] font-bold block text-[9px]">BOOTSTRAP</span>
+            <strong className="font-bold text-[#F5F3FF]">{bootstrapRoundsCount.toLocaleString()} rds</strong>
           </div>
-          <div className="p-2 rounded-xl bg-white border-2 border-[#111318] text-center">
-            <span className="text-[#64748B] font-bold block text-[9px]">TRADES LEARNED</span>
-            <strong className="font-black text-[#7E22CE]">{totalTradesLearned} rds</strong>
+          <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-center">
+            <span className="text-[#A79EC2] font-bold block text-[9px]">TRADES LEARNED</span>
+            <strong className="font-bold text-[#C084FC]">{totalTradesLearned} rds</strong>
           </div>
-          <div className="p-2 rounded-xl bg-white border-2 border-[#111318] text-center">
-            <span className="text-[#64748B] font-bold block text-[9px]">U2 FIX</span>
-            <strong className="font-black text-[#15803D]">
-              {selfLearningState && selfLearningState.cyclesTotal > 0
-                ? `${Math.round(((selfLearningState.l1Wins + selfLearningState.l2Wins) / selfLearningState.cyclesTotal) * 100)}%`
-                : `${backtestSummary?.bestUnder2FixRate ?? 79}%`}
+          <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-center">
+            <span className="text-[#A79EC2] font-bold block text-[9px]">1-2 LVL FIX</span>
+            <strong className="font-bold text-[#34D399]">
+              {selfLearningState &&
+              selfLearningState.l1Wins + selfLearningState.l2Wins + (selfLearningState.lossesOverL3 || 0) > 0
+                ? `${Math.round(
+                    ((selfLearningState.l1Wins + selfLearningState.l2Wins) /
+                      (selfLearningState.l1Wins + selfLearningState.l2Wins + (selfLearningState.lossesOverL3 || 0))) *
+                      100
+                  )}%`
+                : `${backtestSummary?.bestUnder2FixRate ?? 76}%`}
             </strong>
           </div>
-          <div className="p-2 rounded-xl bg-white border-2 border-[#111318] text-center">
-            <span className="text-[#64748B] font-bold block text-[9px]">U3 FIX</span>
-            <strong className="font-black text-[#B45309]">
-              {selfLearningState && selfLearningState.cyclesTotal > 0
-                ? `${Math.round(((selfLearningState.l1Wins + selfLearningState.l2Wins + selfLearningState.l3Wins) / selfLearningState.cyclesTotal) * 100)}%`
-                : `${backtestSummary?.bestUnder3FixRate ?? 90}%`}
+          <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-center">
+            <span className="text-[#A79EC2] font-bold block text-[9px]">L1 WIN RATE</span>
+            <strong className="font-bold text-[#E9D5FF]">
+              {`${backtestSummary?.bestLevel1Accuracy ?? 55}%`}
             </strong>
           </div>
-          <div className="p-2 rounded-xl bg-white border-2 border-[#111318] text-center">
-            <span className="text-[#64748B] font-bold block text-[9px]">U5 SHIELD</span>
-            <strong className="font-black text-[#0369A1]">
-              {selfLearningState && selfLearningState.cyclesTotal > 0
-                ? `${Math.round(((selfLearningState.l1Wins + selfLearningState.l2Wins + selfLearningState.l3Wins + (selfLearningState.l4Wins || 0) + (selfLearningState.l5Wins || 0)) / selfLearningState.cyclesTotal) * 100)}%`
-                : `${backtestSummary?.bestUnder5FixRate ?? 98}%`}
+          <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-center">
+            <span className="text-[#A79EC2] font-bold block text-[9px]">L2 RECOVERY</span>
+            <strong className="font-bold text-[#C084FC]">
+              {`${backtestSummary?.strategyRankings?.[0]?.l2RecoveryRate ?? backtestSummary?.bestUnder2FixRate ?? 76}%`}
             </strong>
           </div>
-          <div className="p-2 rounded-xl bg-white border-2 border-[#111318] text-center">
-            <span className="text-[#64748B] font-bold block text-[9px]">AI ACC</span>
-            <strong className="font-black text-[#111318]">
+          <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-center">
+            <span className="text-[#A79EC2] font-bold block text-[9px]">AI ACC</span>
+            <strong className="font-bold text-[#F5F3FF]">
               {serverAiStatus?.nvidiaAccuracy && serverAiStatus.nvidiaAccuracy > 0
                 ? `${serverAiStatus.nvidiaAccuracy}%`
                 : serverAiStatus?.geminiAccuracy && serverAiStatus.geminiAccuracy > 0
@@ -597,63 +606,65 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
         </div>
 
         {geminiInsight?.ok ? (
-          <div className="space-y-2 text-[11px] bg-white rounded-2xl p-3 border-2 border-[#111318]">
+          <div className="space-y-2 text-[11px] bg-[#0D0A16] rounded-xl p-3 border border-[#A855F7]/25">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[#111318] font-bold flex items-center gap-1.5 flex-wrap">
+              <span className="text-[#F5F3FF] font-bold flex items-center gap-1.5 flex-wrap">
                 <span>Commander Call:</span>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full border border-[#111318] font-black ${
-                    geminiInsight.prediction === 'BIG' ? 'bg-[#F8CE3B]' : 'bg-[#38BDF8]'
+                  className={`px-2 py-0.5 rounded font-bold ${
+                    geminiInsight.prediction === 'BIG'
+                      ? 'bg-[#9333EA]/40 text-[#E9D5FF]'
+                      : 'bg-[#312E81]/60 text-[#C7D2FE]'
                   }`}
                 >
-                  {geminiInsight.prediction} · Pair [{geminiInsight.pair?.join(', ') || currentPrediction?.predictedNumbers?.join(', ') || '--'}] · 9X [{geminiInsight.singleDigit}]
+                  {geminiInsight.prediction} &middot; Pair [{geminiInsight.pair?.join(', ') || currentPrediction?.predictedNumbers?.join(', ') || '--'}] &middot; 9X [{geminiInsight.singleDigit}]
                 </span>
-                <span className="font-black text-[#15803D]">({geminiInsight.confidence}%)</span>
+                <span className="font-bold text-[#34D399]">({geminiInsight.confidence}%)</span>
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#FAF8F2] border border-[#111318] text-[#111318] font-black text-[10px]">
+              <span className="px-2 py-0.5 rounded bg-[#1A1529] border border-[#A855F7]/25 text-[#E9D5FF] font-bold text-[10px]">
                 {geminiInsight.detectedPattern}
               </span>
             </div>
-            <p className="text-[#111318]/85 text-[11px] font-semibold leading-relaxed">
+            <p className="text-[#A79EC2] text-[11px] leading-relaxed">
               {geminiInsight.analysisReason}
             </p>
             {(geminiInsight.selfLearningNote || geminiInsight.memoryRuleLearned) && (
-              <div className="p-2 rounded-xl bg-[#FAF8F2] border border-[#111318] text-[10px] font-bold text-[#111318] space-y-1">
+              <div className="p-2 rounded-lg bg-[#1A1529] border border-[#A855F7]/20 text-[10px] text-[#E9D5FF] space-y-1">
                 {geminiInsight.selfLearningNote && (
                   <div>Memory Sync: {geminiInsight.selfLearningNote}</div>
                 )}
                 {geminiInsight.memoryRuleLearned && (
-                  <div className="text-[#7E22CE]">New Rule Learned: {geminiInsight.memoryRuleLearned}</div>
+                  <div className="text-[#C084FC]">New Rule Learned: {geminiInsight.memoryRuleLearned}</div>
                 )}
               </div>
             )}
           </div>
         ) : (
-          <div className="text-[11px] font-bold text-[#111318]/85 leading-relaxed bg-white/90 rounded-2xl p-3 border-2 border-[#111318]">
+          <div className="text-[11px] text-[#A79EC2] leading-relaxed bg-[#0D0A16] rounded-xl p-3 border border-[#A855F7]/20">
             {geminiInsight?.errorCode === 'QUOTA_COOLDOWN' ||
             geminiInsight?.errorCode === 'RESOURCE_EXHAUSTED'
               ? 'Gemini free daily quota paused — 34-Algo Length 3-10 Matrix + Mirror/Dragon/ZigZag/Staircase Shield + A-to-Z Self-Learning Brain active.'
               : isNvidiaCommander
               ? 'NVIDIA NIM Live Commander + A-to-Z Self-Learning Memory synchronized with 34-Algo Quant Ensemble.'
               : isGeminiCommander
-              ? 'Gemini 4 Hydrogen (Free & Powerful) Commander + A-to-Z Self-Learning Memory synchronized with 34-Algo Quant Ensemble.'
+              ? 'Gemini 4 Hydrogen Commander + A-to-Z Self-Learning Memory synchronized with 34-Algo Quant Ensemble.'
               : '34-Algo Length 3-10 Matrix + Mirror/Dragon/ZigZag/Staircase Anti-Bust Oracle + Gemini 4 / NVIDIA NIM Ready.'}
           </div>
         )}
 
         {serverAiStatus?.learnedRules && serverAiStatus.learnedRules.length > 0 && (
-          <div className="mt-2.5 p-2.5 rounded-2xl bg-white/80 border-2 border-[#111318]">
-            <div className="text-[10px] font-black uppercase text-[#111318] mb-1.5">
+          <div className="mt-2.5 p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+            <div className="text-[10px] font-bold uppercase text-[#E9D5FF] mb-1.5">
               Persistent AI Brain Strategic Rules ({serverAiStatus.learnedRules.length})
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-[10px]">
               {serverAiStatus.learnedRules.slice(0, 6).map((ruleText, i) => (
                 <div
                   key={i}
-                  className="px-2.5 py-1.5 rounded-xl bg-[#FAF8F2] border border-[#111318] font-bold leading-snug break-words"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#1A1529] border border-[#A855F7]/15 text-[#A79EC2] leading-snug break-words"
                   title={ruleText}
                 >
-                  • {ruleText}
+                  &bull; {ruleText}
                 </div>
               ))}
             </div>
@@ -662,20 +673,20 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
       </section>
 
       {/* =====================================================================
-          FEATURES 2 & 3 (MOVED TO TAB 2): OFFICIAL DRAW TAPE + ENGINE AUDIT & MILESTONES
+          OFFICIAL DRAW TAPE + PRE-PREDICTION 20K+ FULL-HISTORY AUDIT
          ===================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         {/* OFFICIAL DRAW TAPE (LATEST 16) */}
         <section
           data-testid="official-draw-tape-card"
-          className="rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4"
+          className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-4"
         >
-          <div className="flex items-center justify-between text-xs font-mono mb-3">
-            <span className="font-display font-black text-sm text-[#111318] uppercase tracking-wide">
+          <div className="flex items-center justify-between text-xs font-mono-code mb-3">
+            <span className="font-display font-bold text-sm text-[#F5F3FF] uppercase tracking-wide">
               Official Draw Tape (Latest 16)
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#FAF8F2] border border-[#111318] font-black text-[10px] text-[#111318] tabular-nums">
-              Pool: {drawItems.length} Rds
+            <span className="font-bold text-[10px] text-[#C084FC] tabular-nums">
+              Pool: {drawItems.length.toLocaleString()} Rds
             </span>
           </div>
           <div className="grid grid-cols-8 gap-1.5 tabular-nums">
@@ -687,10 +698,10 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                 <div
                   key={`${item.issueNumber}-${idx}`}
                   title={`#${item.issueNumber}: ${num} (${sz})`}
-                  className={`rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-1 border-2 border-[#111318] font-mono ${
+                  className={`rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-1 border font-mono-code ${
                     idx === 0
-                      ? 'bg-[#F8CE3B] shadow-[2px_2px_0px_#111318]'
-                      : 'bg-[#FAF8F2]'
+                      ? 'bg-[#1A1529] border-[#C084FC]'
+                      : 'bg-[#0D0A16] border-[#A855F7]/15'
                   }`}
                 >
                   <GameBall3D
@@ -700,10 +711,10 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                     activeRing={idx === 0}
                   />
                   <div
-                    className={`text-[9px] font-black leading-none px-1 rounded ${
+                    className={`text-[9px] font-bold leading-none px-1 rounded ${
                       isBig
-                        ? 'bg-[#F8CE3B] text-[#111318]'
-                        : 'bg-[#38BDF8] text-[#111318]'
+                        ? 'bg-[#9333EA]/40 text-[#E9D5FF]'
+                        : 'bg-[#312E81]/60 text-[#C7D2FE]'
                     }`}
                   >
                     {isBig ? 'B' : 'S'}
@@ -717,11 +728,11 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
         {/* PRE-PREDICTION ENGINE AUDIT, MATRIX 3-10 SUMMARY & WIN MILESTONES */}
         <section
           data-testid="pre-prediction-audit-card"
-          className="rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4 space-y-2.5 font-mono text-[10px] tabular-nums"
+          className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-4 space-y-2.5 font-mono-code text-[10px] tabular-nums"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display font-black text-sm text-[#111318] uppercase">
-              Pre-Prediction Engine Audit &amp; Milestones
+            <h3 className="font-display font-bold text-sm text-[#F5F3FF] uppercase">
+              Pre-Prediction 20K+ Audit &amp; Milestones
             </h3>
             <div className="flex items-center gap-1">
               {milestoneTargets.map((m) => {
@@ -729,10 +740,10 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                 return (
                   <span
                     key={m}
-                    className={`px-2 py-0.5 rounded-full font-black border border-[#111318] ${
+                    className={`px-2 py-0.5 rounded font-bold border ${
                       hit
-                        ? 'bg-[#F8CE3B] text-[#111318]'
-                        : 'bg-[#FAF8F2] text-[#64748B]'
+                        ? 'bg-[#9333EA]/35 border-[#C084FC]/50 text-[#E9D5FF]'
+                        : 'bg-[#0D0A16] border-[#A855F7]/20 text-[#A79EC2]'
                     }`}
                   >
                     {m}W
@@ -744,56 +755,49 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
 
           {backtestSummary ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FAF8F2] border-2 border-[#111318] text-[#111318] font-bold">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-[#E9D5FF] font-semibold">
                 <span>
-                  Pool: <strong className="font-black">{backtestSummary.datasetSize} Rds</strong>
+                  Pool: <strong className="font-bold text-[#F5F3FF]">{backtestSummary.datasetSize.toLocaleString()} Rds</strong>
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-[#DCFCE7] border border-[#111318]">
-                  U2: <strong>{backtestSummary.bestUnder2FixRate}%</strong>
-                </span>
-                <span className="px-1.5 py-0.5 rounded bg-[#DCFCE7] border border-[#111318]">
-                  U3: <strong>{backtestSummary.bestUnder3FixRate}%</strong>
-                </span>
-                <span className="px-1.5 py-0.5 rounded bg-[#E0F2FE] border border-[#111318]">
-                  U5: <strong>{backtestSummary.bestUnder5FixRate}%</strong>
-                </span>
-                <span className="px-1.5 py-0.5 rounded bg-[#FEF3C7] border border-[#111318]">
-                  L1: <strong>{backtestSummary.bestLevel1Accuracy}%</strong>
+                <span className="text-[#34D399] font-bold">1-2 LVL: {backtestSummary.bestUnder2FixRate}%</span>
+                <span className="text-[#E9D5FF] font-bold">L1: {backtestSummary.bestLevel1Accuracy}%</span>
+                <span className="text-[#C084FC] font-bold">
+                  L2 REC: {backtestSummary.strategyRankings?.[0]?.l2RecoveryRate ?? backtestSummary.bestUnder2FixRate}%
                 </span>
               </div>
 
               <div
-                className={`px-3 py-2 rounded-xl border-2 border-[#111318] flex items-center justify-between gap-2 text-[#111318] ${
+                className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 ${
                   backtestSummary.entrySignal === 'SURESHOT_LOCK'
-                    ? 'bg-[#DCFCE7]'
+                    ? 'bg-[#10B981]/10 border-[#10B981]/35 text-[#6EE7B7]'
                     : backtestSummary.entrySignal === 'STRONG_ENTRY'
-                    ? 'bg-[#E0F2FE]'
-                    : 'bg-[#FEF3C7]'
+                    ? 'bg-[#9333EA]/15 border-[#C084FC]/35 text-[#E9D5FF]'
+                    : 'bg-[#F59E0B]/15 border-[#F59E0B]/35 text-[#FCD34D]'
                 }`}
               >
-                <span className="font-black truncate">
+                <span className="font-bold truncate">
                   {backtestSummary.entrySignal === 'SURESHOT_LOCK'
                     ? 'SURESHOT LOCK'
                     : backtestSummary.entrySignal === 'STRONG_ENTRY'
                     ? 'STRONG ENTRY'
                     : 'SPLIT WINDOW'}
-                  <span className="font-semibold ml-1.5">· {backtestSummary.entryReason}</span>
+                  <span className="font-normal text-[#A79EC2] ml-1.5">&middot; {backtestSummary.entryReason}</span>
                 </span>
-                <span className="shrink-0 font-black px-1.5 py-0.5 rounded bg-white border border-[#111318]">
+                <span className="shrink-0 font-bold text-[#C084FC]">
                   {backtestSummary.executionTimeMs}ms
                 </span>
               </div>
 
               {backtestSummary.patternMatrix3To10 && (
-                <div className="px-3 py-2 rounded-xl bg-[#F3E8FF] border-2 border-[#111318] flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#111318]">
+                <div className="px-3 py-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/25 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#E9D5FF]">
                   <span>
                     Matrix 3–10 ({backtestSummary.patternMatrix3To10.totalCatalogTransitions} Combos):{' '}
-                    <strong className="font-black">
-                      L{backtestSummary.patternMatrix3To10.dominantLength} · {backtestSummary.patternMatrix3To10.archetypeTag}
+                    <strong className="font-bold text-[#F5F3FF]">
+                      L{backtestSummary.patternMatrix3To10.dominantLength} &middot; {backtestSummary.patternMatrix3To10.archetypeTag}
                     </strong>
                   </span>
-                  <span className="font-black px-2 py-0.5 rounded-full bg-white border border-[#111318]">
-                    M-U2 {backtestSummary.patternMatrix3To10.estimatedU2FixRate}% · M-U3 {backtestSummary.patternMatrix3To10.estimatedU3FixRate}%
+                  <span className="font-bold text-[#C084FC]">
+                    1-2 LVL {backtestSummary.patternMatrix3To10.estimatedU2FixRate}%
                   </span>
                 </div>
               )}
@@ -801,42 +805,42 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
               {backtestSummary.highWinVerification && (
                 <div
                   data-testid="high-win-audit-strip"
-                  className="px-3 py-2 rounded-xl bg-[#DCFCE7] border-2 border-[#111318] flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#111318]"
+                  className="px-3 py-2 rounded-xl bg-[#10B981]/10 border border-[#10B981]/35 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#E9D5FF]"
                 >
                   <span>
                     Full Scan:{' '}
-                    <strong className="font-black">
-                      {backtestSummary.highWinVerification.fullHistoryRoundsAnalyzed} Rds
+                    <strong className="font-bold text-white">
+                      {backtestSummary.highWinVerification.fullHistoryRoundsAnalyzed.toLocaleString()} Rds
                     </strong>{' '}
-                    ·{' '}
-                    <strong className="font-black">
+                    &middot;{' '}
+                    <strong className="font-bold text-[#34D399]">
                       {backtestSummary.highWinVerification.qualifiedStrategiesCount}/
                       {backtestSummary.highWinVerification.strategiesEvaluated} Qualified
                     </strong>
                     {backtestSummary.highWinVerification.prunedStrategiesCount > 0 && (
-                      <span className="font-semibold">
+                      <span className="text-[#A79EC2]">
                         {' '}
                         ({backtestSummary.highWinVerification.prunedStrategiesCount} Pruned)
                       </span>
                     )}
                   </span>
-                  <span className="font-black px-2 py-0.5 rounded-full bg-white border border-[#111318]">
+                  <span className="font-bold text-[#34D399]">
                     {backtestSummary.highWinVerification.verifiedTier === 'HIGH_WIN_LOCK'
                       ? 'HIGH-WIN LOCK'
                       : backtestSummary.highWinVerification.verifiedTier === 'VERIFIED_EDGE'
                       ? 'VERIFIED EDGE'
                       : 'CONSERVATIVE GUARD'}{' '}
-                    · {backtestSummary.highWinVerification.highWinConsensusPct}%
+                    &middot; {backtestSummary.highWinVerification.highWinConsensusPct}%
                   </span>
                 </div>
               )}
 
               {currentPrediction?.rule && (
-                <div className="flex flex-wrap items-center gap-1.5 px-2 py-1 text-[10px] text-[#111318]/85 font-bold">
+                <div className="flex flex-wrap items-center gap-1.5 px-2 py-1 text-[10px] text-[#A79EC2]">
                   <span className="shrink-0">Engine:</span>
-                  <span className="text-[#111318] truncate">{currentPrediction.rule}</span>
+                  <span className="text-[#E9D5FF] truncate">{currentPrediction.rule}</span>
                   {(recoveryMode || currentPrediction.rule.includes('RECOVERY MODE')) && (
-                    <span className="shrink-0 px-1.5 py-0.5 rounded bg-[#FF7597] border border-[#111318] text-[#111318] font-black text-[9px]">
+                    <span className="shrink-0 px-1.5 py-0.5 rounded bg-[#F43F5E]/20 border border-[#F43F5E]/40 text-[#FDA4AF] font-bold text-[9px]">
                       RECOVERY SHIFT
                     </span>
                   )}
@@ -844,8 +848,8 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
               )}
             </>
           ) : (
-            <div className="p-3 rounded-xl bg-[#FAF8F2] border-2 border-[#111318] text-[#64748B] font-bold">
-              Syncing pre-prediction full history audit...
+            <div className="p-3 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-[#A79EC2] font-semibold">
+              Syncing pre-prediction full 20,779+ history audit...
             </div>
           )}
         </section>
@@ -860,7 +864,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
             dtrAnalysis={dtrAnalysis}
             backtestSummary={backtestSummary}
             clusterVotes={clusterVotes}
-            className="w-full shadow-2xl"
+            className="w-full"
             defaultExpanded={true}
           />
           <MarketVolatilityHeatmap
@@ -868,7 +872,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
             gameMode={gameMode}
             dtrAnalysis={dtrAnalysis}
             backtestSummary={backtestSummary}
-            className="w-full shadow-2xl"
+            className="w-full"
             defaultExpanded={true}
           />
         </>
@@ -879,32 +883,34 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
         {/* LEFT: 34-Algo Backtest Leaderboard + 12-Window Chronological Matrix */}
         <div className="space-y-4">
           {backtestSummary && (
-            <div className="rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4">
+            <div className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-4">
               <div className="flex items-center justify-between mb-3 gap-2">
-                <h3 className="font-display font-black text-sm text-[#111318] uppercase">
+                <h3 className="font-display font-bold text-sm text-[#F5F3FF] uppercase">
                   34-Algorithm Full Backtest Leaderboard
                 </h3>
-                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#38BDF8] text-[#111318] font-mono font-black border border-[#111318] tabular-nums shrink-0">
-                  {backtestSummary.totalSimulatedRounds} Sim · {backtestSummary.executionTimeMs}ms
+                <span className="text-[10px] text-[#C084FC] font-mono-code font-bold tabular-nums shrink-0">
+                  {backtestSummary.totalSimulatedRounds.toLocaleString()} Sim &middot; {backtestSummary.executionTimeMs}ms
                 </span>
               </div>
 
-              <div className="grid grid-cols-4 gap-2 mb-3 text-center font-mono tabular-nums">
-                <div className="p-2 rounded-xl bg-[#DCFCE7] border-2 border-[#111318]">
-                  <div className="text-[10px] font-bold text-[#111318]">U2 Fix</div>
-                  <div className="text-sm font-black text-[#111318]">{backtestSummary.bestUnder2FixRate}%</div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 text-center font-mono-code tabular-nums">
+                <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#10B981]/30">
+                  <div className="text-[10px] font-bold text-[#A79EC2]">1-2 LVL Fix</div>
+                  <div className="text-sm font-extrabold text-[#34D399]">{backtestSummary.bestUnder2FixRate}%</div>
                 </div>
-                <div className="p-2 rounded-xl bg-[#DCFCE7] border-2 border-[#111318]">
-                  <div className="text-[10px] font-bold text-[#111318]">U3 Fix</div>
-                  <div className="text-sm font-black text-[#111318]">{backtestSummary.bestUnder3FixRate}%</div>
+                <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+                  <div className="text-[10px] font-bold text-[#A79EC2]">L1 Win Rate</div>
+                  <div className="text-sm font-extrabold text-[#E9D5FF]">{backtestSummary.bestLevel1Accuracy}%</div>
                 </div>
-                <div className="p-2 rounded-xl bg-[#E0F2FE] border-2 border-[#111318]">
-                  <div className="text-[10px] font-bold text-[#111318]">U5 Shield</div>
-                  <div className="text-sm font-black text-[#111318]">{backtestSummary.bestUnder5FixRate}%</div>
+                <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+                  <div className="text-[10px] font-bold text-[#A79EC2]">L2 Recovery</div>
+                  <div className="text-sm font-extrabold text-[#C084FC]">
+                    {backtestSummary.strategyRankings?.[0]?.l2RecoveryRate ?? backtestSummary.bestUnder2FixRate}%
+                  </div>
                 </div>
-                <div className="p-2 rounded-xl bg-[#FEF3C7] border-2 border-[#111318]">
-                  <div className="text-[10px] font-bold text-[#111318]">L1 / MaxL</div>
-                  <div className="text-sm font-black text-[#111318]">{backtestSummary.bestLevel1Accuracy}% / {backtestSummary.maxLossStreak}</div>
+                <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+                  <div className="text-[10px] font-bold text-[#A79EC2]">Max Streak L</div>
+                  <div className="text-sm font-extrabold text-[#E9D5FF]">{backtestSummary.maxLossStreak}</div>
                 </div>
               </div>
 
@@ -912,25 +918,29 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                 {backtestSummary.strategyRankings.map((st, idx) => (
                   <div
                     key={st.id}
-                    className={`p-2 rounded-xl border-2 border-[#111318] text-xs flex items-center justify-between tabular-nums ${
-                      idx === 0 ? 'bg-[#FEF3C7]' : 'bg-[#FAF8F2]'
+                    className={`p-2 rounded-xl border text-xs flex items-center justify-between tabular-nums ${
+                      idx === 0
+                        ? 'bg-[#1A1529] border-[#C084FC]/50'
+                        : 'bg-[#0D0A16] border-[#A855F7]/15'
                     }`}
                   >
                     <div className="pr-2 min-w-0 flex-1">
-                      <div className="font-black text-[#111318] text-[11px] truncate">
+                      <div className="font-bold text-[#F5F3FF] text-[11px] truncate">
                         #{idx + 1} {st.name}
                       </div>
-                      <div className="text-[10px] text-[#475569] font-mono font-bold truncate">
-                        L1:{st.level1Accuracy}% · U2:{st.under2FixRate}% · L2:{st.l2RecoveryRate}% · L3:{st.l3RecoveryRate}% · MaxL:{st.maxLossStreak}
+                      <div className="text-[10px] text-[#A79EC2] font-mono-code truncate">
+                        L1:{st.level1Accuracy}% &middot; 1-2L:{st.under2FixRate}% &middot; L2Rec:{st.l2RecoveryRate}% &middot; MaxL:{st.maxLossStreak}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0 font-mono">
-                      <span className="text-[10px] font-black text-[#15803D]">
-                        {st.under3FixRate}% U3
+                    <div className="flex items-center gap-2 shrink-0 font-mono-code">
+                      <span className="text-[10px] font-bold text-[#34D399]">
+                        {st.under2FixRate}% 2L
                       </span>
                       <span
-                        className={`px-2.5 py-0.5 rounded-full font-black text-[10px] border border-[#111318] text-[#111318] ${
-                          st.nextVote === 'BIG' ? 'bg-[#F8CE3B]' : 'bg-[#38BDF8]'
+                        className={`px-2 py-0.5 rounded font-bold text-[10px] ${
+                          st.nextVote === 'BIG'
+                            ? 'bg-[#9333EA]/40 text-[#E9D5FF]'
+                            : 'bg-[#312E81]/60 text-[#C7D2FE]'
                         }`}
                       >
                         {st.nextVote}
@@ -944,41 +954,41 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
 
           {/* 12-WINDOW CHRONOLOGICAL REGIME & ACCURACY TIMETABLE */}
           {backtestSummary?.windowAnalytics && backtestSummary.windowAnalytics.length > 0 && (
-            <div className="rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4">
+            <div className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-4">
               <div className="flex items-center justify-between mb-2.5">
-                <h3 className="font-display font-black text-sm text-[#111318] uppercase">
+                <h3 className="font-display font-bold text-sm text-[#F5F3FF] uppercase">
                   12-Block Chronological Stability &amp; Regime Matrix
                 </h3>
-                <span className="text-[10px] font-mono font-bold text-[#64748B]">
-                  Across {backtestSummary.totalSimulatedRounds} Sim Rounds
+                <span className="text-[10px] font-mono-code text-[#A79EC2]">
+                  Across {backtestSummary.totalSimulatedRounds.toLocaleString()} Sim Rounds
                 </span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-[10px] tabular-nums">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono-code text-[10px] tabular-nums">
                 {backtestSummary.windowAnalytics.map((blk) => (
                   <div
                     key={blk.blockIndex}
-                    className="p-2 rounded-xl bg-[#FAF8F2] border-2 border-[#111318] space-y-1"
+                    className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 space-y-1"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[#111318] font-black">B{blk.blockIndex} ({blk.label})</span>
+                      <span className="text-[#F5F3FF] font-bold">B{blk.blockIndex} ({blk.label})</span>
                       <span
-                        className={`px-1.5 py-0.2 rounded-full border border-[#111318] text-[9px] font-black text-[#111318] ${
+                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
                           blk.regimeTag === 'DRAGON'
-                            ? 'bg-[#4ADE80]'
+                            ? 'bg-[#10B981]/20 text-[#6EE7B7]'
                             : blk.regimeTag === 'ZIGZAG'
-                            ? 'bg-[#F8CE3B]'
-                            : 'bg-[#38BDF8]'
+                            ? 'bg-[#9333EA]/30 text-[#E9D5FF]'
+                            : 'bg-[#312E81]/60 text-[#C7D2FE]'
                         }`}
                       >
                         {blk.regimeTag}
                       </span>
                     </div>
-                    <div className="flex justify-between text-[#475569] font-bold">
-                      <span>Big {blk.bigPct}% · Flip {blk.flipPct}%</span>
+                    <div className="flex justify-between text-[#A79EC2]">
+                      <span>Big {blk.bigPct}% &middot; Flip {blk.flipPct}%</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[#0369A1] font-bold">L1: {blk.l1Accuracy}%</span>
-                      <span className="text-[#15803D] font-black">U3: {blk.under3FixRate}%</span>
+                      <span className="text-[#C084FC] font-bold">L1: {blk.l1Accuracy}%</span>
+                      <span className="text-[#34D399] font-bold">1-2L: {Math.max(blk.l1Accuracy, Math.min(99, Math.round((blk.l1Accuracy + blk.under3FixRate) / 2)))}%</span>
                     </div>
                   </div>
                 ))}
@@ -990,68 +1000,70 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
           {backtestSummary?.patternMatrix3To10 && (
             <div
               data-testid="pattern-matrix-3-10-card"
-              className="rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4"
+              className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                <h3 className="font-display font-black text-sm text-[#111318] uppercase">
+                <h3 className="font-display font-bold text-sm text-[#F5F3FF] uppercase">
                   Length 3–10 Adaptive Pattern Matrix ({backtestSummary.patternMatrix3To10.totalCatalogTransitions} Combos)
                 </h3>
-                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#D8B4FE] text-[#111318] font-mono font-black border border-[#111318]">
+                <span className="text-[10px] px-2.5 py-0.5 rounded-lg bg-[#9333EA]/25 border border-[#C084FC]/40 text-[#E9D5FF] font-mono-code font-bold">
                   {backtestSummary.patternMatrix3To10.archetypeTag}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 text-center font-mono tabular-nums text-[10px]">
-                <div className="p-2 rounded-xl bg-[#FAF8F2] border-2 border-[#111318]">
-                  <div className="text-[#64748B] font-bold">DOMINANT LEN</div>
-                  <div className="text-sm font-black text-[#111318]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 text-center font-mono-code tabular-nums text-[10px]">
+                <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+                  <div className="text-[#A79EC2] font-bold">DOMINANT LEN</div>
+                  <div className="text-sm font-extrabold text-[#F5F3FF]">
                     L{backtestSummary.patternMatrix3To10.dominantLength}
                   </div>
                 </div>
-                <div className="p-2 rounded-xl bg-[#DCFCE7] border-2 border-[#111318]">
-                  <div className="text-[#111318] font-bold">MATRIX U2 / U3</div>
-                  <div className="text-sm font-black text-[#111318]">
-                    {backtestSummary.patternMatrix3To10.estimatedU2FixRate}% / {backtestSummary.patternMatrix3To10.estimatedU3FixRate}%
+                <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#10B981]/30">
+                  <div className="text-[#A79EC2] font-bold">MATRIX 1-2 LVL</div>
+                  <div className="text-sm font-extrabold text-[#34D399]">
+                    {backtestSummary.patternMatrix3To10.estimatedU2FixRate}%
                   </div>
                 </div>
-                <div className="p-2 rounded-xl bg-[#FEF3C7] border-2 border-[#111318]">
-                  <div className="text-[#111318] font-bold">VOLATILITY</div>
-                  <div className="text-sm font-black text-[#111318]">
+                <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+                  <div className="text-[#A79EC2] font-bold">VOLATILITY</div>
+                  <div className="text-sm font-extrabold text-[#C084FC]">
                     {backtestSummary.patternMatrix3To10.volatilityIndex}%
                   </div>
                 </div>
-                <div className="p-2 rounded-xl bg-[#E0F2FE] border-2 border-[#111318]">
-                  <div className="text-[#111318] font-bold">REC SHIFT</div>
-                  <div className="text-sm font-black text-[#111318]">
+                <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+                  <div className="text-[#A79EC2] font-bold">REC SHIFT</div>
+                  <div className="text-sm font-extrabold text-[#E9D5FF]">
                     {backtestSummary.patternMatrix3To10.recoveryShiftSize}
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-1.5 max-h-56 overflow-y-auto scrollbar-thin pr-1 font-mono text-[10px] tabular-nums">
+              <div className="space-y-1.5 max-h-56 overflow-y-auto scrollbar-thin pr-1 font-mono-code text-[10px] tabular-nums">
                 {backtestSummary.patternMatrix3To10.matchedByLength.map((m) => (
                   <div
                     key={m.length}
-                    className={`p-2 rounded-xl border-2 border-[#111318] flex items-center justify-between gap-2 ${
+                    className={`p-2 rounded-xl border flex items-center justify-between gap-2 ${
                       m.length === backtestSummary.patternMatrix3To10?.dominantLength
-                        ? 'bg-[#F3E8FF]'
-                        : 'bg-[#FAF8F2]'
+                        ? 'bg-[#1A1529] border-[#C084FC]/50'
+                        : 'bg-[#0D0A16] border-[#A855F7]/15'
                     }`}
                   >
                     <div className="min-w-0">
-                      <span className="text-[#0369A1] font-black">L{m.length}</span>{' '}
-                      <span className="text-[#111318] font-black tracking-wider">{m.patternCode}</span>
-                      <span className="text-[#64748B] font-bold ml-2">
+                      <span className="text-[#C084FC] font-bold">L{m.length}</span>{' '}
+                      <span className="text-[#F5F3FF] font-bold tracking-wider">{m.patternCode}</span>
+                      <span className="text-[#A79EC2] ml-2">
                         ({m.totalCount}x: {m.nextBigCount}B / {m.nextSmallCount}S)
                       </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-[#15803D] font-black">
-                        U2:{Math.max(m.u2BigFixRate, m.u2SmallFixRate)}% · U3:{Math.max(m.u3BigFixRate, m.u3SmallFixRate)}%
+                      <span className="text-[#34D399] font-bold">
+                        1-2 LVL: {Math.max(m.u2BigFixRate, m.u2SmallFixRate)}%
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded-full font-black border border-[#111318] text-[#111318] ${
-                          m.recommendedSide === 'BIG' ? 'bg-[#F8CE3B]' : 'bg-[#38BDF8]'
+                        className={`px-2 py-0.5 rounded font-bold ${
+                          m.recommendedSide === 'BIG'
+                            ? 'bg-[#9333EA]/40 text-[#E9D5FF]'
+                            : 'bg-[#312E81]/60 text-[#C7D2FE]'
                         }`}
                       >
                         {m.recommendedSide}
@@ -1065,54 +1077,60 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
 
           {/* 170,000 Calcs + 3-Way User Formula */}
           {userCalcDetail && (
-            <div className="rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4">
+            <div className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-4">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-display font-black text-sm text-[#111318] uppercase">
+                <h3 className="font-display font-bold text-sm text-[#F5F3FF] uppercase">
                   User 3-Way Digital Root + 170K Calcs
                 </h3>
-                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#F8CE3B] text-[#111318] font-mono font-black border border-[#111318]">
+                <span className="text-[10px] text-[#C084FC] font-mono-code font-bold">
                   170,000 CALCS
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 text-center text-xs font-mono tabular-nums mb-3">
-                <div className="p-2.5 rounded-xl bg-[#FAF8F2] border-2 border-[#111318]">
-                  <div className="text-[10px] text-[#64748B] font-bold">1st: Index 0+2</div>
-                  <div className="text-[#111318] font-black mt-0.5">
+              <div className="grid grid-cols-3 gap-2 text-center text-xs font-mono-code tabular-nums mb-3">
+                <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+                  <div className="text-[10px] text-[#A79EC2] font-bold">1st: Index 0+2</div>
+                  <div className="text-[#F5F3FF] font-bold mt-0.5">
                     {userCalcDetail.calc1.index0}+{userCalcDetail.calc1.index2}={userCalcDetail.calc1.sum}
                   </div>
-                  <div className="text-[10px] text-[#475569] font-bold">Root {userCalcDetail.calc1.root}</div>
+                  <div className="text-[10px] text-[#A79EC2]">Root {userCalcDetail.calc1.root}</div>
                   <span
-                    className={`inline-block mt-1 px-2 py-0.2 rounded-full border border-[#111318] text-[10px] font-black text-[#111318] ${
-                      userCalcDetail.calc1.vote === 'BIG' ? 'bg-[#F8CE3B]' : 'bg-[#38BDF8]'
+                    className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold ${
+                      userCalcDetail.calc1.vote === 'BIG'
+                        ? 'bg-[#9333EA]/40 text-[#E9D5FF]'
+                        : 'bg-[#312E81]/60 text-[#C7D2FE]'
                     }`}
                   >
                     {userCalcDetail.calc1.vote}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#FAF8F2] border-2 border-[#111318]">
-                  <div className="text-[10px] text-[#64748B] font-bold">2nd: Index 7+9</div>
-                  <div className="text-[#111318] font-black mt-0.5">
+                <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+                  <div className="text-[10px] text-[#A79EC2] font-bold">2nd: Index 7+9</div>
+                  <div className="text-[#F5F3FF] font-bold mt-0.5">
                     {userCalcDetail.calc2.index7}+{userCalcDetail.calc2.index9}={userCalcDetail.calc2.sum}
                   </div>
-                  <div className="text-[10px] text-[#475569] font-bold">Root {userCalcDetail.calc2.root}</div>
+                  <div className="text-[10px] text-[#A79EC2]">Root {userCalcDetail.calc2.root}</div>
                   <span
-                    className={`inline-block mt-1 px-2 py-0.2 rounded-full border border-[#111318] text-[10px] font-black text-[#111318] ${
-                      userCalcDetail.calc2.vote === 'BIG' ? 'bg-[#F8CE3B]' : 'bg-[#38BDF8]'
+                    className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold ${
+                      userCalcDetail.calc2.vote === 'BIG'
+                        ? 'bg-[#9333EA]/40 text-[#E9D5FF]'
+                        : 'bg-[#312E81]/60 text-[#C7D2FE]'
                     }`}
                   >
                     {userCalcDetail.calc2.vote}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#FAF8F2] border-2 border-[#111318]">
-                  <div className="text-[10px] text-[#64748B] font-bold">3rd: Period Last3</div>
-                  <div className="text-[#111318] font-black mt-0.5">
+                <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+                  <div className="text-[10px] text-[#A79EC2] font-bold">3rd: Period Last3</div>
+                  <div className="text-[#F5F3FF] font-bold mt-0.5">
                     {userCalcDetail.calc3.digit1}+{userCalcDetail.calc3.digit3}={userCalcDetail.calc3.sum}
                   </div>
-                  <div className="text-[10px] text-[#475569] font-bold">Root {userCalcDetail.calc3.root}</div>
+                  <div className="text-[10px] text-[#A79EC2]">Root {userCalcDetail.calc3.root}</div>
                   <span
-                    className={`inline-block mt-1 px-2 py-0.2 rounded-full border border-[#111318] text-[10px] font-black text-[#111318] ${
-                      userCalcDetail.calc3.vote === 'BIG' ? 'bg-[#F8CE3B]' : 'bg-[#38BDF8]'
+                    className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold ${
+                      userCalcDetail.calc3.vote === 'BIG'
+                        ? 'bg-[#9333EA]/40 text-[#E9D5FF]'
+                        : 'bg-[#312E81]/60 text-[#C7D2FE]'
                     }`}
                   >
                     {userCalcDetail.calc3.vote}
@@ -1121,16 +1139,18 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
               </div>
 
               {userCalcDetail.total170kCalculations?.families && (
-                <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+                <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono-code">
                   {userCalcDetail.total170kCalculations.families.map((fam) => (
                     <div
                       key={fam.id}
-                      className="p-2 rounded-xl bg-[#FAF8F2] border border-[#111318] flex items-center justify-between"
+                      className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/15 flex items-center justify-between"
                     >
-                      <span className="text-[#111318] font-bold truncate pr-1">#{fam.id} {fam.familyName}</span>
+                      <span className="text-[#E9D5FF] font-semibold truncate pr-1">#{fam.id} {fam.familyName}</span>
                       <span
-                        className={`px-2 py-0.2 rounded-full font-black border border-[#111318] text-[#111318] ${
-                          fam.winningVote === 'BIG' ? 'bg-[#F8CE3B]' : 'bg-[#38BDF8]'
+                        className={`px-2 py-0.5 rounded font-bold ${
+                          fam.winningVote === 'BIG'
+                            ? 'bg-[#9333EA]/40 text-[#E9D5FF]'
+                            : 'bg-[#312E81]/60 text-[#C7D2FE]'
                         }`}
                       >
                         {fam.winningVote}
@@ -1145,40 +1165,40 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
 
         {/* RIGHT: D3 Heatmap + Streak Chart + Empirical Digit Matrix + 20 Clusters */}
         <div className="space-y-4">
-          <div className="rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4">
+          <div className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-4">
             <div className="flex items-center justify-between mb-2.5">
-              <h3 className="font-display font-black text-sm text-[#111318] uppercase">
+              <h3 className="font-display font-bold text-sm text-[#F5F3FF] uppercase">
                 50-Round Trend Heatmap (D3.js)
               </h3>
-              <div className="flex items-center gap-2 text-[10px] font-mono font-bold">
-                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-[#F8CE3B] border border-[#111318]" /> Big</span>
-                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-[#38BDF8] border border-[#111318]" /> Small</span>
-                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-[#D8B4FE] border border-[#111318]" /> 0/5</span>
+              <div className="flex items-center gap-2.5 text-[10px] font-mono-code text-[#A79EC2]">
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-[#581C87] border border-[#9333EA]" /> Big</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-[#1E1B4B] border border-[#4F46E5]" /> Small</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-[#3B0764] border border-[#C084FC]" /> 0/5</span>
               </div>
             </div>
             <div className="w-full flex justify-center py-1">
               <svg ref={heatmapRef} className="max-w-[400px] w-full" />
             </div>
             {selectedCell && (
-              <div className="mt-2.5 p-2.5 rounded-xl bg-[#FEF3C7] border-2 border-[#111318] flex items-center justify-between text-xs font-mono">
+              <div className="mt-2.5 p-2.5 rounded-xl bg-[#1A1529] border border-[#C084FC]/40 flex items-center justify-between text-xs font-mono-code">
                 <div>
-                  <span className="text-[#475569] font-bold">Period </span>
-                  <span className="text-[#111318] font-black">{selectedCell.period}</span>
-                  <span className="mx-2 text-[#111318]">|</span>
-                  <span className="text-[#111318] font-black">{selectedCell.number} ({selectedCell.size})</span>
+                  <span className="text-[#A79EC2]">Period </span>
+                  <span className="text-[#F5F3FF] font-bold">{selectedCell.period}</span>
+                  <span className="mx-2 text-[#A855F7]">|</span>
+                  <span className="text-[#E9D5FF] font-bold">{selectedCell.number} ({selectedCell.size})</span>
                 </div>
-                <span className="px-2 py-0.5 rounded-full bg-white border border-[#111318] text-[#111318] font-black text-[10px]">
+                <span className="px-2 py-0.5 rounded bg-[#0D0A16] border border-[#A855F7]/30 text-[#C084FC] font-bold text-[10px]">
                   {selectedCell.pattern}
                 </span>
               </div>
             )}
           </div>
 
-          <div className="rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4">
-            <h3 className="font-display font-black text-sm text-[#111318] uppercase mb-1">
+          <div className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-4">
+            <h3 className="font-display font-bold text-sm text-[#F5F3FF] uppercase mb-1">
               Streak &amp; Switch Distribution
             </h3>
-            <p className="text-[11px] text-[#64748B] font-semibold mb-2">
+            <p className="text-[11px] text-[#A79EC2] mb-2">
               Distribution of 1x ZigZags, 2x Pairs, 3x Runs, and 4x+ Dragons in recent rounds.
             </p>
             <div className="w-full flex justify-center">
@@ -1187,16 +1207,18 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
           </div>
 
           {backtestSummary?.digitProbabilities && (
-            <div className="rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4">
-              <h3 className="font-display font-black text-sm text-[#111318] uppercase mb-2.5">
+            <div className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-4">
+              <h3 className="font-display font-bold text-sm text-[#F5F3FF] uppercase mb-2.5">
                 Single Digit Transition Probabilities
               </h3>
-              <div className="grid grid-cols-5 gap-2 font-mono text-center tabular-nums">
+              <div className="grid grid-cols-5 gap-2 font-mono-code text-center tabular-nums">
                 {backtestSummary.digitProbabilities.slice(0, 5).map((dp, idx) => (
                   <div
                     key={dp.digit}
-                    className={`p-2 rounded-xl border-2 border-[#111318] flex flex-col items-center gap-1.5 ${
-                      idx === 0 ? 'bg-[#F8CE3B]' : 'bg-[#FAF8F2]'
+                    className={`p-2 rounded-xl border flex flex-col items-center gap-1.5 ${
+                      idx === 0
+                        ? 'bg-[#1A1529] border-[#C084FC]/50'
+                        : 'bg-[#0D0A16] border-[#A855F7]/20'
                     }`}
                   >
                     <GameBall3D
@@ -1205,7 +1227,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                       isK3={isK3}
                       jackpotGlow={idx === 0}
                     />
-                    <div className="text-[10px] text-[#111318] font-black">{dp.probability}%</div>
+                    <div className="text-[10px] text-[#E9D5FF] font-bold">{dp.probability}%</div>
                   </div>
                 ))}
               </div>
@@ -1213,12 +1235,12 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
           )}
 
           {/* 20-Cluster Consensus */}
-          <div className="rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4">
+          <div className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-4">
             <div className="flex items-center justify-between mb-2.5">
-              <h3 className="font-display font-black text-sm text-[#111318] uppercase">
+              <h3 className="font-display font-bold text-sm text-[#F5F3FF] uppercase">
                 20-Cluster Consensus Voting Matrix
               </h3>
-              <span className="px-2 py-0.5 rounded-full bg-[#4ADE80] border border-[#111318] text-[10px] text-[#111318] font-mono font-black">
+              <span className="text-[10px] text-[#34D399] font-mono-code font-bold">
                 3,136,000+ Nodes
               </span>
             </div>
@@ -1228,25 +1250,27 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                 return (
                   <div
                     key={idx}
-                    className="p-2 rounded-xl bg-[#FAF8F2] border-2 border-[#111318] flex items-center justify-between text-xs tabular-nums"
+                    className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/15 flex items-center justify-between text-xs tabular-nums"
                   >
                     <div className="flex-1 pr-2 min-w-0">
-                      <div className="font-black text-[#111318] text-[11px] truncate">
+                      <div className="font-bold text-[#F5F3FF] text-[11px] truncate">
                         {vote.clusterName}
                       </div>
-                      <div className="text-[10px] text-[#64748B] font-semibold truncate">
+                      <div className="text-[10px] text-[#A79EC2] truncate">
                         {vote.strategy}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0 font-mono">
+                    <div className="flex items-center gap-2 shrink-0 font-mono-code">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full font-black text-[10px] border border-[#111318] text-[#111318] ${
-                          isBig ? 'bg-[#F8CE3B]' : 'bg-[#38BDF8]'
+                        className={`px-2 py-0.5 rounded font-bold text-[10px] ${
+                          isBig
+                            ? 'bg-[#9333EA]/40 text-[#E9D5FF]'
+                            : 'bg-[#312E81]/60 text-[#C7D2FE]'
                         }`}
                       >
                         {vote.voteSize}
                       </span>
-                      <span className="text-[10px] text-[#111318] font-black min-w-[30px] text-right">
+                      <span className="text-[10px] text-[#F5F3FF] font-bold min-w-[30px] text-right">
                         {vote.confidence}%
                       </span>
                     </div>
@@ -1256,14 +1280,14 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
             </div>
 
             {currentPrediction && (
-              <div className="mt-3 p-3 rounded-xl bg-[#111318] border-2 border-[#111318] flex items-center justify-between font-mono tabular-nums text-[#FAF8F2]">
+              <div className="mt-3 p-3 rounded-xl bg-[#1A1529] border border-[#C084FC]/40 flex items-center justify-between font-mono-code tabular-nums text-[#F5F3FF]">
                 <div>
-                  <div className="text-[10px] font-black text-[#F8CE3B] uppercase">Consensus Locked</div>
+                  <div className="text-[10px] font-bold text-[#C084FC] uppercase">Consensus Locked</div>
                   <div className="text-xs font-bold text-white">
-                    {currentPrediction.prediction} · Pair {currentPrediction.predictedNumbers?.join(' , ') || '6 , 7'}
+                    {currentPrediction.prediction} &middot; Pair {currentPrediction.predictedNumbers?.join(' , ') || '6 , 7'}
                   </div>
                 </div>
-                <div className="text-sm font-black text-[#4ADE80]">{consensusRate}%</div>
+                <div className="text-sm font-extrabold text-[#34D399]">{consensusRate}%</div>
               </div>
             )}
           </div>

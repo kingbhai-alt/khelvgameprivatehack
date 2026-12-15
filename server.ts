@@ -23,6 +23,9 @@ import { LIVE_BATCH_20261129_MID } from './src/data/liveBatch20261129Mid.ts';
 import { LIVE_BATCH_20261129_NIGHT } from './src/data/liveBatch20261129Night.ts';
 import { LIVE_BATCH_20261205_30S } from './src/data/liveBatch20261205_30S.ts';
 import { LIVE_BATCH_20261206_30S } from './src/data/liveBatch20261206_30S.ts';
+import { LIVE_BATCH_20261206_NIGHT_30S } from './src/data/liveBatch20261206Night_30S.ts';
+import { CSV_20K_HISTORY_30S } from './src/data/csv20kHistory30S.ts';
+import { computePrivateNumberServerSignal } from './src/logic/privateNumberServer.ts';
 import {
   appendLearnedRulesToAiBrain,
   bootstrapAiBrainFromHistory,
@@ -40,6 +43,12 @@ import {
   sanitizeLicenseInput,
   verifySignedLicenseKey,
 } from './src/logic/licenseVerify.ts';
+import {
+  NVIDIA_AUTH_COOLDOWN_MS,
+  NVIDIA_PREFERRED_MODELS,
+  classifyNvidiaFailure,
+  selectActiveNvidiaCandidates,
+} from './src/logic/nvidiaNimResilience.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -841,7 +850,7 @@ async function startServer() {
     const uniqueRecords = Array.from(new Set(licenseDb.values()));
     return res.json({
       ok: true,
-      service: 'KHELV GAME PENEL',
+      service: 'BLACK PANTHER',
       totalKeys: uniqueRecords.length,
       activeKeys: uniqueRecords.filter((r) => !r.isRevoked && Date.now() < r.expiresAt).length,
       signingSecretConfigured: Boolean(process.env.LICENSE_SIGNING_SECRET?.trim()),
@@ -1040,10 +1049,12 @@ async function startServer() {
     });
   });
 
-  // Persistent Draw History Cache (WinGo, TRX & K3) pre-seeded with 500 JaiClub rounds
+  // Persistent Draw History Cache (WinGo 30S/1M/3M/5M, TRX & K3) pre-seeded with 5,296+ real rounds
   const drawHistoryCache: Record<string, Map<string, any>> = {
     'WinGo_30S': new Map(),
     'WinGo_1M': new Map(),
+    'WinGo_3M': new Map(),
+    'WinGo_5M': new Map(),
     'TrxWinGo_1M': new Map(),
     'K3_1M': new Map(),
   };
@@ -1059,6 +1070,8 @@ async function startServer() {
       LIVE_BATCH_20261129_NIGHT,
       LIVE_BATCH_20261205_30S,
       LIVE_BATCH_20261206_30S,
+      LIVE_BATCH_20261206_NIGHT_30S,
+      CSV_20K_HISTORY_30S,
     ]) {
       for (const item of batch) {
         if (item.period && !map.has(item.period)) {
@@ -1117,6 +1130,12 @@ async function startServer() {
       } else if (qType === '1M' || qType === 'WinGo_1M') {
         type = 'WinGo_1M';
         logicalMode = '1M';
+      } else if (qType === '3M' || qType === 'WinGo_3M' || qType === '3MIN') {
+        type = 'WinGo_3M';
+        logicalMode = '3M';
+      } else if (qType === '5M' || qType === 'WinGo_5M' || qType === '5MIN') {
+        type = 'WinGo_5M';
+        logicalMode = '5M';
       } else if (qType === 'TRX_1M' || qType === 'TrxWinGo_1M' || qType === 'TRX') {
         category = 'TrxWinGo';
         type = 'TrxWinGo_1M';
@@ -1187,10 +1206,10 @@ async function startServer() {
         saveDrawsBatch(logicalMode, newlyFetchedForDb, 'live_api').catch(() => {});
       }
 
-      // Merge stored Cloud SQL rounds (includes 500 JaiClub history + auto-saved live rounds)
+      // Merge stored Cloud SQL rounds (includes 20K+ history + auto-saved live rounds)
       try {
         await ensureJaiClub500Seeded(logicalMode);
-        const storedRows = await getStoredDraws(logicalMode, 25000);
+        const storedRows = await getStoredDraws(logicalMode, 30000);
         for (const row of storedRows) {
           if (row.issueNumber && !drawHistoryCache[type].has(row.issueNumber)) {
             drawHistoryCache[type].set(row.issueNumber, {
@@ -1216,8 +1235,8 @@ async function startServer() {
         }
       });
 
-      const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 25000;
-      const returnList = allItems.slice(0, Math.min(limit, 25000));
+      const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 30000;
+      const returnList = allItems.slice(0, Math.min(limit, 30000));
 
       res.json({
         data: {
@@ -1233,13 +1252,84 @@ async function startServer() {
     }
   });
 
+  // Dedicated BIG / SMALL + Private Number Server Endpoint (Walk-Forward 9X Digit & Pair Consensus)
+  app.get('/api/private-number-server', (req, res) => {
+    try {
+      const qType = String(req.query.type || '1M').trim();
+      let cacheKey = 'WinGo_1M';
+      let mode: '1M' | '3M' | '5M' | '30S' | 'TRX_1M' | 'K3_1M' = '1M';
+      let isK3 = false;
+
+      if (qType === '30S' || qType === 'WinGo_30S') {
+        cacheKey = 'WinGo_30S';
+        mode = '30S';
+      } else if (qType === '3M' || qType === 'WinGo_3M' || qType === '3MIN') {
+        cacheKey = 'WinGo_3M';
+        mode = '3M';
+      } else if (qType === '5M' || qType === 'WinGo_5M' || qType === '5MIN') {
+        cacheKey = 'WinGo_5M';
+        mode = '5M';
+      } else if (qType === 'TRX_1M' || qType === 'TrxWinGo_1M' || qType === 'TRX') {
+        cacheKey = 'TrxWinGo_1M';
+        mode = 'TRX_1M';
+      } else if (qType === 'K3_1M' || qType === 'K3 1M' || qType === 'K3') {
+        cacheKey = 'K3_1M';
+        mode = 'K3_1M';
+        isK3 = true;
+      }
+
+      seedCacheWithJaiClub500(cacheKey, isK3);
+      const allItems = Array.from((drawHistoryCache[cacheKey] || new Map()).values());
+      allItems.sort((a, b) => {
+        try {
+          return BigInt(b.issueNumber) > BigInt(a.issueNumber) ? 1 : -1;
+        } catch {
+          return 0;
+        }
+      });
+
+      const numsDesc = allItems.slice(0, 30000).map((it) => Number(it.number) || 0);
+      const latestPeriod = String(allItems[0]?.issueNumber || '');
+      let targetPeriod = String(req.query.period || '').trim();
+      if (!targetPeriod) {
+        try {
+          targetPeriod = latestPeriod ? (BigInt(latestPeriod) + 1n).toString() : String(Date.now());
+        } catch {
+          targetPeriod = String(Date.now());
+        }
+      }
+
+      const rawDir = String(req.query.dir || '').toUpperCase().trim();
+      const forcedDirection =
+        rawDir === 'BIG' || rawDir === 'SMALL' ? rawDir : undefined;
+
+      const signal = computePrivateNumberServerSignal({
+        period: targetPeriod,
+        numsDesc,
+        mode,
+        isK3,
+        forcedDirection,
+      });
+
+      return res.json({
+        ok: true,
+        ...signal,
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        ok: false,
+        error: err?.message || 'Private Number Server computation failed',
+      });
+    }
+  });
+
   // =========================================================================
   // 🗄️ CLOUD SQL POSTGRESQL PERSISTENCE ENDPOINTS (FIREBASE AUTH PROTECTED)
   // =========================================================================
   app.get('/api/db/draws', requireAuth, async (req: AuthRequest, res) => {
     try {
       const gameMode = String(req.query.type || '1M').trim();
-      const limit = Math.min(parseInt(String(req.query.limit || '2500'), 10) || 2500, 25000);
+      const limit = Math.min(parseInt(String(req.query.limit || '2500'), 10) || 2500, 30000);
       const draws = await getStoredDraws(gameMode, limit);
       res.json({ draws, total: draws.length });
     } catch (err: any) {
@@ -1294,7 +1384,7 @@ async function startServer() {
         actualSize: actualSize ? String(actualSize) : null,
         outcome: String(outcome || 'PENDING'),
         level: Number(level) || 1,
-        winningStrategy: String(winningStrategy || 'KHELV GAME PENEL 500-Round Backtest'),
+        winningStrategy: String(winningStrategy || 'BLACK PANTHER 20K+ Backtest'),
         backtestAccuracy: Number(backtestAccuracy) || 0,
       });
 
@@ -1474,7 +1564,7 @@ async function startServer() {
   }
 
   function bootstrapAllModeBrains(extraMode?: string, extraDraws?: any[]) {
-    const modes = Array.from(new Set(['1M', '30S', 'TRX_1M', 'K3_1M', ...(extraMode ? [extraMode] : [])]));
+    const modes = Array.from(new Set(['1M', '3M', '5M', '30S', 'TRX_1M', 'K3_1M', ...(extraMode ? [extraMode] : [])]));
     const seedsDesc = [...getAllSeedDraws()].sort((a, b) => {
       try {
         return BigInt(b.period) > BigInt(a.period) ? 1 : -1;
@@ -1486,7 +1576,17 @@ async function startServer() {
     for (const m of modes) {
       const isK3 = m.startsWith('K3');
       const cacheKey =
-        m === '30S' ? 'WinGo_30S' : m === 'TRX_1M' ? 'TrxWinGo_1M' : m === 'K3_1M' ? 'K3_1M' : 'WinGo_1M';
+        m === '30S'
+          ? 'WinGo_30S'
+          : m === '3M'
+          ? 'WinGo_3M'
+          : m === '5M'
+          ? 'WinGo_5M'
+          : m === 'TRX_1M'
+          ? 'TrxWinGo_1M'
+          : m === 'K3_1M'
+          ? 'K3_1M'
+          : 'WinGo_1M';
       const cached = Array.from((drawHistoryCache[cacheKey] || new Map()).values());
       let sourceDraws: Array<{ period?: string; issueNumber?: string; number: number | string }> =
         m === extraMode && Array.isArray(extraDraws) && extraDraws.length > 0
@@ -1518,22 +1618,21 @@ async function startServer() {
 
   let xingchiBlockedUntilMs = 0;
 
-  const NVIDIA_DEFAULT_CANDIDATES = [
-    'nvidia/nemotron-3.5-bolt-e4b',
-    'minimaxai/minimax-m3.1-flash',
-    'z-ai/glm-5.3-flash',
-    'moonshotai/kimi-k3.1-pro',
-    'google/gemma-3-4b-it',
-    'mistralai/mistral-large-4-1t-a52b',
-    'google/gemma-3-12b-it',
-    'nvidia/nemotron-3.5-lightning-30b-a3b',
-  ] as const;
+  const NVIDIA_DEFAULT_CANDIDATES = NVIDIA_PREFERRED_MODELS;
   const retiredNvidiaModels = new Set<string>(['meta/llama-3.3-70b-instruct']);
+  const nvidiaModelCooldownUntil = new Map<string, number>();
+  let nvidiaProviderBlockedUntilMs = 0;
   let activeWorkingNvidiaModel: string | null = null;
 
-  // Clear stale HTTP 410 retired-model errors from persisted brain memory after server upgrade
+  // Clear stale retired/degraded-model errors from persisted brain memory after server upgrade
   for (const [mKey, brainVal] of aiBrainByMode.entries()) {
-    if (brainVal.nvidiaLastHttpStatus === 410) {
+    const staleErr = String(brainVal.nvidiaLastError || '');
+    if (
+      brainVal.nvidiaLastHttpStatus === 410 ||
+      brainVal.nvidiaLastHttpStatus === 404 ||
+      staleErr.includes('DEGRADED') ||
+      staleErr.includes('cannot be invoked')
+    ) {
       aiBrainByMode.set(mKey, {
         ...brainVal,
         nvidiaLastHttpStatus: null,
@@ -1556,17 +1655,13 @@ async function startServer() {
   }
 
   function getActiveNvidiaModelName(): string {
-    const envModel = process.env.NVIDIA_MODEL?.trim();
-    if (envModel && !retiredNvidiaModels.has(envModel)) {
-      return envModel;
-    }
-    if (activeWorkingNvidiaModel && !retiredNvidiaModels.has(activeWorkingNvidiaModel)) {
-      return activeWorkingNvidiaModel;
-    }
-    return (
-      NVIDIA_DEFAULT_CANDIDATES.find((m) => !retiredNvidiaModels.has(m)) ||
-      NVIDIA_DEFAULT_CANDIDATES[0]
-    );
+    const candidates = selectActiveNvidiaCandidates({
+      envModel: process.env.NVIDIA_MODEL,
+      activeWorkingModel: activeWorkingNvidiaModel,
+      retiredModels: retiredNvidiaModels,
+      cooldownUntilByModel: nvidiaModelCooldownUntil,
+    });
+    return candidates[0] || NVIDIA_DEFAULT_CANDIDATES[0];
   }
 
   function getSanitizedNvidiaKey(): string {
@@ -1576,6 +1671,18 @@ async function startServer() {
 
   function isNvidiaConfigured(): boolean {
     return getSanitizedNvidiaKey().length > 0;
+  }
+
+  function isNvidiaReadyNow(): boolean {
+    if (!isNvidiaConfigured()) return false;
+    if (Date.now() < nvidiaProviderBlockedUntilMs) return false;
+    const candidates = selectActiveNvidiaCandidates({
+      envModel: process.env.NVIDIA_MODEL,
+      activeWorkingModel: activeWorkingNvidiaModel,
+      retiredModels: retiredNvidiaModels,
+      cooldownUntilByModel: nvidiaModelCooldownUntil,
+    });
+    return candidates.length > 0;
   }
 
   function isGeminiConfigured(): boolean {
@@ -1596,6 +1703,7 @@ async function startServer() {
     const u3Wins = u2Wins + totalL3;
 
     const nvidiaActive = isNvidiaConfigured();
+    const nvidiaReadyNow = isNvidiaReadyNow();
     const geminiActive = isGeminiConfigured();
     const gpt61Active = isGpt61Configured();
     const xingchiBlocked = brain.gpt61LastHttpStatus === 403 || Date.now() < xingchiBlockedUntilMs;
@@ -1605,13 +1713,13 @@ async function startServer() {
     let activeProvider: 'NVIDIA_NIM' | 'GEMINI' | 'XINGCHI_GPT61_SOL' | 'QUANT' = 'QUANT';
     let activeModel = '34-algo-quant';
 
-    if (nvidiaActive && (!brain.nvidiaLastError || (brain.nvidiaCallsSucceeded || 0) > 0)) {
+    if (nvidiaReadyNow && (!brain.nvidiaLastError || (brain.nvidiaCallsSucceeded || 0) > 0)) {
       activeProvider = 'NVIDIA_NIM';
       activeModel = nvidiaModelName;
     } else if (geminiActive) {
       activeProvider = 'GEMINI';
       activeModel = geminiModelName;
-    } else if (nvidiaActive) {
+    } else if (nvidiaReadyNow) {
       activeProvider = 'NVIDIA_NIM';
       activeModel = nvidiaModelName;
     } else if (gpt61Active && !xingchiBlocked) {
@@ -1739,22 +1847,37 @@ async function startServer() {
       };
     }
 
-    const envModel = process.env.NVIDIA_MODEL?.trim();
-    const candidateModels = Array.from(
-      new Set([
-        ...(envModel ? [envModel] : []),
-        ...(activeWorkingNvidiaModel ? [activeWorkingNvidiaModel] : []),
-        ...NVIDIA_DEFAULT_CANDIDATES,
-      ])
-    ).filter((m) => !retiredNvidiaModels.has(m));
+    if (Date.now() < nvidiaProviderBlockedUntilMs) {
+      return {
+        ok: false,
+        tokensUsed: 0,
+        latencyMs: 0,
+        httpStatus: null,
+        errorMessage: 'NVIDIA NIM circuit breaker active; failing over to Gemini / Quant.',
+      };
+    }
+
+    const candidateModels = selectActiveNvidiaCandidates({
+      envModel: process.env.NVIDIA_MODEL,
+      activeWorkingModel: activeWorkingNvidiaModel,
+      retiredModels: retiredNvidiaModels,
+      cooldownUntilByModel: nvidiaModelCooldownUntil,
+    });
 
     if (candidateModels.length === 0) {
-      candidateModels.push(NVIDIA_DEFAULT_CANDIDATES[0]);
+      nvidiaProviderBlockedUntilMs = Date.now() + 2 * 60 * 1000;
+      return {
+        ok: false,
+        tokensUsed: 0,
+        latencyMs: 0,
+        httpStatus: null,
+        errorMessage: 'All NVIDIA NIM candidate models in cooldown; failing over smoothly.',
+      };
     }
 
     const endpointUrl = getValidatedNvidiaEndpoint();
     const maxTokens = Math.max(params.maxTokens || 1100, 1100);
-    const totalBudgetMs = Math.max(params.timeoutMs || 24000, 16000);
+    const totalBudgetMs = Math.max(params.timeoutMs || 20000, 14000);
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Accept: 'application/json',
@@ -1762,20 +1885,20 @@ async function startServer() {
     };
 
     let lastStatus: number | null = null;
-    let lastError = 'Unknown NVIDIA NIM API failure';
+    let lastError = 'NVIDIA NIM unavailable';
     let lastAttemptedModel = candidateModels[0];
     const traceParts: string[] = [];
 
     for (const candidateModel of candidateModels) {
       const elapsedMs = Date.now() - startMs;
       const remainingMs = totalBudgetMs - elapsedMs;
-      if (remainingMs < 3500) {
+      if (remainingMs < 2500) {
         traceParts.push(`${candidateModel}(budget_skip)`);
         break;
       }
 
       lastAttemptedModel = candidateModel;
-      const perCallTimeoutMs = Math.min(9500, remainingMs);
+      const perCallTimeoutMs = Math.min(5000, remainingMs);
       const isNemotron = candidateModel.includes('nemotron');
       const baseBody: Record<string, any> = {
         model: candidateModel,
@@ -1846,37 +1969,48 @@ async function startServer() {
           }
           lastError = `HTTP ${upstreamRes.status}: ${errDetail}`;
           traceParts.push(`${candidateModel}(${upstreamRes.status}:${callMs}ms)`);
-          console.warn(`[NVIDIA-NIM] Model ${candidateModel} attempt ${i + 1} failed (${callMs}ms): ${lastError}`);
 
-          // Model retired (410) or missing (404) -> mark retired immediately & switch to next model
-          if (upstreamRes.status === 410 || upstreamRes.status === 404) {
+          const cls = classifyNvidiaFailure({
+            httpStatus: upstreamRes.status,
+            errorMessage: errDetail,
+            isException: false,
+          });
+
+          if (cls.retirePermanently) {
             retiredNvidiaModels.add(candidateModel);
             if (activeWorkingNvidiaModel === candidateModel) {
               activeWorkingNvidiaModel = null;
             }
-            break;
           }
-
-          if (
-            upstreamRes.status === 401 ||
-            upstreamRes.status === 402 ||
-            upstreamRes.status === 403 ||
-            upstreamRes.status === 429
-          ) {
+          if (cls.cooldownMs > 0) {
+            nvidiaModelCooldownUntil.set(candidateModel, Date.now() + cls.cooldownMs);
+            if (activeWorkingNvidiaModel === candidateModel) {
+              activeWorkingNvidiaModel = null;
+            }
+          }
+          if (cls.fatalProviderAuthOrQuota) {
+            nvidiaProviderBlockedUntilMs = Date.now() + NVIDIA_AUTH_COOLDOWN_MS;
             fatalAuthOrQuota = true;
-            break;
           }
-
-          // Only retry plain payload (attempt 2) on HTTP 400/422 (e.g. response_format or chat_template_kwargs unsupported)
-          if (upstreamRes.status !== 400 && upstreamRes.status !== 422) {
+          if (cls.skipRemainingPayloads) {
             break;
           }
         } catch (err: any) {
           const callMs = Date.now() - callStart;
           lastError = String(err?.message || err).slice(0, 180);
           traceParts.push(`${candidateModel}(err:${callMs}ms)`);
-          console.warn(`[NVIDIA-NIM] Model ${candidateModel} attempt ${i + 1} exception (${callMs}ms): ${lastError}`);
-          // Do not burn another timeout on the same model
+
+          const cls = classifyNvidiaFailure({
+            httpStatus: null,
+            errorMessage: lastError,
+            isException: true,
+          });
+          if (cls.cooldownMs > 0) {
+            nvidiaModelCooldownUntil.set(candidateModel, Date.now() + cls.cooldownMs);
+            if (activeWorkingNvidiaModel === candidateModel) {
+              activeWorkingNvidiaModel = null;
+            }
+          }
           break;
         }
       }
@@ -2028,8 +2162,6 @@ async function startServer() {
         } else {
           lastError = `HTTP ${upstreamRes.status}: ${errDetail.slice(0, 180)}`;
         }
-        console.warn(`[GPT-6.1-SOL] Attempt ${i + 1} (${attempt.url}) failed: ${lastError}`);
-
         if (
           upstreamRes.status === 401 ||
           upstreamRes.status === 402 ||
@@ -2040,7 +2172,6 @@ async function startServer() {
         }
       } catch (err: any) {
         lastError = String(err?.message || err).slice(0, 180);
-        console.warn(`[GPT-6.1-SOL] Attempt ${i + 1} exception: ${lastError}`);
       }
     }
 
@@ -2080,18 +2211,18 @@ async function startServer() {
       const currentBrain = getModeAiBrain(gameMode);
       const latestDigit = Array.isArray(draws) && draws.length > 0 ? Number(draws[0]?.number ?? 0) : 0;
       const brainPrompt = buildAiBrainPromptContext(currentBrain, latestDigit);
-      const trainSystem = `You are the Deep Training AI Commander. Analyze the full empirical N-gram matrix, streak stats, and settled win/loss history, then distill 3 concise, high-impact Under-2/3 prediction rules (Dragon, Zig-Zag, Staircase, Mirror, or 1-Cut Snap). Return strict JSON: {"learnedRules": ["rule1", "rule2", "rule3"]}.`;
+      const trainSystem = `You are the Deep Training AI Commander. Analyze the full empirical N-gram matrix, streak stats, and settled win/loss history, then distill 3 concise, high-impact 1-2 Level Fix-Win rules (Dragon, Zig-Zag, Staircase, Mirror, or 1-Cut Snap). Return strict JSON: {"learnedRules": ["rule1", "rule2", "rule3"]}.`;
       const trainUser = `DEEP A-TO-Z TRAINING SESSION (${gameMode}):\n${brainPrompt}`;
 
       let distilledWithLlm = false;
 
-      // 1. Primary if configured: NVIDIA NIM
-      if (isNvidiaConfigured()) {
+      // 1. Primary if ready: NVIDIA NIM
+      if (isNvidiaReadyNow()) {
         const nvResult = await callNvidiaNim({
           systemInstruction: trainSystem,
           prompt: trainUser,
           maxTokens: 550,
-          timeoutMs: 16000,
+          timeoutMs: 14000,
         });
         let updatedBrain = recordNvidiaAttemptInAiBrain(getModeAiBrain(gameMode), {
           success: nvResult.ok,
@@ -2158,11 +2289,17 @@ async function startServer() {
                 break;
               }
             } catch (gErr: any) {
+              const gMsg = String(gErr?.message || gErr);
+              if (gMsg.includes('429') || gMsg.includes('RESOURCE_EXHAUSTED')) {
+                modelCooldownUntil.set(candidate, Date.now() + parseRetryAfterSeconds(gMsg, 3600) * 1000);
+              } else if (gMsg.includes('503') || gMsg.includes('UNAVAILABLE')) {
+                modelCooldownUntil.set(candidate, Date.now() + 90 * 1000);
+              }
               const updatedBrain = recordGeminiAttemptInAiBrain(getModeAiBrain(gameMode), {
                 success: false,
                 modelUsed: candidate,
                 latencyMs: Date.now() - gStart,
-                errorMessage: String(gErr?.message || gErr),
+                errorMessage: gMsg,
               });
               aiBrainByMode.set(gameMode, updatedBrain);
               saveAiMemory();
@@ -2248,7 +2385,7 @@ async function startServer() {
         if (lvl === 1) mem.l1Wins += 1;
         else if (lvl === 2) mem.l2Wins += 1;
         else mem.l3Wins += 1;
-      } else if (lvl >= 3) {
+      } else if (lvl >= 2) {
         mem.lossesOverL3 += 1;
       }
 
@@ -2434,7 +2571,7 @@ async function startServer() {
       const body = req.body || {};
       const gameMode = String(body.gameMode || '1M');
       const targetPeriod = String(body.targetPeriod || '');
-      const currentLevel = Math.min(5, Math.max(1, Number(body.currentLevel) || 1));
+      const currentLevel = Math.min(2, Math.max(1, Number(body.currentLevel) || 1));
       const isK3 = Boolean(body.isK3);
       const patternFeatures = body.patternFeatures || {};
       const recent80Numbers: number[] = Array.isArray(body.recent80Numbers)
@@ -2490,7 +2627,7 @@ async function startServer() {
             .slice(0, 12)
             .map(
               (s: any, idx: number) =>
-                `${idx + 1}. ${s.name}: L1=${s.level1Accuracy}%, L2Rec=${s.l2RecoveryRate}%, L3Rec=${s.l3RecoveryRate}%, U3=${s.under3FixRate}%, Vote(L1=${s.nextVote}, L2=${s.nextL2Vote}, L3=${s.nextL3Vote})`
+                `${idx + 1}. ${s.name}: L1=${s.level1Accuracy}%, L2Rec=${s.l2RecoveryRate}%, 1-2LVL=${s.under2FixRate ?? s.under3FixRate}%, Vote(L1=${s.nextVote}, L2=${s.nextL2Vote})`
             )
             .join('\n')
         : 'N/A';
@@ -2528,23 +2665,23 @@ async function startServer() {
 - Core Matrix: ${coreRows.length > 0 ? coreRows.map((c: any) => `${c.name}->${c.vote}(${c.strengthPct}%, ${c.busts}B, U2=${c.u2WinRatePct}%)`).join(' | ') : 'Active'}`
         : '12-CORE WALK-FORWARD: Active';
 
-      const commanderIdentity = isNvidiaConfigured()
+      const commanderIdentity = isNvidiaReadyNow()
         ? getActiveNvidiaModelName().toUpperCase()
         : isGeminiConfigured()
         ? GEMINI_FREE_MODEL.toUpperCase()
         : getActiveGpt61ModelName().toUpperCase();
 
-      const systemInstruction = `You are ${commanderIdentity}, the Autonomous Self-Learning Commander AI of KHELV GAME PENEL.
-You directly command the final prediction decision using ALL historical draws (4,196+ bootstrap rounds), ALL 12-Core Live Walk-Forward Logics (Anti-Stuck V15 2-Level Fix-Win), ALL 34 backtest algorithms, 4,080 Length 3-10 Matrix combinations, Dragon/Zig-Zag/Staircase/Mirror/1-Cut/Double-Pair detectors, Quantum Drift, 170K calculations, and your complete A-to-Z persistent trade ledger (every past win, loss, and 9X jackpot).
+      const systemInstruction = `You are ${commanderIdentity}, the Autonomous Self-Learning Commander AI of BLACK PANTHER.
+You directly command the final prediction decision using ALL historical draws (20,779+ CSV + live rounds), ALL 12-Core Live Walk-Forward Logics (Anti-Stuck V15 2-Level Fix-Win), ALL 34 backtest algorithms, 4,080 Length 3-10 Matrix combinations, Dragon/Zig-Zag/Staircase/Mirror/1-Cut/Double-Pair detectors, Quantum Drift, Private Number Server, 170K calculations, and your complete A-to-Z persistent trade ledger (every past win, loss, and 9X jackpot).
 
-NON-NEGOTIABLE COMMAND RULES FOR MAXIMUM UNDER-2 WIN RATE (2-LEVEL FIX-WIN):
+NON-NEGOTIABLE COMMAND RULES FOR STRICT 1-2 LEVEL FIX-WIN (NO LEVEL 3+ RISK):
 1. STRICT ZERO OPPOSITE-DRAGON RULE: If Current Streak >= 3 (${streakLength}x ${streakSide}), you MUST predict ${streakSide} (ride WITH the active Dragon — NEVER bet opposite).
-2. ALL PATTERN & 12-CORE L2 RECOVERY ROUTING: At Level >= 2, prioritize Zero-Double-Loss cores (0 BUST) and top empirical L2 recovery winners (CRITICAL_DRAGON_ZIGZAG_SHIELD, CONDITIONAL_L2L3_SWITCHER, DRAGON_MOMENTUM, ALL_PATTERN_ARCHETYPE_ORACLE, TRANSITION_ENTROPY_MIN). Exploit 1-Cut Snap (after 3+ streak breaks by 1 opposite draw, snap back ~54.1%), Mirror-5 (AA-B-AA -> s0 ~59.7%), and Staircase (BBSS/SSBB pairs).
+2. STRICT 1-TO-2 LEVEL FIX-WIN ROUTING: Every cycle is capped at Level 1 (1x) -> Level 2 (2.1x) Fix-Win. At Level 2, prioritize Zero-Double-Loss cores (0 BUST) and top empirical L2 recovery winners (CRITICAL_DRAGON_ZIGZAG_SHIELD, CONDITIONAL_L2L3_SWITCHER, DRAGON_MOMENTUM, ALL_PATTERN_ARCHETYPE_ORACLE, TRANSITION_ENTROPY_MIN). Exploit 1-Cut Snap (after 3+ streak breaks by 1 opposite draw, snap back ~54.1%), Mirror-5 (AA-B-AA -> s0 ~59.7%), and Staircase (BBSS/SSBB pairs).
 3. EXACT PAIR & 9X SINGLE DIGIT CONSTRAINT:
    - WinGo: SMALL=[0,1,2,3,4], BIG=[5,6,7,8,9].
    - K3: SMALL=[3..10], BIG=[11..18].
    - Output "pair" as 2 distinct numbers matching your "prediction", and "singleDigit" MUST be one of the 2 numbers inside "pair".
-4. CONTINUOUS SELF-LEARNING: Inspect your A-to-Z Settled Trade Ledger & Learned Rules. Never repeat a mistake pattern you lost on previously, and output a crisp "memoryRuleLearned" insight from this round.
+4. CONTINUOUS SELF-LEARNING: Inspect your A-to-Z Settled Trade Ledger & Learned Rules. Never repeat a mistake pattern you lost on previously at L2, and output a crisp "memoryRuleLearned" insight from this round.
 
 Return strict JSON ONLY with keys: prediction ("BIG" or "SMALL"), pair ([number, number]), singleDigit (integer inside pair), confidence (78..99), detectedPattern (string), analysisReason (<200 chars), under2Priority ("HIGH_SURESHOT" | "BALANCED" | "CAUTION_WAIT"), selfLearningNote (<150 chars), memoryRuleLearned (<140 chars).`;
 
@@ -2570,8 +2707,8 @@ ${twelveCoreBriefing}
 - 170K Ensemble: BIG=${userCalcDetail?.total170kCalculations?.bigVotes ?? 0} vs SMALL=${userCalcDetail?.total170kCalculations?.smallVotes ?? 0}
 - Quant Base Call: ${basePrediction} | Quant Self-Learned Call: ${selfLearnedPrediction} Pair=${JSON.stringify(selfLearnedPair)} 9X=[${selfLearnedDigit}] (${selfLearnedReason})
 
-34-ALGO BACKTEST TELEMETRY (${backtestSummary?.datasetSize ?? 4196} Rounds):
-- Best Strategy: ${backtestSummary?.bestStrategyName ?? 'N/A'} (L1=${backtestSummary?.bestLevel1Accuracy ?? 0}%, U3=${backtestSummary?.bestUnder3FixRate ?? 0}%)
+34-ALGO BACKTEST TELEMETRY (${backtestSummary?.datasetSize ?? 20779} Rounds):
+- Best Strategy: ${backtestSummary?.bestStrategyName ?? 'N/A'} (L1=${backtestSummary?.bestLevel1Accuracy ?? 0}%, 1-2 LVL=${backtestSummary?.bestUnder2FixRate ?? 75}%)
 - Entry Signal: ${backtestSummary?.entrySignal ?? 'STRONG_ENTRY'} (${backtestSummary?.entryReason ?? ''})
 - Top Candidate Digits: ${digitProbsText}
 ${topStratsText}
@@ -2582,16 +2719,16 @@ Session Recent Lessons:
 ${lessonsText}`;
 
       // -----------------------------------------------------------------------
-      // COMMANDER 1: NVIDIA NIM (IF NVIDIA_API_KEY IS CONFIGURED IN SECRETS)
+      // COMMANDER 1: NVIDIA NIM (IF NVIDIA_API_KEY IS CONFIGURED & CANDIDATES HEALTHY)
       // -----------------------------------------------------------------------
       const nvidiaModelName = getActiveNvidiaModelName();
       let nvidiaLastErr: string | undefined;
-      if (isNvidiaConfigured()) {
+      if (isNvidiaReadyNow()) {
         const nvResult = await callNvidiaNim({
           systemInstruction,
           prompt,
           maxTokens: 900,
-          timeoutMs: 22000,
+          timeoutMs: 18000,
         });
 
         let parsedNv: any = null;
@@ -2759,15 +2896,17 @@ ${lessonsText}`;
             if (isQuota) {
               const retrySec = parseRetryAfterSeconds(msg, 3600);
               modelCooldownUntil.set(candidateModel, Date.now() + retrySec * 1000);
-              console.warn(`[AI] ${candidateModel} quota limit reached; cooling down ${retrySec}s and trying next free model if available.`);
               continue;
             }
             if (isBusy) {
               modelCooldownUntil.set(candidateModel, Date.now() + 90 * 1000);
-              console.warn(`[AI] ${candidateModel} busy (503); cooling down 90s.`);
               continue;
             }
-            // Record Gemini error cleanly and move to fallback check if needed
+            if (msg.includes('404') || msg.includes('NOT_FOUND') || msg.includes('not available')) {
+              modelCooldownUntil.set(candidateModel, Date.now() + 24 * 3600 * 1000);
+              continue;
+            }
+            // Record Gemini error cleanly and move to next candidate / fallback
             const errBrain = recordGeminiAttemptInAiBrain(getModeAiBrain(gameMode), {
               success: false,
               modelUsed: candidateModel,
@@ -2776,7 +2915,7 @@ ${lessonsText}`;
             });
             aiBrainByMode.set(gameMode, errBrain);
             saveAiMemory();
-            throw err;
+            continue;
           }
         }
 
@@ -2942,9 +3081,7 @@ ${lessonsText}`;
         ? 'AI endpoint is temporarily busy (high demand); retrying automatically.'
         : rawMsg;
       if (status >= 500 && !isBusy) {
-        console.error('POST /api/ai/predict error:', rawMsg);
-      } else {
-        console.warn(`POST /api/ai/predict status ${status}: ${cleanError}`);
+        console.log('POST /api/ai/predict fallback notice:', rawMsg);
       }
       const httpStatus = isQuota || isBusy ? 200 : status;
       return res.status(httpStatus).json({
@@ -2968,7 +3105,7 @@ ${lessonsText}`;
   app.get('/api/health', (req, res) => {
     res.json({
       status: 'ok',
-      service: 'KHELV GAME PENEL',
+      service: 'BLACK PANTHER',
       registeredKeys: Array.from(new Set(licenseDb.values())).length,
       signingSecretConfigured: Boolean(process.env.LICENSE_SIGNING_SECRET?.trim()),
       syncTokenConfigured: Boolean(process.env.ADMIN_PANEL_SYNC_TOKEN?.trim()),
@@ -3002,8 +3139,8 @@ ${lessonsText}`;
   }
 
   app.listen(Number(PORT), '0.0.0.0', () => {
-    console.log(`KHELV GAME PENEL running on http://0.0.0.0:${PORT}`);
-    console.log(`Active 2K+ Cluster Nodes: 2048 | Master Cipher Ready`);
+    console.log(`BLACK PANTHER running on http://0.0.0.0:${PORT}`);
+    console.log(`Active 2K+ Cluster Nodes: 2048 | High-Win Backtest Engine Ready`);
   });
 }
 

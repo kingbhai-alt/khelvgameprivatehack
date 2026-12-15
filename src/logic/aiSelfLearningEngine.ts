@@ -466,11 +466,11 @@ export function computeSelfLearningBoost(
         const dGuard = patternFeatures.streakLength >= 4 ? 0.95 : 0.75;
         if (patternFeatures.streakSide === 'BIG') bScore += dGuard;
         else sScore += dGuard;
-        boostReason = `${recoveryMode ? '[RECOVERY MODE] ' : ''}L2 Under-2 Fix Lock (${patternFeatures.streakLength}x ${patternFeatures.streakSide} Dragon Guard)`;
+        boostReason = `${recoveryMode ? '[RECOVERY MODE] ' : ''}L2 1-2 Fix-Win Lock (${patternFeatures.streakLength}x ${patternFeatures.streakSide} Dragon Guard)`;
       } else {
         boostReason = recoveryMode
-          ? `[RECOVERY MODE] L2 Pattern Shift Lock (3-10 Matrix ${matrix3To10?.estimatedU2FixRate ?? 82}% U2 + Anti-Trap Shield)`
-          : `L2 Under-2 Fix Target (3-10 Matrix ${matrix3To10?.estimatedU2FixRate ?? 82}% + Shield ${criticalShieldStrat?.under2FixRate ?? 79}%)`;
+          ? `[RECOVERY MODE] L2 1-2 Fix-Win Pattern Shift (3-10 Matrix ${matrix3To10?.estimatedU2FixRate ?? 82}% U2 + Anti-Trap)`
+          : `L2 1-2 Fix-Win Lock (3-10 Matrix ${matrix3To10?.estimatedU2FixRate ?? 82}% + Shield ${criticalShieldStrat?.under2FixRate ?? 79}%)`;
       }
       boostedPrediction = bScore > sScore ? 'BIG' : 'SMALL';
     } else {
@@ -645,7 +645,7 @@ export function recordSelfLearningOutcome(
     else if (params.level === 3) next.l3Wins += 1;
     else if (params.level === 4) next.l4Wins = (next.l4Wins || 0) + 1;
     else next.l5Wins = (next.l5Wins || 0) + 1;
-  } else if (params.level >= 5) {
+  } else if (params.level === 2 || params.level >= 5) {
     next.cyclesTotal += 1;
     next.lossesOverL3 += 1;
   }

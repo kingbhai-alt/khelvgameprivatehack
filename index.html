@@ -1,17 +1,65 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
+    <script>
+      (function () {
+        try {
+          var ownDesc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          var protoDesc =
+            typeof Window !== 'undefined' && Window.prototype
+              ? Object.getOwnPropertyDescriptor(Window.prototype, 'fetch')
+              : null;
+          var needsPatch =
+            (ownDesc && ownDesc.configurable && ((ownDesc.get && !ownDesc.set) || ownDesc.writable === false)) ||
+            (!ownDesc && protoDesc && protoDesc.get && !protoDesc.set);
+          if (needsPatch) {
+            var currentFetch = window.fetch;
+            Object.defineProperty(window, 'fetch', {
+              configurable: true,
+              enumerable: true,
+              get: function () {
+                return currentFetch;
+              },
+              set: function (nextFetch) {
+                if (typeof nextFetch === 'function') {
+                  currentFetch = nextFetch;
+                }
+              },
+            });
+          }
+          window.addEventListener(
+            'error',
+            function (ev) {
+              var src =
+                (ev && (ev.filename || (ev.error && ev.error.stack))) || '';
+              var msg = (ev && (ev.message || (ev.error && ev.error.message))) || '';
+              if (
+                typeof src === 'string' &&
+                /(?:chrome|moz|safari)-extension:\/\//i.test(src) &&
+                /Cannot set property fetch/i.test(String(msg))
+              ) {
+                ev.preventDefault();
+                if (typeof ev.stopImmediatePropagation === 'function') {
+                  ev.stopImmediatePropagation();
+                }
+              }
+            },
+            true
+          );
+        } catch (_) {}
+      })();
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>KHELV GAME PENEL</title>
+    <title>BLACK PANTHER</title>
     <meta
       name="description"
-      content="KHELV GAME PENEL — High-accuracy WinGo predictive analytics backed by 1,099+ round historical backtesting, 24 quant algorithms, 3-level anti-bust oracle, and unlimited continuous signals."
+      content="BLACK PANTHER — WinGo predictive analytics platform backed by 20,779+ round causal historical backtesting, 34 quant algorithms, 12-core anti-stuck recovery, and continuous live signals."
     />
-    <meta property="og:title" content="KHELV GAME PENEL" />
+    <meta property="og:title" content="BLACK PANTHER" />
     <meta
       property="og:description"
-      content="KHELV GAME PENEL — High-accuracy WinGo predictive analytics backed by 1,099+ round historical backtesting, 24 quant algorithms, 3-level anti-bust oracle, and unlimited continuous signals."
+      content="BLACK PANTHER — WinGo predictive analytics platform backed by 20,779+ round causal historical backtesting, 34 quant algorithms, 12-core anti-stuck recovery, and continuous live signals."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -22,7 +70,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#FAF8F2] text-[#111318] overflow-x-clip overflow-y-auto antialiased">
+  <body class="bg-[#09080E] text-[#F5F3FF] overflow-x-clip overflow-y-auto antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

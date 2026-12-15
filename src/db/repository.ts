@@ -9,6 +9,8 @@ import { LIVE_BATCH_20261129_MID } from '../data/liveBatch20261129Mid.ts';
 import { LIVE_BATCH_20261129_NIGHT } from '../data/liveBatch20261129Night.ts';
 import { LIVE_BATCH_20261205_30S } from '../data/liveBatch20261205_30S.ts';
 import { LIVE_BATCH_20261206_30S } from '../data/liveBatch20261206_30S.ts';
+import { LIVE_BATCH_20261206_NIGHT_30S } from '../data/liveBatch20261206Night_30S.ts';
+import { CSV_20K_HISTORY_30S } from '../data/csv20kHistory30S.ts';
 
 export interface StoredDrawItem {
   issueNumber: string;
@@ -69,6 +71,8 @@ function getAllHistoricalSeedRecords() {
     LIVE_BATCH_20261129_NIGHT,
     LIVE_BATCH_20261205_30S,
     LIVE_BATCH_20261206_30S,
+    LIVE_BATCH_20261206_NIGHT_30S,
+    CSV_20K_HISTORY_30S,
   ]) {
     for (const item of batch) {
       if (item.period && !byPeriod.has(item.period)) {
@@ -255,7 +259,7 @@ export async function getStoredDraws(
   limit: number = 2500
 ): Promise<StoredDrawItem[]> {
   await ensureJaiClub500Seeded(gameMode);
-  const safeLimit = Math.min(Math.max(1, limit), 25000);
+  const safeLimit = Math.min(Math.max(1, limit), 30000);
 
   if (!isDbConfigured) {
     const list = inMemoryDraws.get(gameMode) || [];

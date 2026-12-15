@@ -18,7 +18,7 @@ const SIZE_CLASSES: Record<NonNullable<GameBall3DProps['size']>, string> = {
 };
 
 /**
- * Official WinGo / K3 3D Color-Matched Sphere with Neo-Brutalist Ink Border:
+ * Official WinGo / K3 3D Color-Matched Sphere for BLACK PANTHER dark obsidian canvas:
  * - 0 -> Red + Violet dual split
  * - 5 -> Green + Violet dual split
  * - 1, 3, 7, 9 -> Emerald Mint Green
@@ -51,16 +51,16 @@ export const GameBall3D: React.FC<GameBall3DProps> = ({
 
   return (
     <span
-      className={`relative inline-flex items-center justify-center rounded-full font-mono font-black text-white tabular-nums select-none shrink-0 ball-3d-base ${colorClass} ${sizeClass} ${
+      className={`relative inline-flex items-center justify-center rounded-full font-mono-code font-black text-white tabular-nums select-none shrink-0 ball-3d-base ${colorClass} ${sizeClass} ${
         jackpotGlow
-          ? 'ring-2 ring-[#F8CE3B] shadow-[0_0_0_2px_#111318,0_3px_0_#111318]'
+          ? 'ring-2 ring-[#C084FC] shadow-[0_0_16px_rgba(168,85,247,0.55)]'
           : activeRing
-          ? 'ring-2 ring-[#38BDF8]'
+          ? 'ring-2 ring-[#9333EA]'
           : ''
       } ${className}`}
     >
       <span className="ball-3d-specular pointer-events-none" />
-      <span className="relative z-10 drop-shadow-[0_1px_1.5px_rgba(17,19,24,0.85)]">
+      <span className="relative z-10 drop-shadow-[0_1px_2px_rgba(9,8,14,0.9)]">
         {value}
       </span>
     </span>

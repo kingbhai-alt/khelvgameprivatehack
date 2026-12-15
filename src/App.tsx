@@ -24,7 +24,6 @@ import {
 } from './logic/jujutsuEngine';
 import { TwelveCoreAnalysis } from './logic/twelveCoreEngine';
 import { BacktestSummary } from './logic/backtestEngine';
-import { PredictionDecoderOverlay } from './components/PredictionDecoderOverlay';
 import { clearSession } from './services/licenseService';
 import {
   fetchDatabaseDraws,
@@ -47,6 +46,8 @@ import {
   sendSelfLearningFeedbackToServer,
   fetchServerAiStatus,
   triggerDeepAiTraining,
+  fetchPrivateNumberServerSignal,
+  PrivateNumberServerSignal,
   GeminiLiveInsight,
   GeminiPredictionPayload,
   ServerAiStatus,
@@ -68,6 +69,7 @@ export default function App() {
 
   // 🎮 1. Mode Selection State: Direct Open Access (Key gate disabled)
   const [selectedMode, setSelectedMode] = useState<WinGoMode | null>(null);
+  const [initialWorkspaceTab, setInitialWorkspaceTab] = useState<'hack' | 'pattern' | 'my'>('hack');
 
   // 📊 3. Live Statistics: Starts strictly at 0 on start/restart
   const [stats, setStats] = useState<LotteryStats>({
@@ -96,7 +98,7 @@ export default function App() {
   const [backtestSummary, setBacktestSummary] = useState<BacktestSummary | undefined>(undefined);
   const [dtrAnalysis, setDtrAnalysis] = useState<DynamicTrendRecognitionResult | undefined>(undefined);
   const [twelveCore, setTwelveCore] = useState<TwelveCoreAnalysis | undefined>(undefined);
-  const [isAppDecoderOpen, setIsAppDecoderOpen] = useState<boolean>(false);
+  const [privateNumberServer, setPrivateNumberServer] = useState<PrivateNumberServerSignal | null>(null);
   const [previousWasLoss, setPreviousWasLoss] = useState<boolean>(false);
   const [recoveryMode, setRecoveryMode] = useState<boolean>(false);
   const recoveryModeRef = useRef<boolean>(false);
@@ -230,7 +232,6 @@ export default function App() {
   const handleReturnToModeSelect = () => {
     currentLossLevelRef.current = 1;
     consecutiveLossesRef.current = 0;
-    setIsAppDecoderOpen(false);
     setPredictionDecodeKey('');
     setCelebrationResult(null);
     setSelectedMode(null);
@@ -238,10 +239,12 @@ export default function App() {
   };
 
   // When user switches mode, clear history and fetch ONLY that mode's live data
-  const handleSwitchMode = (mode: WinGoMode) => {
+  const handleSwitchMode = (mode: WinGoMode, targetTab?: 'hack' | 'pattern' | 'my') => {
+    if (targetTab) {
+      setInitialWorkspaceTab(targetTab);
+    }
     currentLossLevelRef.current = 1;
     consecutiveLossesRef.current = 0;
-    setIsAppDecoderOpen(false);
     setPredictionDecodeKey('');
     setCelebrationResult(null);
     setSelectedMode(mode);
@@ -253,6 +256,7 @@ export default function App() {
     selfLearningStateRef.current = loadedAi;
     setSelfLearningState(loadedAi);
     setGeminiInsight(null);
+    setPrivateNumberServer(null);
     setIsGeminiLoading(false);
     roundsSinceGeminiRef.current = 99;
     lastGeminiRegimeRef.current = '';
@@ -345,7 +349,7 @@ export default function App() {
     if (!selectedMode || latestDrawItemsRef.current.length === 0) return;
     const isK3 = isK3Game(selectedMode);
     const items = latestDrawItemsRef.current;
-    const recentSlice = items.slice(0, 25000);
+    const recentSlice = items.slice(0, 30000);
     const recentNumbers = recentSlice.map((it) => Number(it.number));
     const recentPeriods = recentSlice.map((it) => it.issueNumber);
     const targetPeriod =
@@ -424,7 +428,14 @@ export default function App() {
   useEffect(() => {
     if (!selectedMode) return;
 
-    const roundInterval = selectedMode === '30S' ? 30 : 60;
+    const roundInterval =
+      selectedMode === '30S'
+        ? 30
+        : selectedMode === '3M'
+        ? 180
+        : selectedMode === '5M'
+        ? 300
+        : 60;
 
     setTotalRoundSeconds(roundInterval);
 
@@ -568,7 +579,7 @@ export default function App() {
             predNumbersForThisRound = savedPredData.predNumbers;
             confForThisRound = savedPredData.conf;
             ruleForThisRound = savedPredData.rule;
-            levelAtPred = (Math.min(5, Math.max(1, savedPredData.lossLevel || 1)) as 1 | 2 | 3 | 4 | 5);
+            levelAtPred = (Math.min(2, Math.max(1, savedPredData.lossLevel || 1)) as 1 | 2);
             isSingleHit = savedPredData.singleJackpotDigit === num;
 
             lastActualDrawnRef.current = num;
@@ -586,10 +597,10 @@ export default function App() {
               consecutiveLossesRef.current = 0;
               setPreviousWasLoss(false);
             } else {
-              // 100% TRUTHFUL: When prediction is SMALL and actual is BIG, it is LOSS! Never fake a WIN!
+              // 100% TRUTHFUL: Strict 1-2 Level Fix-Win cycle (L1 miss -> L2 Fix-Win; L2 miss -> Reset to L1)
               outcome = 'LOSS';
               consecutiveLossesRef.current += 1;
-              currentLossLevelRef.current = currentLossLevelRef.current >= 5 ? 1 : (currentLossLevelRef.current + 1);
+              currentLossLevelRef.current = currentLossLevelRef.current >= 2 ? 1 : 2;
               setPreviousWasLoss(true);
             }
 
@@ -645,7 +656,7 @@ export default function App() {
                 level3Wins: newL3,
                 level4Wins: newL4,
                 level5Wins: newL5,
-                currentLevel: (Math.min(5, Math.max(1, currentLossLevelRef.current)) as 1 | 2 | 3 | 4 | 5),
+                currentLevel: (Math.min(2, Math.max(1, currentLossLevelRef.current)) as 1 | 2),
                 targetWins: newTargetWins,
                 targetRunsCompleted: newRunsCompleted,
                 singleJackpotHits: (prev.singleJackpotHits || 0) + (isSingleHit ? 1 : 0),
@@ -747,8 +758,9 @@ export default function App() {
               aiModelUsedByPeriodRef.current.get(cleanIssue) ||
               aiModelUsedByPeriodRef.current.get(latestIssue) ||
               serverAiStatusRef.current?.activeBrainModel ||
-              (serverAiStatusRef.current?.nvidiaConfigured
-                ? serverAiStatusRef.current.nvidiaModel || 'nvidia/nemotron-3.5-bolt-e4b'
+              (serverAiStatusRef.current?.activeProvider === 'NVIDIA_NIM' &&
+              serverAiStatusRef.current?.nvidiaConfigured
+                ? serverAiStatusRef.current.nvidiaModel || 'google/gemma-3-12b-it'
                 : serverAiStatusRef.current?.geminiConfigured
                 ? serverAiStatusRef.current.geminiModel || 'gemini-4-hydrogen'
                 : '34-Algo-Quant');
@@ -797,8 +809,8 @@ export default function App() {
           lastPredictedIssueRef.current = nextIssueNum;
 
           const isK3 = isK3Game(selectedMode);
-          // Deep historical dataset: pass up to 25,000 DB & live rounds + saved DB prediction logs BEFORE prediction
-          const recentSlice = items.slice(0, 25000);
+          // Deep historical dataset: pass up to 30,000 DB & live rounds + saved DB prediction logs BEFORE prediction
+          const recentSlice = items.slice(0, 30000);
           const recentNumbers = recentSlice.map((it) => Number(it.number));
           const recentPeriods = recentSlice.map((it) => it.issueNumber);
 
@@ -820,7 +832,6 @@ export default function App() {
           setConsensusRate(nextPredObj.consensusRate);
           setDtrAnalysis(nextPredObj.dtrAnalysis);
           setTwelveCore(nextPredObj.twelveCore);
-          setIsAppDecoderOpen(true);
           if (nextPredObj.backtestSummary) {
             setBacktestSummary(nextPredObj.backtestSummary);
             if (token) {
@@ -867,6 +878,23 @@ export default function App() {
               ? boost.boostReason
               : nextPredObj.rule;
 
+          setPrivateNumberServer(
+            nextPredObj.privateNumberServer
+              ? {
+                  ...nextPredObj.privateNumberServer,
+                  activeModule: selectedMode,
+                  serverSize: finalInitialPred,
+                  pair: finalInitialPair,
+                  singleDigit9X: finalInitialDigit,
+                }
+              : null
+          );
+          fetchPrivateNumberServerSignal(selectedMode, nextIssueNum, finalInitialPred).then((srvSignal) => {
+            if (isMounted && srvSignal && srvSignal.period === nextIssueNum) {
+              setPrivateNumberServer(srvSignal);
+            }
+          });
+
           const predRecord = {
             pred: finalInitialPred,
             predDigit: finalInitialDigit,
@@ -904,7 +932,7 @@ export default function App() {
               outcome: 'PENDING',
               level: currentLossLevelRef.current,
               winningStrategy: nextPredObj.backtestSummary?.bestStrategyName || finalInitialRule,
-              backtestAccuracy: nextPredObj.backtestSummary?.bestUnder3FixRate || finalInitialConf,
+              backtestAccuracy: nextPredObj.backtestSummary?.bestUnder2FixRate || finalInitialConf,
             }).catch(() => {});
           }
 
@@ -1006,7 +1034,10 @@ export default function App() {
           const nowMs = Date.now();
           const inCooldown = nowMs < geminiCooldownUntilRef.current;
           const statusLoaded = serverAiStatusRef.current !== null;
-          const hasNvidiaCommander = Boolean(serverAiStatusRef.current?.nvidiaConfigured);
+          const hasNvidiaCommander = Boolean(
+            serverAiStatusRef.current?.nvidiaConfigured &&
+              serverAiStatusRef.current?.activeProvider === 'NVIDIA_NIM'
+          );
           const hasGeminiCommander = Boolean(serverAiStatusRef.current?.geminiConfigured);
           const hasGpt61Commander = Boolean(serverAiStatusRef.current?.gpt61Configured);
           const regimeChanged =
@@ -1095,7 +1126,7 @@ export default function App() {
             payload.targetPeriod,
             insight.model ||
               (insight.provider === 'NVIDIA_NIM'
-                ? 'nvidia/nemotron-3.5-bolt-e4b'
+                ? 'google/gemma-3-12b-it'
                 : insight.provider === 'XINGCHI_GPT61_SOL'
                 ? 'gpt-6.1-sol'
                 : 'gemini-4-hydrogen')
@@ -1190,6 +1221,16 @@ export default function App() {
                   }
                 : prev
             );
+
+            fetchPrivateNumberServerSignal(
+              payload.gameMode,
+              payload.targetPeriod,
+              fusedSize
+            ).then((srvSignal) => {
+              if (srvSignal && lastPredictedIssueRef.current === payload.targetPeriod) {
+                setPrivateNumberServer(srvSignal);
+              }
+            });
           }
         }
       })
@@ -1206,44 +1247,27 @@ export default function App() {
   };
 
   return (
-    <div className="relative w-full min-h-[100dvh] overflow-x-clip nb-canvas text-[#111318] select-none">
-      {/* 🚀 STEP 0: 10-SECOND HACKER & QUANTUM DECODING BOOT SEQUENCE */}
+    <div className="relative w-full min-h-[100dvh] overflow-x-clip bp-canvas text-[#F5F3FF] select-none">
+      {/* 🚀 STEP 0: BLACK PANTHER QUANTUM BOOT SEQUENCE */}
       {!introCompleted && (
         <HackerBootSequence
-          durationMs={10000}
+          durationMs={2400}
           onComplete={() => setIntroCompleted(true)}
         />
       )}
 
-      {/* 🎮 STEP 1: DIRECT WINGO MODE SELECTION (KEY SYSTEM DISABLED) */}
+      {/* 🐆 STEP 1: BLACK PANTHER WEBSITE OVERVIEW & WINGO MODULE HUB */}
       {introCompleted && !selectedMode && (
         <ModeSelectionModal
-          onSelectMode={(mode) => {
-            handleSwitchMode(mode);
+          onSelectMode={(mode, tab) => {
+            handleSwitchMode(mode, tab || 'hack');
           }}
         />
       )}
 
-      {/* 💻 STEP 2: UNLIMITED COMMAND DESK & 4s PREDICTION DECODER */}
+      {/* 💻 STEP 2: BLACK PANTHER COMMAND DESK */}
       {introCompleted && selectedMode && (
         <div className="relative z-10 w-full min-h-[100dvh] flex flex-col">
-          {/* 4-SECOND FRAMER MOTION CYBER-TERMINAL DECODING OVERLAY TRIGGERED IN APP.TSX BEFORE SIGNAL REVEAL */}
-          <PredictionDecoderOverlay
-            isOpen={isAppDecoderOpen && !celebrationResult}
-            period={currentPrediction.period}
-            gameMode={selectedMode}
-            currentLevel={stats.currentLevel}
-            isK3={isK3Game(selectedMode)}
-            datasetSize={backtestSummary?.datasetSize || drawItems.length}
-            bestUnder2Rate={backtestSummary?.bestUnder2FixRate}
-            bestUnder3Rate={backtestSummary?.bestUnder3FixRate}
-            bestUnder5Rate={backtestSummary?.bestUnder5FixRate}
-            qualifiedStrategiesCount={backtestSummary?.highWinVerification?.qualifiedStrategiesCount}
-            highWinConsensusPct={backtestSummary?.highWinVerification?.highWinConsensusPct}
-            durationMs={4000}
-            onComplete={() => setIsAppDecoderOpen(false)}
-          />
-
           <JujutsuTerminal
             stats={stats}
             currentPrediction={currentPrediction}
@@ -1256,7 +1280,9 @@ export default function App() {
             backtestSummary={backtestSummary}
             dtrAnalysis={dtrAnalysis}
             twelveCore={twelveCore}
+            privateNumberServer={privateNumberServer}
             gameMode={selectedMode}
+            initialTab={initialWorkspaceTab}
             onSwitchMode={handleSwitchMode}
             onOpenModeSelect={handleReturnToModeSelect}
             isApiLive={isApiLive}
@@ -1265,7 +1291,6 @@ export default function App() {
             onResetStats={handleResetStats}
             onResetTargetRun={handleResetTargetRun}
             decodeKey={predictionDecodeKey}
-            isAppDecoderOpen={isAppDecoderOpen}
             geminiInsight={geminiInsight}
             isGeminiLoading={isGeminiLoading}
             selfLearningState={selfLearningState}

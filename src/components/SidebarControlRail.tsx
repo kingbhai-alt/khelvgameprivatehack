@@ -87,7 +87,7 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
 }) => {
   const [showModeList, setShowModeList] = useState(false);
   const [remainingText, setRemainingText] = useState(() =>
-    licenseSession ? formatRemainingTime(licenseSession.expiresAt) : 'LOCKED'
+    licenseSession ? formatRemainingTime(licenseSession.expiresAt) : 'OPEN ACCESS'
   );
 
   useEffect(() => {
@@ -124,80 +124,67 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
     geminiInsight?.provider === 'XINGCHI_GPT61_SOL' ||
     (gpt61Configured && gpt61Succeeded > 0 && !gpt61Error);
 
-  const aiStatusChip = isGeminiLoading
-    ? { label: 'AI THINKING...', bg: 'bg-[#F8CE3B]' }
+  const aiStatusText = isGeminiLoading
+    ? 'AI SYNCING...'
     : isNvidiaVerifiedLive
-    ? {
-        label: `NVIDIA LIVE${
-          geminiInsight?.latencyMs
-            ? ` · ${geminiInsight.latencyMs}ms`
-            : serverAiStatus?.nvidiaLastLatencyMs
-            ? ` · ${serverAiStatus.nvidiaLastLatencyMs}ms`
-            : ''
-        }`,
-        bg: 'bg-[#4ADE80]',
-      }
+    ? `NVIDIA LIVE${
+        geminiInsight?.latencyMs
+          ? ` · ${geminiInsight.latencyMs}ms`
+          : serverAiStatus?.nvidiaLastLatencyMs
+          ? ` · ${serverAiStatus.nvidiaLastLatencyMs}ms`
+          : ''
+      }`
     : isGeminiVerifiedLive
-    ? {
-        label: `GEMINI 4 FREE${
-          geminiInsight?.latencyMs
-            ? ` · ${geminiInsight.latencyMs}ms`
-            : serverAiStatus?.geminiLastLatencyMs
-            ? ` · ${serverAiStatus.geminiLastLatencyMs}ms`
-            : ''
-        }`,
-        bg: 'bg-[#4ADE80]',
-      }
+    ? `GEMINI 4${
+        geminiInsight?.latencyMs
+          ? ` · ${geminiInsight.latencyMs}ms`
+          : serverAiStatus?.geminiLastLatencyMs
+          ? ` · ${serverAiStatus.geminiLastLatencyMs}ms`
+          : ''
+      }`
     : nvidiaConfigured && !nvidiaError
-    ? { label: 'NVIDIA ARMED', bg: 'bg-[#38BDF8]' }
+    ? 'NVIDIA ARMED'
     : geminiConfigured
-    ? { label: 'GEMINI 4 READY', bg: 'bg-[#38BDF8]' }
+    ? 'GEMINI 4 READY'
     : isGpt61VerifiedLive
-    ? { label: 'GPT-6.1 LIVE', bg: 'bg-[#4ADE80]' }
-    : { label: '34-ALGO QUANT', bg: 'bg-[#38BDF8]' };
+    ? 'GPT-6.1 LIVE'
+    : '34-ALGO CORE';
 
   const activeCallsLabel = nvidiaConfigured ? 'NVIDIA CALLS' : 'GEMINI CALLS';
   const activeCallsText = nvidiaConfigured
     ? `${nvidiaSucceeded}/${nvidiaAttempts} OK`
     : `${geminiSucceeded}/${geminiAttempts} OK`;
-  const activeRightLabel = nvidiaConfigured ? 'TOKENS / NIM' : 'ENGINE';
+  const activeRightLabel = nvidiaConfigured ? 'TOKENS' : 'ENGINE';
   const activeRightValue = nvidiaConfigured
     ? nvidiaTokens > 0
       ? `${nvidiaTokens.toLocaleString()} tok`
       : 'NIM READY'
     : geminiConfigured
-    ? 'GEMINI-4 FREE'
+    ? 'GEMINI-4'
     : '34-ALGO CORE';
-  const activeDiagnosticError =
-    nvidiaConfigured && nvidiaError && !isGeminiVerifiedLive
-      ? `NVIDIA: ${nvidiaError}`
-      : !nvidiaConfigured && geminiConfigured && geminiError && !isGeminiVerifiedLive
-      ? `Gemini: ${geminiError}`
-      : null;
 
   const bootstrapCount = serverAiStatus?.totalBootstrapDraws || datasetCount;
   const tradesLearned = serverAiStatus?.totalTradesLearned ?? 0;
 
   return (
-    <div className="flex flex-col gap-2 text-[#111318]">
-      {/* Brand + Close (mobile drawer) */}
-      <div className="flex items-center justify-between gap-2 pb-1.5 border-b-2 border-[#111318]">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-full border-2 border-[#111318] bg-[#111318] overflow-hidden shrink-0 shadow-[2px_2px_0px_#111318]">
-            <BrandLogo alt="KHELV GAME PENEL" className="w-full h-full rounded-full" />
-          </div>
+    <div className="flex flex-col gap-3 text-[#F5F3FF]">
+      {/* Brand Header */}
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#A855F7]/20">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <BrandLogo
+            alt="BLACK PANTHER"
+            className="w-9 h-9 rounded-xl border border-[#C084FC]/40 shrink-0"
+          />
           <div className="min-w-0">
-            <div className="font-display font-black text-sm tracking-tight uppercase truncate">
-              KHELV GAME PENEL
+            <div className="font-display font-extrabold text-sm tracking-tight text-[#F5F3FF] truncate">
+              BLACK PANTHER
             </div>
-            <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold">
-              <span className="inline-flex items-center gap-1 text-[#15803D]">
-                <span className="w-2 h-2 rounded-full bg-[#4ADE80] border border-[#111318]" />
+            <div className="text-[10px] font-mono-code text-[#A79EC2] whitespace-nowrap">
+              <span className={isApiLive ? 'text-[#34D399]' : 'text-[#C084FC]'}>
                 {isApiLive ? 'LIVE SYNC' : 'BUFFER'}
               </span>
-              <span className="px-1.5 py-0.2 rounded-full bg-[#F8CE3B] border border-[#111318] text-[9px] font-black">
-                UNLIMITED
-              </span>
+              {' · '}
+              <span>20K+ SUITE</span>
             </div>
           </div>
         </div>
@@ -206,22 +193,22 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
             type="button"
             onClick={onCloseDrawer}
             aria-label="Close sidebar drawer"
-            className="w-8 h-8 rounded-xl bg-[#FAF8F2] border-2 border-[#111318] font-black text-sm flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-[#1A1529] border border-[#A855F7]/30 text-[#F5F3FF] font-bold text-sm flex items-center justify-center cursor-pointer"
           >
-            ×
+            &times;
           </button>
         )}
       </div>
 
       {/* Primary Workspace Navigation */}
-      <nav aria-label={isDrawer ? 'Mobile workspace sections' : 'Primary workspace sections'} className="space-y-1">
-        <div className="text-[10px] font-mono font-black uppercase tracking-wider text-[#64748B] px-1">
+      <nav aria-label={isDrawer ? 'Mobile workspace sections' : 'Primary workspace sections'} className="space-y-1.5">
+        <div className="text-[10px] font-mono-code uppercase tracking-wider text-[#A79EC2] px-1">
           Workspace
         </div>
         {[
-          { id: 'hack' as const, label: 'Command Desk', activeBg: 'bg-[#F8CE3B]', testId: isDrawer ? 'drawer-tab-command' : 'tab-command-desk' },
-          { id: 'pattern' as const, label: 'Pattern & AI Lab', activeBg: 'bg-[#38BDF8]', testId: isDrawer ? 'drawer-tab-pattern' : 'tab-pattern-lab' },
-          { id: 'my' as const, label: 'System & AI Memory', activeBg: 'bg-[#4ADE80]', testId: isDrawer ? 'drawer-tab-system' : 'tab-system-ai' },
+          { id: 'hack' as const, label: 'Command Desk', testId: isDrawer ? 'drawer-tab-command' : 'tab-command-desk' },
+          { id: 'pattern' as const, label: 'Pattern & 20K Lab', testId: isDrawer ? 'drawer-tab-pattern' : 'tab-pattern-lab' },
+          { id: 'my' as const, label: 'AI Memory & Core', testId: isDrawer ? 'drawer-tab-system' : 'tab-system-ai' },
         ].map((item) => {
           const isActive = activeTab === item.id;
           return (
@@ -233,36 +220,36 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
                 onSelectTab(item.id);
                 onCloseDrawer?.();
               }}
-              className={`w-full text-left px-3 py-1.5 rounded-xl font-display font-black text-xs flex items-center justify-between transition-all cursor-pointer border-2 ${
+              className={`w-full text-left px-3 py-2 rounded-xl font-display font-semibold text-xs flex items-center justify-between transition-colors cursor-pointer border whitespace-nowrap ${
                 isActive
-                  ? `${item.activeBg} text-[#111318] border-[#111318] shadow-[3px_3px_0px_#111318]`
-                  : 'bg-[#FAF8F2] text-[#111318]/80 border-[#111318]/20 hover:border-[#111318] hover:bg-white'
+                  ? 'bg-[#9333EA] text-white border-[#C084FC]/60'
+                  : 'bg-[#13101E] text-[#A79EC2] border-[#A855F7]/15 hover:border-[#A855F7]/40 hover:text-[#F5F3FF]'
               }`}
             >
               <span>{item.label}</span>
-              <span className="font-mono text-[10px] font-black">{isActive ? '●' : '→'}</span>
+              <span className="font-mono-code text-[10px]">{isActive ? 'ACTIVE' : '->'}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* Active Mode Switcher */}
+      {/* Active Stream Switcher */}
       <div className="relative">
-        <div className="text-[10px] font-mono font-black uppercase tracking-wider text-[#64748B] px-1 mb-1">
-          Game Stream
+        <div className="text-[10px] font-mono-code uppercase tracking-wider text-[#A79EC2] px-1 mb-1">
+          Active Module
         </div>
         <button
           type="button"
           data-testid={isDrawer ? 'drawer-mode-switcher-btn' : 'mode-switcher-btn'}
           onClick={() => setShowModeList(!showModeList)}
-          className="w-full min-h-[34px] px-3 py-1.5 rounded-xl bg-[#F8CE3B] hover:bg-[#f2c324] nb-btn font-mono text-xs font-black flex items-center justify-between cursor-pointer"
+          className="w-full min-h-[36px] px-3 py-1.5 rounded-xl bg-[#1A1529] hover:bg-[#231C36] border border-[#A855F7]/30 font-mono-code text-xs font-semibold text-[#F5F3FF] flex items-center justify-between cursor-pointer whitespace-nowrap"
         >
           <span>{formatModeTitle(gameMode)}</span>
-          <span className="text-[10px]">{showModeList ? '▲' : '▼'}</span>
+          <span className="text-[10px] text-[#C084FC]">{showModeList ? '▲' : '▼'}</span>
         </button>
 
         {showModeList && (
-          <div className="mt-1.5 bg-white border-2 border-[#111318] shadow-[3px_3px_0px_#111318] rounded-xl p-1 space-y-1">
+          <div className="mt-1.5 bg-[#13101E] border border-[#A855F7]/30 rounded-xl p-1 space-y-1">
             {availableModes.map((m) => (
               <button
                 key={m}
@@ -272,10 +259,10 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
                   setShowModeList(false);
                   onCloseDrawer?.();
                 }}
-                className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-mono font-black cursor-pointer ${
+                className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-mono-code font-semibold cursor-pointer ${
                   gameMode === m
-                    ? 'bg-[#F8CE3B] text-[#111318] border border-[#111318]'
-                    : 'text-[#111318] hover:bg-[#FAF8F2]'
+                    ? 'bg-[#9333EA] text-white'
+                    : 'text-[#A79EC2] hover:bg-[#1A1529] hover:text-[#F5F3FF]'
                 }`}
               >
                 {formatModeTitle(m)}
@@ -285,108 +272,89 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
         )}
       </div>
 
-      {/* High-Level System Status Indicators */}
-      <section className="rounded-2xl bg-[#FAF8F2] border-2 border-[#111318] p-2 space-y-1.5 font-mono text-[11px] tabular-nums">
+      {/* Round & 12-Core Telemetry */}
+      <section className="rounded-xl bg-[#13101E] border border-[#A855F7]/20 p-3 space-y-2 font-mono-code text-[11px] tabular-nums">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-black uppercase text-[#64748B]">System Status</span>
-          <span className="px-2 py-0.5 rounded bg-[#F8CE3B] border border-[#111318] font-black text-[10px]">
-            {formatTimer(remainingSeconds)}
-          </span>
+          <span className="text-[10px] uppercase text-[#A79EC2]">Round Timer</span>
+          <span className="text-[#E9D5FF] font-bold">{formatTimer(remainingSeconds)}</span>
         </div>
 
         <div className="flex items-center justify-between text-[11px]">
-          <span className="text-[#64748B] font-bold">Period</span>
-          <span className="font-black text-[#111318]">#{currentPeriod?.slice(-6) || '------'}</span>
+          <span className="text-[#A79EC2]">Period</span>
+          <span className="font-bold text-[#F5F3FF]">#{currentPeriod?.slice(-6) || '------'}</span>
         </div>
 
-        <div className="h-2 w-full rounded-full bg-white border border-[#111318] overflow-hidden">
+        <div className="h-1.5 w-full rounded-full bg-[#09080E] overflow-hidden">
           <div
-            className="h-full bg-[#4ADE80] transition-[width] duration-300"
+            className="h-full bg-gradient-to-r from-[#7E22CE] to-[#C084FC] transition-[width] duration-300"
             style={{ width: `${roundProgressPct}%` }}
           />
         </div>
 
         <div className="grid grid-cols-2 gap-1.5 pt-0.5 text-[10px]">
-          <div className="p-1.5 rounded-lg bg-white border border-[#111318]">
-            <div className="text-[#64748B] font-bold text-[9px]">SESSION WINS</div>
-            <div className="font-black text-[#15803D]">
-              {sessionWins} <span className="text-[#64748B] font-bold">· Strk {sessionBestStreak}</span>
+          <div className="p-2 rounded-lg bg-[#0D0A16] border border-[#A855F7]/15">
+            <div className="text-[#A79EC2] text-[9px]">WINS</div>
+            <div className="font-bold text-[#34D399]">
+              {sessionWins} <span className="text-[#A79EC2] font-normal">· S{sessionBestStreak}</span>
             </div>
           </div>
-          <div className="p-1.5 rounded-lg bg-white border border-[#111318]">
-            <div className="text-[#64748B] font-bold text-[9px]">LEVEL / TREND</div>
-            <div className="font-black text-[#111318] truncate">
-              L{currentLevel} · {trendPattern?.pattern || 'NEUTRAL'}
+          <div className="p-2 rounded-lg bg-[#0D0A16] border border-[#A855F7]/15">
+            <div className="text-[#A79EC2] text-[9px]">LEVEL</div>
+            <div className="font-bold text-[#F5F3FF] truncate">
+              L{Math.min(2, Math.max(1, currentLevel))} · {trendPattern?.pattern || 'NEUTRAL'}
             </div>
           </div>
         </div>
 
         {twelveCore && (
-          <div className="px-2 py-1.5 rounded-lg bg-[#DCFCE7] border border-[#111318] flex items-center justify-between gap-1.5 text-[10px] font-black text-[#111318]">
+          <div className="px-2.5 py-1.5 rounded-lg bg-[#1A1529] border border-[#A855F7]/25 flex items-center justify-between gap-1.5 text-[10px] text-[#E9D5FF]">
             <span>1-2 LVL: {twelveCore.twoLevelFixRatePct}%</span>
-            <span className="truncate">
+            <span className="truncate font-semibold">
               {Math.max(twelveCore.bigVotes, twelveCore.smallVotes)}/12 {twelveCore.consensusDirection}
             </span>
           </div>
         )}
 
         {conservativeMode && (
-          <div className="px-2 py-1 rounded-lg bg-[#FEF3C7] border border-[#111318] text-[10px] font-black text-[#111318]">
+          <div className="px-2.5 py-1 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[10px] font-semibold text-[#FCD34D]">
             CONSERVATIVE SHIELD ARMED
           </div>
         )}
       </section>
 
-      {/* Commander AI Telemetry & Training Buttons */}
-      <section className="rounded-2xl bg-[#F3E8FF] border-2 border-[#111318] p-2 space-y-1.5 font-mono text-[10px] tabular-nums">
+      {/* Commander AI & Controls */}
+      <section className="rounded-xl bg-[#13101E] border border-[#A855F7]/20 p-3 space-y-2 font-mono-code text-[10px] tabular-nums">
         <div className="flex items-center justify-between gap-1.5">
-          <span className="font-display font-black text-xs uppercase text-[#111318]">
+          <span className="font-display font-bold text-xs uppercase text-[#F5F3FF]">
             AI Commander
           </span>
           <span
             data-testid={isDrawer ? 'drawer-ai-status-badge' : 'sidebar-ai-status-badge'}
-            className={`px-2 py-0.5 rounded-full border border-[#111318] font-black text-[9px] whitespace-nowrap ${aiStatusChip.bg}`}
+            className="text-[#C084FC] font-bold text-[10px] whitespace-nowrap"
           >
-            {aiStatusChip.label}
+            {aiStatusText}
           </span>
         </div>
 
         <div className="grid grid-cols-2 gap-1.5">
-          <div className="p-1.5 rounded-lg bg-white border border-[#111318]">
-            <span className="text-[#64748B] font-bold block text-[9px]">BOOTSTRAP</span>
-            <strong className="font-black text-[#111318]">{bootstrapCount} Rds</strong>
+          <div className="p-2 rounded-lg bg-[#0D0A16] border border-[#A855F7]/15">
+            <span className="text-[#A79EC2] block text-[9px]">BACKTEST POOL</span>
+            <strong className="text-[#F5F3FF]">{bootstrapCount.toLocaleString()} Rds</strong>
           </div>
-          <div className="p-1.5 rounded-lg bg-white border border-[#111318]">
-            <span className="text-[#64748B] font-bold block text-[9px]">LEARNED</span>
-            <strong className="font-black text-[#7E22CE]">{tradesLearned} Trades</strong>
+          <div className="p-2 rounded-lg bg-[#0D0A16] border border-[#A855F7]/15">
+            <span className="text-[#A79EC2] block text-[9px]">LEARNED</span>
+            <strong className="text-[#C084FC]">{tradesLearned} Trades</strong>
           </div>
-          <div className="p-1.5 rounded-lg bg-white border border-[#111318]">
-            <span className="text-[#64748B] font-bold block text-[9px]">{activeCallsLabel}</span>
-            <strong className="font-black text-[#111318]">{activeCallsText}</strong>
+          <div className="p-2 rounded-lg bg-[#0D0A16] border border-[#A855F7]/15">
+            <span className="text-[#A79EC2] block text-[9px]">{activeCallsLabel}</span>
+            <strong className="text-[#F5F3FF]">{activeCallsText}</strong>
           </div>
-          <div className="p-1.5 rounded-lg bg-white border border-[#111318]">
-            <span className="text-[#64748B] font-bold block text-[9px]">{activeRightLabel}</span>
-            <strong className="font-black text-[#0369A1] truncate block">{activeRightValue}</strong>
+          <div className="p-2 rounded-lg bg-[#0D0A16] border border-[#A855F7]/15">
+            <span className="text-[#A79EC2] block text-[9px]">{activeRightLabel}</span>
+            <strong className="text-[#E9D5FF] truncate block">{activeRightValue}</strong>
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-1 px-2 py-1 rounded-lg bg-white border border-[#111318] text-[9px] font-bold">
-          <span className="text-[#64748B]">NVIDIA NIM</span>
-          <span className={nvidiaConfigured ? 'text-[#15803D] font-black' : 'text-[#0369A1] font-black'}>
-            {nvidiaConfigured ? 'ARMED (SECRET SET)' : 'READY FOR SECRET'}
-          </span>
-        </div>
-
-        {activeDiagnosticError && (
-          <div
-            data-testid="ai-error-diagnostic"
-            className="p-1.5 rounded-lg bg-[#FFE4EA] border border-[#111318] text-[#BE123C] text-[9px] font-bold leading-snug break-words"
-          >
-            {activeDiagnosticError}
-          </div>
-        )}
-
-        {/* Persistent AI Training & Control Actions */}
         <div className="space-y-1.5 pt-0.5">
           {onDeepTrainAi && (
             <button
@@ -394,9 +362,9 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
               data-testid={isDrawer ? 'drawer-deep-train-btn' : 'sidebar-deep-train-btn'}
               disabled={isTrainingAi}
               onClick={onDeepTrainAi}
-              className="w-full min-h-[34px] px-3 py-1 rounded-xl bg-[#111318] hover:bg-[#272B36] text-[#F8CE3B] border-2 border-[#111318] font-display font-black text-xs uppercase cursor-pointer disabled:opacity-60"
+              className="w-full min-h-[34px] px-3 py-1 rounded-lg bg-[#9333EA] hover:bg-[#A855F7] text-white font-display font-semibold text-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
-              {isTrainingAi ? 'Training A-Z...' : 'Deep Train A-Z'}
+              {isTrainingAi ? 'Training 20K Brain...' : 'Deep Train on 20K+'}
             </button>
           )}
 
@@ -406,9 +374,9 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
               data-testid={isDrawer ? 'drawer-sync-ai-btn' : 'sidebar-sync-ai-btn'}
               disabled={isGeminiLoading}
               onClick={onAskGeminiNow}
-              className="w-full min-h-[32px] px-3 py-1 rounded-xl bg-white hover:bg-[#F8CE3B] nb-btn text-[#111318] font-display font-black text-xs uppercase cursor-pointer disabled:opacity-60"
+              className="w-full min-h-[32px] px-3 py-1 rounded-lg bg-[#1A1529] hover:bg-[#231C36] border border-[#A855F7]/30 text-[#E9D5FF] font-display font-semibold text-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
-              {isGeminiLoading ? 'Syncing Live AI...' : 'Sync Live AI Now'}
+              {isGeminiLoading ? 'Syncing AI...' : 'Sync Live AI'}
             </button>
           )}
 
@@ -418,13 +386,13 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
               data-testid={isDrawer ? 'drawer-recovery-toggle' : 'recovery-mode-toggle'}
               aria-pressed={Boolean(recoveryMode)}
               onClick={onToggleRecoveryMode}
-              className={`w-full min-h-[32px] px-3 py-1 rounded-xl border-2 border-[#111318] font-mono font-black text-[10px] cursor-pointer transition-colors ${
+              className={`w-full min-h-[32px] px-3 py-1 rounded-lg border font-mono-code font-semibold text-[10px] cursor-pointer transition-colors ${
                 recoveryMode
-                  ? 'bg-[#FF7597] text-[#111318] shadow-[2px_2px_0px_#111318]'
-                  : 'bg-white text-[#111318] hover:bg-[#FEF3C7]'
+                  ? 'bg-[#F43F5E]/20 border-[#F43F5E]/60 text-[#FDA4AF]'
+                  : 'bg-[#13101E] border-[#A855F7]/20 text-[#A79EC2] hover:text-[#F5F3FF]'
               }`}
             >
-              {recoveryMode ? 'Recovery Mode: ON (Shift)' : 'Recovery Mode: OFF'}
+              {recoveryMode ? 'Recovery Shift: ON' : 'Recovery Shift: OFF'}
             </button>
           )}
 
@@ -432,40 +400,40 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
             type="button"
             data-testid={isDrawer ? 'drawer-signal-mode-toggle' : 'sidebar-signal-mode-toggle'}
             onClick={onToggleSignalMode}
-            className={`w-full min-h-[32px] px-3 py-1 rounded-xl border-2 border-[#111318] font-mono font-black text-[10px] cursor-pointer transition-colors ${
+            className={`w-full min-h-[32px] px-3 py-1 rounded-lg border font-mono-code font-semibold text-[10px] cursor-pointer transition-colors ${
               signalMode === 'UNLIMITED'
-                ? 'bg-[#38BDF8] text-[#111318]'
-                : 'bg-[#F8CE3B] text-[#111318]'
+                ? 'bg-[#1A1529] border-[#A855F7]/35 text-[#E9D5FF]'
+                : 'bg-[#9333EA]/25 border-[#C084FC] text-white'
             }`}
           >
-            {signalMode === 'UNLIMITED' ? 'Signal: Unlimited Stream' : 'Signal: Sureshot >=4/5'}
+            {signalMode === 'UNLIMITED' ? 'Mode: High-Win Stream' : 'Mode: Sureshot Lock'}
           </button>
         </div>
       </section>
 
-      {/* Audio + License Footer */}
-      <div className="pt-0.5 space-y-1.5 font-mono text-[10px]">
+      {/* Audio + Website Return Footer */}
+      <div className="space-y-1.5 font-mono-code text-[10px]">
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
             onClick={onToggleMute}
-            className="min-h-[30px] px-2 py-1 rounded-xl bg-white hover:bg-[#FAF8F2] nb-btn font-black cursor-pointer"
+            className="min-h-[30px] px-2 py-1 rounded-lg bg-[#13101E] hover:bg-[#1A1529] border border-[#A855F7]/20 text-[#A79EC2] hover:text-[#F5F3FF] cursor-pointer"
           >
             {isMutedState ? 'SFX OFF' : 'SFX ON'}
           </button>
           <button
             type="button"
             onClick={onToggleVoice}
-            className="min-h-[30px] px-2 py-1 rounded-xl bg-white hover:bg-[#FAF8F2] nb-btn font-black cursor-pointer"
+            className="min-h-[30px] px-2 py-1 rounded-lg bg-[#13101E] hover:bg-[#1A1529] border border-[#A855F7]/20 text-[#A79EC2] hover:text-[#F5F3FF] cursor-pointer"
           >
             {isVoiceOn ? 'VOICE ON' : 'VOICE OFF'}
           </button>
         </div>
 
-        <div className="p-2 rounded-xl bg-[#FAF8F2] border-2 border-[#111318] space-y-1.5">
+        <div className="p-2.5 rounded-xl bg-[#13101E] border border-[#A855F7]/20 space-y-1.5">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="font-black text-[#111318] truncate">
-              {licenseSession ? `${licenseSession.tier} · ${remainingText}` : 'UNLIMITED · OPEN ACCESS'}
+            <span className="text-[#A79EC2] truncate">
+              {licenseSession ? `${licenseSession.tier} · ${remainingText}` : 'BLACK PANTHER HUB'}
             </span>
             {onOpenModeSelect && (
               <button
@@ -474,28 +442,26 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
                   onOpenModeSelect();
                   onCloseDrawer?.();
                 }}
-                className="px-2 py-0.5 rounded-lg bg-[#F8CE3B] hover:bg-[#f2c324] border border-[#111318] font-black text-[9px] text-[#111318] cursor-pointer shrink-0"
+                className="px-2.5 py-1 rounded-lg bg-[#1A1529] hover:bg-[#231C36] border border-[#A855F7]/35 font-semibold text-[10px] text-[#E9D5FF] cursor-pointer shrink-0 whitespace-nowrap"
               >
-                Modes
+                Overview
               </button>
             )}
           </div>
-          {licenseSession && (
-            <div className="flex items-center justify-between gap-1.5 text-[9px] text-[#475569] font-bold">
+          {licenseSession && onLockPanel && (
+            <div className="flex items-center justify-between gap-1.5 text-[9px] text-[#A79EC2]">
               <span className="truncate">ID: {licenseSession.deviceId}</span>
-              {onLockPanel && (
-                <button
-                  type="button"
-                  data-testid={isDrawer ? 'drawer-lock-key-btn' : 'sidebar-lock-key-btn'}
-                  onClick={() => {
-                    onCloseDrawer?.();
-                    onLockPanel();
-                  }}
-                  className="px-2 py-0.5 rounded-lg bg-[#FFE4EA] hover:bg-[#fecdd3] border border-[#111318] font-black text-[9px] text-[#BE123C] cursor-pointer shrink-0"
-                >
-                  Lock Key
-                </button>
-              )}
+              <button
+                type="button"
+                data-testid={isDrawer ? 'drawer-lock-key-btn' : 'sidebar-lock-key-btn'}
+                onClick={() => {
+                  onCloseDrawer?.();
+                  onLockPanel();
+                }}
+                className="px-2 py-0.5 rounded bg-[#F43F5E]/20 border border-[#F43F5E]/40 text-[#FDA4AF] cursor-pointer shrink-0"
+              >
+                Lock Key
+              </button>
             </div>
           )}
         </div>

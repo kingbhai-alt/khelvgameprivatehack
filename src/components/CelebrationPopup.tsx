@@ -23,7 +23,6 @@ export const CelebrationPopup: React.FC<CelebrationPopupProps> = ({
 
   const resultKey = result ? `${result.period}-${result.outcome}-${result.number}` : '';
 
-  // Auto-dismiss reliably after 2.8s without tapping (unaffected by parent 500ms timer ticks)
   useEffect(() => {
     if (!resultKey) return;
     const timer = setTimeout(() => {
@@ -34,9 +33,8 @@ export const CelebrationPopup: React.FC<CelebrationPopupProps> = ({
 
   const isJackpot = result?.outcome === 'JACKPOT' || Boolean(result?.isSingleHit);
   const isWin = result?.outcome === 'WIN' || isJackpot;
-  const lvl = result?.level || 1;
-  const mult =
-    lvl >= 5 ? 19.2 : lvl === 4 ? 9.2 : lvl === 3 ? 4.4 : lvl === 2 ? 2.1 : 1.0;
+  const lvl = Math.min(2, Math.max(1, result?.level || 1));
+  const mult = lvl >= 2 ? 2.1 : 1.0;
   const stake = Math.round(baseStake * mult);
   const estPnl = result
     ? isJackpot
@@ -54,41 +52,41 @@ export const CelebrationPopup: React.FC<CelebrationPopupProps> = ({
           data-testid="outcome-celebration-overlay"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.25 } }}
+          exit={{ opacity: 0, transition: { duration: 0.2 } }}
           onClick={onClose}
-          className="fixed inset-0 z-[780] flex items-center justify-center p-4 bg-[#111318]/75 cursor-pointer select-none overflow-hidden"
+          className="fixed inset-0 z-[780] flex items-center justify-center p-4 bg-[#09080E]/82 backdrop-blur-sm cursor-pointer select-none overflow-hidden"
         >
-          {/* Animated Shockwave Ring */}
+          {/* Outcome Shockwave */}
           <motion.div
-            initial={{ scale: 0.55, opacity: 0.85 }}
-            animate={{ scale: 2.3, opacity: 0 }}
-            transition={{ duration: 1.25, ease: [0.16, 1, 0.3, 1] }}
-            className={`absolute w-56 h-56 rounded-full border-4 pointer-events-none ${
+            initial={{ scale: 0.55, opacity: 0.75 }}
+            animate={{ scale: 2.2, opacity: 0 }}
+            transition={{ duration: 1.15, ease: [0.16, 1, 0.3, 1] }}
+            className={`absolute w-56 h-56 rounded-full border-2 pointer-events-none ${
               isJackpot
-                ? 'border-[#F8CE3B]'
+                ? 'border-[#C084FC]'
                 : isWin
-                ? 'border-[#4ADE80]'
-                : 'border-[#FF7597]'
+                ? 'border-[#34D399]'
+                : 'border-[#FB7185]'
             }`}
           />
 
-          {/* Win & 9X Jackpot Confetti Shards */}
+          {/* Win Particles */}
           {isWin && (
             <div className="absolute inset-0 overflow-hidden pointer-events-none">
-              {Array.from({ length: isJackpot ? 32 : 20 }).map((_, i) => (
+              {Array.from({ length: isJackpot ? 28 : 18 }).map((_, i) => (
                 <i
                   key={i}
-                  className={`absolute rounded-sm border border-[#111318] ${
+                  className={`absolute rounded-sm ${
                     isJackpot
                       ? i % 2 === 0
-                        ? 'w-3 h-5 bg-[#F8CE3B]'
-                        : 'w-2.5 h-4 bg-[#38BDF8]'
+                        ? 'w-2.5 h-4 bg-[#C084FC]'
+                        : 'w-2 h-3.5 bg-[#34D399]'
                       : i % 2 === 0
-                      ? 'w-2.5 h-4 bg-[#4ADE80]'
-                      : 'w-2.5 h-3.5 bg-[#F8CE3B]'
+                      ? 'w-2 h-3.5 bg-[#34D399]'
+                      : 'w-2 h-3 bg-[#A855F7]'
                   }`}
                   style={{
-                    left: `${(i * (isJackpot ? 3.1 : 4.8) + 2).toFixed(1)}%`,
+                    left: `${(i * (isJackpot ? 3.5 : 5.2) + 2).toFixed(1)}%`,
                     top: '-6%',
                     animation: `particleFall 3s cubic-bezier(0.2, 0.7, 0.2, 1) both`,
                     animationDelay: `${((i % 7) * 0.1).toFixed(2)}s`,
@@ -99,66 +97,59 @@ export const CelebrationPopup: React.FC<CelebrationPopupProps> = ({
             </div>
           )}
 
-          {/* Neo-Brutalist Outcome Card */}
+          {/* Outcome Card */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.88, y: 20 }}
+            initial={{ opacity: 0, scale: 0.9, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: -12 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm p-6 sm:p-7 rounded-[28px] text-center bg-white border-2 border-[#111318] shadow-[6px_6px_0px_#111318] text-[#111318]"
+            className="relative w-full max-w-sm p-6 sm:p-7 rounded-2xl text-center bg-[#13101E] border border-[#C084FC]/40 shadow-[0_24px_60px_rgba(88,28,135,0.45)] text-[#F5F3FF]"
           >
-            {/* Floating Emblem */}
             <motion.div
-              initial={{ scale: 0.5, rotate: -14 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 18, delay: 0.06 }}
-              className={`w-20 h-20 mx-auto -mt-14 mb-4 rounded-3xl flex items-center justify-center font-display text-2xl sm:text-3xl font-black border-2 border-[#111318] shadow-[4px_4px_0px_#111318] text-[#111318] ${
+              initial={{ scale: 0.6 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.05 }}
+              className={`w-16 h-16 mx-auto -mt-12 mb-4 rounded-2xl flex items-center justify-center font-display text-2xl font-extrabold border ${
                 isJackpot
-                  ? 'bg-[#F8CE3B]'
+                  ? 'bg-[#9333EA] border-[#E9D5FF] text-white'
                   : isWin
-                  ? 'bg-[#4ADE80]'
-                  : 'bg-[#FF7597]'
+                  ? 'bg-[#059669] border-[#6EE7B7] text-white'
+                  : 'bg-[#BE123C] border-[#FDA4AF] text-white'
               }`}
             >
-              {isJackpot ? '9X' : isWin ? `L${lvl}` : 'FIX'}
+              {isJackpot ? '9X' : isWin ? `L${lvl}` : lvl >= 2 ? 'RST' : 'L2'}
             </motion.div>
 
-            {/* Title */}
-            <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-[#111318]">
+            <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#F5F3FF]">
               {isJackpot
-                ? '9X JACKPOT HIT!'
+                ? '9X JACKPOT HIT'
                 : isWin
-                ? lvl <= 2
-                  ? 'UNDER-2 WIN HIT!'
-                  : lvl === 3
-                  ? 'L3 FIX CONFIRMED!'
-                  : `L${lvl} SHIELD SAVED!`
-                : lvl >= 5
-                ? 'SHIELD CYCLE RESET'
-                : `ARMING L${lvl + 1} FIX`}
+                ? lvl === 1
+                  ? '1-2 LVL FIX WIN (L1)'
+                  : '1-2 LVL FIX WIN (L2)'
+                : lvl >= 2
+                ? '2-LVL CYCLE RESET -> L1'
+                : 'ARMING L2 FIX-WIN'}
             </h2>
 
-            <p className="mt-1.5 text-xs font-mono font-bold text-[#111318]/80 tabular-nums">
-              Period <span className="font-black text-[#111318]">#{result.period.slice(-6)}</span> ·{' '}
-              <span
-                className={`px-2 py-0.5 rounded-full border border-[#111318] font-black ${
-                  estPnl >= 0 ? 'bg-[#DCFCE7] text-[#111318]' : 'bg-[#FFE4EA] text-[#111318]'
-                }`}
-              >
+            <p className="mt-1.5 text-xs font-mono-code text-[#A79EC2] tabular-nums">
+              Period <span className="font-bold text-[#F5F3FF]">#{result.period.slice(-6)}</span> &middot;{' '}
+              <span className={estPnl >= 0 ? 'font-bold text-[#34D399]' : 'font-bold text-[#FDA4AF]'}>
                 {estPnl >= 0 ? '+' : '-'}₹{Math.abs(estPnl)}
               </span>
             </p>
 
-            {/* Comparison Grid */}
-            <div className="grid grid-cols-2 gap-2.5 my-4 font-mono tabular-nums">
-              <div className="bg-[#FAF8F2] p-3 rounded-2xl border-2 border-[#111318]">
-                <div className="text-[10px] font-bold text-[#111318]/70 uppercase tracking-wider mb-1.5">
+            <div className="grid grid-cols-2 gap-2.5 my-4 font-mono-code tabular-nums">
+              <div className="bg-[#0D0A16] p-3 rounded-xl border border-[#A855F7]/20">
+                <div className="text-[10px] text-[#A79EC2] uppercase tracking-wider mb-1.5">
                   Predicted
                 </div>
                 <span
-                  className={`inline-block px-3 py-1 rounded-full border-2 border-[#111318] text-sm font-black text-[#111318] ${
-                    result.pred === 'BIG' ? 'bg-[#F8CE3B]' : 'bg-[#38BDF8]'
+                  className={`inline-block px-3 py-1 rounded-lg text-xs font-bold ${
+                    result.pred === 'BIG'
+                      ? 'bg-[#9333EA]/35 text-[#E9D5FF]'
+                      : 'bg-[#312E81]/60 text-[#C7D2FE]'
                   }`}
                 >
                   {result.pred}
@@ -166,8 +157,8 @@ export const CelebrationPopup: React.FC<CelebrationPopupProps> = ({
                 </span>
               </div>
 
-              <div className="bg-[#FAF8F2] p-3 rounded-2xl border-2 border-[#111318] flex flex-col items-center justify-center">
-                <div className="text-[10px] font-bold text-[#111318]/70 uppercase tracking-wider mb-1">
+              <div className="bg-[#0D0A16] p-3 rounded-xl border border-[#A855F7]/20 flex flex-col items-center justify-center">
+                <div className="text-[10px] text-[#A79EC2] uppercase tracking-wider mb-1">
                   Official Draw
                 </div>
                 <div className="flex items-center justify-center gap-2">
@@ -177,40 +168,33 @@ export const CelebrationPopup: React.FC<CelebrationPopupProps> = ({
                     isK3={isK3}
                     jackpotGlow={isJackpot}
                   />
-                  <span className="text-sm font-black text-[#111318]">{result.result}</span>
+                  <span className="text-sm font-bold text-[#F5F3FF]">{result.result}</span>
                 </div>
               </div>
             </div>
 
             <div
-              className={`inline-block px-4 py-1.5 rounded-full font-mono font-black text-xs tracking-wider uppercase border-2 border-[#111318] text-[#111318] ${
-                isJackpot
-                  ? 'bg-[#F8CE3B]'
-                  : isWin
-                  ? 'bg-[#4ADE80]'
-                  : 'bg-[#FF7597]'
+              className={`text-xs font-mono-code font-bold tracking-wider uppercase ${
+                isJackpot ? 'text-[#C084FC]' : isWin ? 'text-[#34D399]' : 'text-[#FDA4AF]'
               }`}
             >
               {isJackpot
                 ? '9X SINGLE DIGIT + SIZE LOCK'
                 : isWin
-                ? `LEVEL ${lvl} UNDER-LIMIT WIN`
-                : 'REGIME ORACLE RECALIBRATING'}
+                ? `LEVEL ${lvl} · 1-2 LVL FIX CONFIRMED`
+                : lvl >= 2
+                ? 'STRICT RESET TO LEVEL 1 (1X)'
+                : 'ARMING 2.1X LEVEL 2 FIX-WIN'}
             </div>
 
-            {/* Auto-dismiss countdown sweep bar */}
-            <div className="mt-4 w-full h-2 rounded-full bg-[#FAF8F2] border border-[#111318] overflow-hidden">
+            <div className="mt-4 w-full h-1.5 rounded-full bg-[#09080E] overflow-hidden">
               <motion.div
                 key={`bar-${resultKey}`}
                 initial={{ scaleX: 1 }}
                 animate={{ scaleX: 0 }}
                 transition={{ duration: AUTO_DISMISS_MS / 1000, ease: 'linear' }}
                 className={`h-full w-full origin-left ${
-                  isJackpot
-                    ? 'bg-[#F8CE3B]'
-                    : isWin
-                    ? 'bg-[#4ADE80]'
-                    : 'bg-[#FF7597]'
+                  isJackpot ? 'bg-[#A855F7]' : isWin ? 'bg-[#10B981]' : 'bg-[#F43F5E]'
                 }`}
               />
             </div>
@@ -218,9 +202,9 @@ export const CelebrationPopup: React.FC<CelebrationPopupProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="mt-3 w-full min-h-[42px] py-2.5 rounded-xl text-xs font-display font-black uppercase tracking-wider text-[#111318] bg-[#FAF8F2] hover:bg-[#F8CE3B] nb-btn cursor-pointer"
+              className="mt-3 w-full min-h-[42px] py-2.5 rounded-xl text-xs font-display font-bold uppercase tracking-wider text-[#E9D5FF] bg-[#1A1529] hover:bg-[#231C36] border border-[#A855F7]/30 cursor-pointer"
             >
-              Auto-Closing · Tap to Skip
+              Auto-Closing · Tap to Dismiss
             </button>
           </motion.div>
         </motion.div>

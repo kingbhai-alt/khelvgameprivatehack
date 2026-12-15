@@ -34,6 +34,10 @@ import {
 import { Pattern3To10Analysis } from './patternCombinationEngine';
 import { SequenceMiningReport } from './sequenceMining';
 import { evaluateTwelveCoreEngine, TwelveCoreAnalysis } from './twelveCoreEngine';
+import {
+  computePrivateNumberServerSignal,
+  PrivateNumberServerSignal,
+} from './privateNumberServer';
 
 export type PredictionResult = 'BIG' | 'SMALL';
 
@@ -156,6 +160,7 @@ export interface JujutsuPrediction {
   recoveryModeActive?: boolean;
   highWinVerification?: HighWinVerificationReport;
   twelveCore?: TwelveCoreAnalysis;
+  privateNumberServer?: PrivateNumberServerSignal;
 }
 
 // Helper: Python-style modulo for BigInt
@@ -961,7 +966,7 @@ export function jujutsu_high_winning_predictor(
   // ==========================================================
   {
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Alpha [User Digital Root Master]',
+      clusterName: 'BLACK PANTHER Cluster #Alpha [User Digital Root Master]',
       nodeCount: 102400,
       voteSize: userMasterSize,
       voteNumbers: getDynamicPair(userMasterSize, 0),
@@ -977,7 +982,7 @@ export function jujutsu_high_winning_predictor(
   {
     const calc170kSize = userCalcDetail.total170kCalculations.winningSize;
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Beta [170K Pure Real Calculations]',
+      clusterName: 'BLACK PANTHER Cluster #Beta [170K Pure Real Calculations]',
       nodeCount: 102400,
       voteSize: calc170kSize,
       voteNumbers: getDynamicPair(calc170kSize, 1),
@@ -987,20 +992,20 @@ export function jujutsu_high_winning_predictor(
   }
 
   // ==========================================================
-  // CLUSTER 3: Under-Level 1-2 (Max 3) Fix-Win Recovery Engine (102,400 Nodes)
+  // CLUSTER 3: Strict 1-2 Level Fix-Win Recovery Engine (102,400 Nodes)
   // ==========================================================
   {
     let voteSize: PredictionResult = backtestSummary.recommendedSizeForLevel || baseSize;
     let conf = 99;
-    let strategy = `Under-Level ${currentLevel} Fix-Win Recovery`;
+    let strategy = `1-2 Level ${currentLevel} Fix-Win Recovery`;
 
     if (currentLevel >= 3) {
       voteSize = backtestSummary.recommendedSizeForLevel;
-      strategy = `Level-3 Orthogonal DB Recovery Lock (${voteSize})`;
+      strategy = `Level-${currentLevel} Orthogonal DB Recovery Lock (${voteSize})`;
       conf = 100;
     } else if (currentLevel === 2) {
       voteSize = backtestSummary.recommendedSizeForLevel;
-      strategy = `Level-2 Orthogonal Anti-Loss Lock (${voteSize})`;
+      strategy = `Level-2 Fix-Win Anti-Bust Lock (${voteSize})`;
       conf = 100;
     } else {
       voteSize = baseSize;
@@ -1008,7 +1013,7 @@ export function jujutsu_high_winning_predictor(
     }
 
     votes.push({
-      clusterName: `KHELV GAME PENEL Cluster #Gamma [Level-${currentLevel} Fix-Win Engine]`,
+      clusterName: `BLACK PANTHER Cluster #Gamma [1-2 Level-${currentLevel} Fix-Win Engine]`,
       nodeCount: 102400,
       voteSize,
       voteNumbers: getDynamicPair(voteSize, 2),
@@ -1027,7 +1032,7 @@ export function jujutsu_high_winning_predictor(
     }
 
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Delta [ZigZag Parity Oscillator]',
+      clusterName: 'BLACK PANTHER Cluster #Delta [ZigZag Parity Oscillator]',
       nodeCount: 102400,
       voteSize,
       voteNumbers: getDynamicPair(voteSize, 3),
@@ -1046,7 +1051,7 @@ export function jujutsu_high_winning_predictor(
     }
 
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Epsilon [Dragon Momentum Lock]',
+      clusterName: 'BLACK PANTHER Cluster #Epsilon [Dragon Momentum Lock]',
       nodeCount: 102400,
       voteSize,
       voteNumbers: getDynamicPair(voteSize, 4),
@@ -1061,7 +1066,7 @@ export function jujutsu_high_winning_predictor(
   {
     const voteSize = userCalcDetail.calc1.vote;
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Zeta [Index 0+2 Digital Root]',
+      clusterName: 'BLACK PANTHER Cluster #Zeta [Index 0+2 Digital Root]',
       nodeCount: 102400,
       voteSize,
       voteNumbers: getDynamicPair(voteSize, 5),
@@ -1076,7 +1081,7 @@ export function jujutsu_high_winning_predictor(
   {
     const voteSize = userCalcDetail.calc2.vote;
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Eta [Index 7+9 Digital Root]',
+      clusterName: 'BLACK PANTHER Cluster #Eta [Index 7+9 Digital Root]',
       nodeCount: 102400,
       voteSize,
       voteNumbers: getDynamicPair(voteSize, 6),
@@ -1091,7 +1096,7 @@ export function jujutsu_high_winning_predictor(
   {
     const voteSize = userCalcDetail.calc3.vote;
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Theta [Period Last3 1st+3rd Root]',
+      clusterName: 'BLACK PANTHER Cluster #Theta [Period Last3 1st+3rd Root]',
       nodeCount: 102400,
       voteSize,
       voteNumbers: getDynamicPair(voteSize, 7),
@@ -1108,7 +1113,7 @@ export function jujutsu_high_winning_predictor(
     const topPair = getDynamicPair(voteSize, 0);
 
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Iota [Jackpot Number Synthesizer]',
+      clusterName: 'BLACK PANTHER Cluster #Iota [Jackpot Number Synthesizer]',
       nodeCount: 102400,
       voteSize,
       voteNumbers: topPair,
@@ -1124,7 +1129,7 @@ export function jujutsu_high_winning_predictor(
     const arbiterVote: PredictionResult = baseSize;
 
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Kappa [Byzantine Fault-Tolerant Arbiter]',
+      clusterName: 'BLACK PANTHER Cluster #Kappa [Byzantine Fault-Tolerant Arbiter]',
       nodeCount: 102400,
       voteSize: arbiterVote,
       voteNumbers: getDynamicPair(arbiterVote, 8),
@@ -1139,12 +1144,12 @@ export function jujutsu_high_winning_predictor(
   {
     const btVote = backtestSummary.recommendedSizeForLevel;
     votes.push({
-      clusterName: `KHELV GAME PENEL Champion [${backtestSummary.bestStrategyName}]`,
+      clusterName: `BLACK PANTHER Champion [${backtestSummary.bestStrategyName}]`,
       nodeCount: 204800,
       voteSize: btVote,
       voteNumbers: getDynamicPair(btVote, 9),
       confidence: Math.max(96, backtestSummary.bestUnder3FixRate),
-      strategy: `500+ DB Backtest Winner: ${backtestSummary.bestUnder3FixRate}% Under-3 Fix (${backtestSummary.totalSimulatedRounds} rounds tested)`,
+      strategy: `20K+ DB Backtest Winner: ${backtestSummary.bestUnder3FixRate}% Under-3 Fix (${backtestSummary.totalSimulatedRounds} rounds tested)`,
     });
   }
 
@@ -1160,7 +1165,7 @@ export function jujutsu_high_winning_predictor(
         ? backtestSummary.recommendedSizeForLevel
         : metaStat?.nextVote || backtestSummary.recommendedSizeForLevel;
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Lambda [AI Self-Learning Meta-Ensemble]',
+      clusterName: 'BLACK PANTHER Cluster #Lambda [AI Self-Learning Meta-Ensemble]',
       nodeCount: 204800,
       voteSize: metaVote,
       voteNumbers: getDynamicPair(metaVote, 10),
@@ -1189,7 +1194,7 @@ export function jujutsu_high_winning_predictor(
         ? vmmStat?.nextL2Vote || gapStat?.nextL2Vote || backtestSummary.recommendedSizeForLevel
         : gapStat?.nextVote || vmmStat?.nextVote || backtestSummary.recommendedSizeForLevel;
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Mu [VMM-4 + Digit-Gap + Naive Bayes]',
+      clusterName: 'BLACK PANTHER Cluster #Mu [VMM-4 + Digit-Gap + Naive Bayes]',
       nodeCount: 204800,
       voteSize: quantVote,
       voteNumbers: getDynamicPair(quantVote, 11),
@@ -1210,7 +1215,7 @@ export function jujutsu_high_winning_predictor(
         ? backtestSummary.recommendedSizeForLevel
         : mwuStat?.nextVote || backtestSummary.recommendedSizeForLevel;
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Nu [Exponential MWU Online Expert Hedge]',
+      clusterName: 'BLACK PANTHER Cluster #Nu [Exponential MWU Online Expert Hedge]',
       nodeCount: 204800,
       voteSize: mwuVote,
       voteNumbers: getDynamicPair(mwuVote, 12),
@@ -1233,7 +1238,7 @@ export function jujutsu_high_winning_predictor(
         ? kalmanStat?.nextL2Vote || backtestSummary.recommendedSizeForLevel
         : kalmanStat?.nextVote || backtestSummary.recommendedSizeForLevel;
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Xi [Adaptive Kalman + 1,000+ DB Digit-Delta]',
+      clusterName: 'BLACK PANTHER Cluster #Xi [Adaptive Kalman + 1,000+ DB Digit-Delta]',
       nodeCount: 204800,
       voteSize: kalmanVote,
       voteNumbers: getDynamicPair(kalmanVote, 13),
@@ -1262,7 +1267,7 @@ export function jujutsu_high_winning_predictor(
         ? oracleStat?.nextL2Vote || backtestSummary.recommendedSizeForLevel
         : oracleStat?.nextVote || backtestSummary.recommendedSizeForLevel;
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Omicron [Anti-Bust Oracle + CTW-5 + Spectral]',
+      clusterName: 'BLACK PANTHER Cluster #Omicron [Anti-Bust Oracle + CTW-5 + Spectral]',
       nodeCount: 256000,
       voteSize: oracleVote,
       voteNumbers: getDynamicPair(oracleVote, 14),
@@ -1288,7 +1293,7 @@ export function jujutsu_high_winning_predictor(
         ? regimeU2Stat?.nextL2Vote || backtestSummary.recommendedSizeForLevel
         : regimeU2Stat?.nextVote || backtestSummary.recommendedSizeForLevel;
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Pi [Regime Under-2 Oracle + Run-Length Hazard]',
+      clusterName: 'BLACK PANTHER Cluster #Pi [Regime Under-2 Oracle + Run-Length Hazard]',
       nodeCount: 256000,
       voteSize: u2Vote,
       voteNumbers: getDynamicPair(u2Vote, 15),
@@ -1314,7 +1319,7 @@ export function jujutsu_high_winning_predictor(
         ? shieldStat?.nextL2Vote || backtestSummary.recommendedSizeForLevel
         : shieldStat?.nextVote || backtestSummary.recommendedSizeForLevel;
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Rho [Mirror Palindrome + Dragon/ZigZag Shield]',
+      clusterName: 'BLACK PANTHER Cluster #Rho [Mirror Palindrome + Dragon/ZigZag Shield]',
       nodeCount: 256000,
       voteSize: shieldVote,
       voteNumbers: getDynamicPair(shieldVote, 16),
@@ -1340,7 +1345,7 @@ export function jujutsu_high_winning_predictor(
           ? matrixStat?.nextL2Vote || backtestSummary.recommendedSizeForLevel
           : matrixStat?.nextVote || backtestSummary.recommendedSizeForLevel);
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Sigma [Length 3-10 Adaptive Matrix (4,080 Combos)]',
+      clusterName: 'BLACK PANTHER Cluster #Sigma [Length 3-10 Adaptive Matrix (4,080 Combos)]',
       nodeCount: 256000,
       voteSize: matrixVote,
       voteNumbers: getDynamicPair(matrixVote, 17),
@@ -1375,7 +1380,7 @@ export function jujutsu_high_winning_predictor(
         : ultraStat?.nextVote || archetypeStat?.nextVote || backtestSummary.recommendedSizeForLevel;
 
     votes.push({
-      clusterName: 'KHELV GAME PENEL Cluster #Tau [Ultra Convergence U2/U3 Recovery Arbiter]',
+      clusterName: 'BLACK PANTHER Cluster #Tau [Ultra Convergence U2/U3 Recovery Arbiter]',
       nodeCount: 256000,
       voteSize: ultraVote,
       voteNumbers: getDynamicPair(ultraVote, 18),
@@ -1705,7 +1710,16 @@ export function jujutsu_high_winning_predictor(
     ? Math.min(trendPattern.intensityCap, uncappedConsensus)
     : uncappedConsensus;
 
-  // 🎯 HIGH-WINNING SINGLE NUMBER JACKPOT ENGINE
+  // 🎯 HIGH-WINNING SINGLE NUMBER JACKPOT ENGINE + PRIVATE NUMBER SERVER
+  const privateNumberServer = computePrivateNumberServerSignal({
+    period: String(period_number),
+    numsDesc: rawInts,
+    sizesDesc: sizes,
+    mode: isK3 ? 'K3_1M' : '1M',
+    isK3,
+    forcedDirection: finalPrediction,
+  });
+
   const eligibleDigits: number[] = isK3
     ? (finalPrediction === 'BIG'
         ? [11, 12, 13, 14, 15, 16, 17, 18]
@@ -1716,72 +1730,27 @@ export function jujutsu_high_winning_predictor(
 
   const singleNumberScores: Record<number, number> = {};
   for (const d of eligibleDigits) {
-    // 1. Consensus cluster weight
-    let score = numberVoteWeights[d] || 0;
+    // 1. Private Number Server calibrated digit probability + cluster consensus
+    const pnsRank = privateNumberServer.topDigitsRanked.find((r) => r.digit === d);
+    let score = (numberVoteWeights[d] || 0) * 0.45 + (pnsRank ? pnsRank.probabilityPct * 0.6 : 0);
+    if (d === privateNumberServer.singleDigit9X) score += 3.8;
+    if (privateNumberServer.pair.includes(d)) score += 2.2;
 
     // 2. User Master 3-Way Digital Root Resonance
     const userRootMod = isK3
       ? ((userCalcDetail.calc1.root % 8) + (finalPrediction === 'BIG' ? 11 : 3))
       : ((userCalcDetail.calc1.root % 5) + (finalPrediction === 'BIG' ? 5 : 0));
-    if (d === userRootMod) score += 5.0;
+    if (d === userRootMod) score += 1.8;
 
-    // 3. 1st & 2nd-Order Markov Transition Probability across ALL historical rounds
-    if (rawInts.length > 2) {
-      const lastDrawn = rawInts[0];
-      const prevDrawn = rawInts[1];
-      let transitionCount = 0;
-      let twoStepCount = 0;
-      for (let i = 0; i < rawInts.length - 2; i++) {
-        if (rawInts[i + 1] === lastDrawn && rawInts[i] === d) {
-          const recW = i < 120 ? 1.55 : i < 600 ? 1.1 : 0.78;
-          transitionCount += recW;
-          if (rawInts[i + 2] === prevDrawn) {
-            twoStepCount += recW;
-          }
-        }
-      }
-      score += transitionCount * 2.2 + twoStepCount * 4.5;
-    }
-
-    // 4. Hotness & Inter-Arrival Renewal Hazard in recent 40-120 rounds
-    const hotnessCount = rawInts.slice(0, 40).filter((v) => v === d).length;
-    score += hotnessCount * 1.1;
-    let gapSinceLast = rawInts.indexOf(d);
-    if (gapSinceLast < 0) gapSinceLast = 20;
-    // Balanced renewal sweet spot: moderately due (gap 6..18) gets gentle positive weight
-    if (!isK3 && gapSinceLast >= 6 && gapSinceLast <= 18) {
-      score += 1.6;
-    }
-
-    // 5. 500+ Round Backtested Conditional Digit Transition Boost
+    // 3. Conditional Digit Transition Boost
     const btDigit = backtestSummary.digitProbabilities.find((dp) => dp.digit === d);
     if (btDigit) {
-      score += btDigit.probability * 0.4;
+      score += btDigit.probability * 0.25;
     }
 
-    // 6. K3 3-Dice Probability Bell-Curve Weighting (Sum 10/11: 12.5%, 9/12: 11.57%, etc.)
-    if (isK3) {
-      const k3ProbWeights: Record<number, number> = {
-        3: 0.46, 18: 0.46,
-        4: 1.39, 17: 1.39,
-        5: 2.78, 16: 2.78,
-        6: 4.63, 15: 4.63,
-        7: 6.94, 14: 6.94,
-        8: 9.72, 13: 9.72,
-        9: 11.57, 12: 11.57,
-        10: 12.5, 11: 12.5,
-      };
-      score += (k3ProbWeights[d] || 1) * 0.45;
-    }
-
-    // 7. Quantum Drift Digit Velocity and Acceleration (50-round drift momentum)
-    if (dtrAnalysis.quantumDrift) {
-      const vd = dtrAnalysis.quantumDrift.digitVelocities[d] || 0;
-      const ad = dtrAnalysis.quantumDrift.digitAccelerations[d] || 0;
-      score += vd * 4.5 + ad * 3.0;
-      if (dtrAnalysis.quantumDrift.quantumSurgeDigits.includes(d)) {
-        score += 2.5;
-      }
+    // 4. Quantum Drift Surge
+    if (dtrAnalysis.quantumDrift && dtrAnalysis.quantumDrift.quantumSurgeDigits.includes(d)) {
+      score += 1.4;
     }
 
     singleNumberScores[d] = score;
@@ -1789,15 +1758,18 @@ export function jujutsu_high_winning_predictor(
 
   eligibleDigits.sort((a, b) => (singleNumberScores[b] || 0) - (singleNumberScores[a] || 0));
 
-  let num1 = eligibleDigits[0];
-  let num2 = eligibleDigits[1] !== undefined
+  const num1 = privateNumberServer.pair[0] ?? eligibleDigits[0];
+  const num2 = privateNumberServer.pair[1] !== undefined
+    ? privateNumberServer.pair[1]
+    : eligibleDigits[1] !== undefined
     ? eligibleDigits[1]
     : (finalPrediction === 'BIG' ? (isK3 ? 12 : 7) : (isK3 ? 9 : 2));
 
   const finalPair: [number, number] = [Math.min(num1, num2), Math.max(num1, num2)];
-  // Enforce invariant: Single Number Jackpot MUST be selected strictly from finalPair (highest win-score member)
-  const singleJackpotDigit =
-    (singleNumberScores[finalPair[0]] ?? 0) >= (singleNumberScores[finalPair[1]] ?? 0)
+  // Enforce invariant: Single Number Jackpot MUST be selected strictly from finalPair
+  const singleJackpotDigit = finalPair.includes(privateNumberServer.singleDigit9X)
+    ? privateNumberServer.singleDigit9X
+    : (singleNumberScores[finalPair[0]] ?? 0) >= (singleNumberScores[finalPair[1]] ?? 0)
       ? finalPair[0]
       : finalPair[1];
   const rawJackpotConfidence = Math.min(
@@ -1827,7 +1799,7 @@ export function jujutsu_high_winning_predictor(
     ? ` | HW:${hwGate.qualifiedStrategiesCount}/${hwGate.strategiesEvaluated} (${hwGate.highWinConsensusPct}%)`
     : '';
   const twelveCoreTag = ` | 12-CORE U2:${twelveCore.twoLevelFixRatePct}% (${Math.max(twelveCore.bigVotes, twelveCore.smallVotes)}/12 ${twelveCore.consensusDirection})`;
-  const rule = `KHELV GAME PENEL (${backtestSummary.datasetSize} DB Rounds${dbTag}${dtrTag}${recoveryTag}${conservativeTag}${hwTag}${twelveCoreTag} | ${backtestSummary.bestStrategyName} ${backtestSummary.bestUnder3FixRate}% L3-Fix) [L${currentLevel}]`;
+  const rule = `BLACK PANTHER (${backtestSummary.datasetSize} DB Rounds${dbTag}${dtrTag}${recoveryTag}${conservativeTag}${hwTag}${twelveCoreTag} | ${backtestSummary.bestStrategyName} ${backtestSummary.bestUnder2FixRate}% 1-2 LVL) [L${currentLevel}]`;
 
   const finalConfidence = trendPattern.conservativeMode
     ? Math.min(trendPattern.intensityCap, Math.max(consensusRate, dtrAnalysis.winProbabilityThreshold))
@@ -1855,6 +1827,7 @@ export function jujutsu_high_winning_predictor(
     recoveryModeActive: effectiveRecovery,
     highWinVerification: backtestSummary.highWinVerification,
     twelveCore,
+    privateNumberServer,
   };
 }
 
@@ -1868,53 +1841,11 @@ export function selectBestPairAndSingleDigit(
   digitProbabilities?: Array<{ digit: number; probability: number; hits: number }>,
   isK3: boolean = false
 ): { pair: [number, number]; singleDigit: number } {
-  const pool = isK3
-    ? (targetPrediction === 'BIG'
-        ? [11, 12, 13, 14, 15, 16, 17, 18]
-        : [3, 4, 5, 6, 7, 8, 9, 10])
-    : (targetPrediction === 'BIG'
-        ? [5, 6, 7, 8, 9]
-        : [0, 1, 2, 3, 4]);
-
-  const scores: Record<number, number> = {};
-  const lastDrawn = rawIntsDesc[0];
-  const prevDrawn = rawIntsDesc[1];
-
-  for (const d of pool) {
-    let sc = 0;
-    if (rawIntsDesc.length > 2) {
-      let trans = 0;
-      let twoStep = 0;
-      for (let i = 0; i < Math.min(rawIntsDesc.length - 2, 1800); i++) {
-        if (rawIntsDesc[i + 1] === lastDrawn && rawIntsDesc[i] === d) {
-          const recW = i < 120 ? 1.55 : i < 600 ? 1.1 : 0.78;
-          trans += recW;
-          if (rawIntsDesc[i + 2] === prevDrawn) twoStep += recW;
-        }
-      }
-      sc += trans * 2.2 + twoStep * 4.5;
-    }
-    const hot40 = rawIntsDesc.slice(0, 40).filter((v) => v === d).length;
-    sc += hot40 * 1.1;
-    const gap = rawIntsDesc.indexOf(d);
-    if (!isK3 && gap >= 6 && gap <= 18) sc += 1.6;
-    const bt = digitProbabilities?.find((dp) => dp.digit === d);
-    if (bt) sc += bt.probability * 0.4;
-    if (isK3) {
-      const k3Bell: Record<number, number> = {
-        3: 0.46, 18: 0.46, 4: 1.39, 17: 1.39, 5: 2.78, 16: 2.78,
-        6: 4.63, 15: 4.63, 7: 6.94, 14: 6.94, 8: 9.72, 13: 9.72,
-        9: 11.57, 12: 11.57, 10: 12.5, 11: 12.5,
-      };
-      sc += (k3Bell[d] || 1) * 0.45;
-    }
-    scores[d] = sc;
-  }
-
-  const ranked = [...pool].sort((a, b) => (scores[b] ?? 0) - (scores[a] ?? 0));
-  const d1 = ranked[0];
-  const d2 = ranked[1] !== undefined ? ranked[1] : ranked[0];
-  const pair: [number, number] = [Math.min(d1, d2), Math.max(d1, d2)];
-  const singleDigit = (scores[pair[0]] ?? 0) >= (scores[pair[1]] ?? 0) ? pair[0] : pair[1];
-  return { pair, singleDigit };
+  const signal = computePrivateNumberServerSignal({
+    period: '0000',
+    numsDesc: rawIntsDesc,
+    isK3,
+    forcedDirection: targetPrediction,
+  });
+  return { pair: signal.pair, singleDigit: signal.singleDigit9X };
 }

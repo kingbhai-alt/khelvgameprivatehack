@@ -8,14 +8,14 @@ interface HackerBootSequenceProps {
 }
 
 const BOOT_STAGES = [
-  'KHELV QUANTUM KERNEL ONLINE · VERIFYING MATRIX',
-  'MOUNTING 4,196+ HISTORICAL DRAWS & 34 ALGORITHMS',
-  'ARMING 4,080 LENGTH 3–10 PATTERNS & DTR SHIELD',
-  '20 CONSENSUS CLUSTERS SYNCHRONIZED · ACCESS READY',
+  'BLACK PANTHER CORE INITIALIZING',
+  'INDEXING 20,779+ CSV DRAWS & 34 STRATEGIES',
+  'CALIBRATING HIGH-WIN GATE & 12-CORE U2 ENGINE',
+  'COMMAND DESK READY',
 ];
 
 export const HackerBootSequence: React.FC<HackerBootSequenceProps> = ({
-  durationMs = 10000,
+  durationMs = 2400,
   onComplete,
 }) => {
   const completedRef = useRef(false);
@@ -62,96 +62,62 @@ export const HackerBootSequence: React.FC<HackerBootSequenceProps> = ({
   return (
     <div
       data-testid="hacker-boot-sequence"
-      className="fixed inset-0 z-[1200] nb-canvas text-[#111318] flex items-center justify-center p-4 sm:p-6 overflow-y-auto select-none"
+      className="fixed inset-0 z-[1200] bp-canvas text-[#F5F3FF] flex items-center justify-center p-4 sm:p-6 overflow-y-auto select-none"
     >
       <motion.div
-        initial={{ opacity: 0, y: 16, scale: 0.97 }}
+        initial={{ opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 w-full max-w-md flex flex-col gap-3.5"
+        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        className="relative z-10 w-full max-w-md flex flex-col gap-4"
       >
-        {/* Top Golden Yellow Banner */}
-        <div className="rounded-[22px] bg-[#F8CE3B] border-2 border-[#111318] shadow-[4px_4px_0px_#111318] px-4 py-3 flex items-center gap-3">
-          <div className="w-12 h-12 rounded-full border-2 border-[#111318] bg-[#111318] overflow-hidden shrink-0 flex items-center justify-center">
-            <BrandLogo alt="KHELV GAME PENEL" className="w-full h-full rounded-full" />
-          </div>
+        <div className="rounded-2xl bg-[#13101E] border border-[#A855F7]/30 p-5 flex items-center gap-4">
+          <BrandLogo
+            alt="BLACK PANTHER"
+            className="w-14 h-14 rounded-2xl border border-[#C084FC]/40 shrink-0"
+          />
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-lg sm:text-xl font-black tracking-tight text-[#111318] leading-tight truncate">
-              KHELV GAME PENEL
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#F5F3FF] leading-tight">
+              BLACK PANTHER
             </h1>
-            <span className="inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full bg-[#111318] text-[#F8CE3B] font-mono text-[10px] font-extrabold tracking-wider">
-              ⚡ QUANTUM CORE BOOT
-            </span>
+            <p className="text-xs font-medium text-[#C084FC] mt-0.5">
+              20,779+ Round Causal Backtest Intelligence
+            </p>
           </div>
         </div>
 
-        {/* Split Black + Yellow Hero Boot Panel */}
-        <div className="rounded-[22px] border-2 border-[#111318] shadow-[4px_4px_0px_#111318] overflow-hidden bg-[#F8CE3B] flex items-stretch">
-          <div
-            className="w-[40%] bg-[#111318] p-4 flex flex-col items-center justify-center shrink-0"
-            style={{ clipPath: 'polygon(0 0, 86% 0, 100% 50%, 86% 100%, 0 100%)' }}
-          >
-            <div className="relative w-16 h-16 flex items-center justify-center">
-              <div className="absolute inset-0 rounded-2xl border-2 border-[#F8CE3B]/70 animate-spin-slow" />
-              <BrandLogo
-                alt="KHELV GAME PENEL"
-                className="relative w-12 h-12 rounded-xl border-2 border-[#F8CE3B]"
-              />
-            </div>
-          </div>
-          <div className="flex-1 p-4 flex flex-col justify-center">
-            <div className="font-display text-xl font-black tracking-tight text-[#111318] leading-none">
-              ARMING ENGINE
-            </div>
-            <div className="font-display text-xs font-extrabold text-[#111318] mt-1">
-              34-ALGO HIGH-WIN MATRIX
-            </div>
-            <div className="h-[2px] w-full bg-[#111318] my-2" />
-            <div className="font-mono text-[10px] font-black text-[#111318] uppercase tracking-wide">
-              UNDER-2/3 RECOVERY ACTIVE
-            </div>
-          </div>
-        </div>
-
-        {/* White Progress Card */}
-        <div className="w-full rounded-[24px] bg-white border-2 border-[#111318] shadow-[4px_4px_0px_#111318] p-4 sm:p-5 text-left space-y-3">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
-            <span className="text-[#111318] font-extrabold truncate">
-              &gt;_ {BOOT_STAGES[stageIdx]}
+        <div className="w-full rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-2 text-xs font-mono-code tabular-nums">
+            <span className="text-[#E9D5FF] font-semibold truncate">
+              {BOOT_STAGES[stageIdx]}
             </span>
             <span
               data-testid="boot-countdown"
-              className="px-2 py-0.5 rounded-full bg-[#F8CE3B] border-2 border-[#111318] text-[#111318] font-black shrink-0"
+              className="text-[#C084FC] font-bold shrink-0"
             >
               {Math.round(progress)}%
             </span>
           </div>
 
-          <div className="w-full h-4 rounded-full bg-[#FAF8F2] border-2 border-[#111318] overflow-hidden p-0.5">
+          <div className="w-full h-2.5 rounded-full bg-[#09080E] border border-[#A855F7]/25 overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#4ADE80] border border-[#111318] transition-[width] duration-75"
+              className="h-full rounded-full bg-gradient-to-r from-[#7E22CE] via-[#9333EA] to-[#C084FC] transition-[width] duration-75"
               style={{ width: `${Math.max(4, progress)}%` }}
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-mono pt-0.5 tabular-nums">
-            <span className="px-2 py-0.5 rounded-md bg-[#FAF8F2] border border-[#111318] text-[#111318] font-black">
-              4,196+ ROUNDS · 4,080 MATRIX
-            </span>
-            <span className="text-[#111318] font-black">
-              AUTO IN {remainingSec.toFixed(1)}S
-            </span>
+          <div className="flex items-center justify-between text-[11px] font-mono-code text-[#A79EC2] tabular-nums">
+            <span>20,779+ CSV · 34 ALGOS · 12 CORES</span>
+            <span>READY IN {remainingSec.toFixed(1)}S</span>
           </div>
         </div>
 
-        {/* Primary Enter System Button */}
         <button
           type="button"
           data-testid="enter-system-btn"
           onClick={handleEnterNow}
-          className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-[#4ADE80] hover:bg-[#3BD070] nb-btn text-[#111318] font-display font-black text-sm tracking-[0.12em] uppercase cursor-pointer"
+          className="w-full min-h-[48px] py-3 px-6 rounded-xl bg-[#9333EA] hover:bg-[#A855F7] text-white font-display font-bold text-sm tracking-wide cursor-pointer transition-colors whitespace-nowrap"
         >
-          ENTER SYSTEM NOW &rarr;
+          Launch BLACK PANTHER &rarr;
         </button>
       </motion.div>
     </div>
