@@ -3,6 +3,12 @@ import * as d3 from 'd3';
 import { DrawItem, LotteryStats, WinGoMode, isK3Game } from '../services/lotteryService';
 import { ClusterVote, get_big_small, UserCalculationDetail, DynamicTrendRecognitionResult } from '../logic/jujutsuEngine';
 import { TwelveCoreAnalysis } from '../logic/twelveCoreEngine';
+import { QuantumSuperEnsembleResult } from '../logic/quantumSuperEnsemble';
+import {
+  BuiltInStrategiesAnalysis,
+  BuiltInStrategyConfig,
+  DEFAULT_BUILTIN_STRATEGY_CONFIG,
+} from '../logic/builtInStrategiesEngine';
 import { BacktestSummary } from '../logic/backtestEngine';
 import { mineBigSmallSequences } from '../logic/sequenceMining';
 import { GeminiLiveInsight, ServerAiStatus } from '../services/aiService';
@@ -10,6 +16,7 @@ import { SelfLearningState } from '../logic/aiSelfLearningEngine';
 import { PatternMomentumWidget } from './PatternMomentumWidget';
 import { MarketVolatilityHeatmap } from './MarketVolatilityHeatmap';
 import { SequenceMiningCard } from './SequenceMiningCard';
+import { BuiltInStrategiesCard } from './BuiltInStrategiesCard';
 import { GameBall3D } from './GameBall3D';
 
 interface PatternAnalysisPanelProps {
@@ -38,6 +45,10 @@ interface PatternAnalysisPanelProps {
   onDeepTrainAi?: () => void;
   recoveryMode?: boolean;
   twelveCore?: TwelveCoreAnalysis;
+  superEnsemble?: QuantumSuperEnsembleResult;
+  builtInStrategies?: BuiltInStrategiesAnalysis;
+  builtInStrategyConfig?: BuiltInStrategyConfig;
+  onSaveBuiltInStrategies?: (nextConfig: BuiltInStrategyConfig) => void;
 }
 
 export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
@@ -60,6 +71,10 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
   onDeepTrainAi,
   recoveryMode = false,
   twelveCore,
+  superEnsemble,
+  builtInStrategies,
+  builtInStrategyConfig = DEFAULT_BUILTIN_STRATEGY_CONFIG,
+  onSaveBuiltInStrategies,
 }) => {
   const heatmapRef = useRef<SVGSVGElement | null>(null);
   const streakBarRef = useRef<SVGSVGElement | null>(null);
@@ -356,6 +371,169 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
           </div>
         </div>
       </div>
+
+      {/* =====================================================================
+          6-PILLAR QUANTUM SUPER-ENSEMBLE & DIRICHLET 9X CALIBRATION
+         ===================================================================== */}
+      {superEnsemble && (
+        <section
+          data-testid="quantum-super-ensemble-panel"
+          className="rounded-2xl bg-[#13101E] border border-[#10B981]/30 p-4 sm:p-5 space-y-3 text-[#F5F3FF]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="px-2.5 py-1.5 rounded-lg bg-[#10B981]/20 border border-[#10B981]/45 font-display font-bold text-[11px] leading-none text-[#34D399] shrink-0">
+                {superEnsemble.entryBadge}
+              </span>
+              <div className="min-w-0">
+                <h3 className="font-display font-bold text-sm sm:text-base text-[#F5F3FF] uppercase truncate">
+                  6-Pillar Quantum Super-Ensemble &amp; Dirichlet 9X
+                </h3>
+                <p className="font-mono-code text-[10px] font-semibold text-[#A79EC2] truncate">
+                  {superEnsemble.powerSummary}
+                </p>
+              </div>
+            </div>
+
+            <span
+              className={`px-3 py-1 rounded-lg border font-mono-code text-xs font-bold tabular-nums shrink-0 ${
+                superEnsemble.finalSize === 'BIG'
+                  ? 'bg-[#9333EA]/30 border-[#C084FC]/50 text-[#E9D5FF]'
+                  : 'bg-[#312E81]/45 border-[#818CF8]/50 text-[#E0E7FF]'
+              }`}
+            >
+              {superEnsemble.alignedPillars}/{superEnsemble.totalPillars} ALIGNED &rarr; {superEnsemble.finalSize} ({superEnsemble.confidencePct}%)
+            </span>
+          </div>
+
+          {/* Super-Ensemble Calibration Metrics */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono-code tabular-nums text-center">
+            <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#10B981]/30">
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">Causal 1-2 LVL</div>
+              <div className="text-base font-extrabold text-[#34D399]">{superEnsemble.causalU2RatePct}%</div>
+            </div>
+            <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">Causal L1 Hit</div>
+              <div className="text-base font-extrabold text-[#E9D5FF]">{superEnsemble.causalL1RatePct}%</div>
+            </div>
+            <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">Kelly Edge</div>
+              <div className="text-base font-extrabold text-[#C084FC]">+{superEnsemble.kellyEdgePct}%</div>
+            </div>
+            <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">Posterior B/S</div>
+              <div className="text-sm font-extrabold text-[#F5F3FF] mt-0.5">
+                {superEnsemble.bigPosteriorPct}% / {superEnsemble.smallPosteriorPct}%
+              </div>
+            </div>
+            <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 col-span-2 sm:col-span-1">
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">Shannon Entropy</div>
+              <div className="text-base font-extrabold text-[#FCD34D]">{superEnsemble.entropyScore}</div>
+            </div>
+          </div>
+
+          {/* 6 Independent Mathematical Pillars */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 font-mono-code tabular-nums">
+            {superEnsemble.pillars.map((p) => {
+              const isAligned = p.vote === superEnsemble.finalSize;
+              return (
+                <div
+                  key={p.id}
+                  className={`p-2.5 rounded-xl border ${
+                    isAligned
+                      ? 'bg-[#0D0A16] border-[#10B981]/35'
+                      : 'bg-[#0D0A16] border-[#A855F7]/20 opacity-85'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-[11px] font-bold text-[#F5F3FF] truncate" title={p.name}>
+                      {p.name}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                        p.vote === 'BIG'
+                          ? 'bg-[#9333EA]/35 text-[#E9D5FF]'
+                          : 'bg-[#312E81]/60 text-[#C7D2FE]'
+                      }`}
+                    >
+                      {p.vote}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] text-[#A79EC2]">
+                    <span>W: <strong className="text-[#C084FC]">{p.weightPct}%</strong></span>
+                    <span>L1: <strong className="text-[#E9D5FF]">{p.trailL1Pct}%</strong></span>
+                    <span>U2: <strong className="text-[#34D399]">{p.trailU2Pct}%</strong></span>
+                    <span>{p.trailBusts}B</span>
+                  </div>
+                  <div className="mt-1 text-[9px] text-[#A79EC2] truncate">
+                    Tag: <span className="text-[#E9D5FF]">{p.statusTag}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Dirichlet-Multinomial 9X Digit Posteriors */}
+          {superEnsemble.dirichletDigits.length > 0 && (
+            <div className="p-3 rounded-xl bg-[#0D0A16] border border-[#A855F7]/25 space-y-2 font-mono-code tabular-nums">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-bold text-[#C084FC] uppercase">
+                  Dirichlet-Multinomial 9X Digit Posteriors ({superEnsemble.finalSize} Pool)
+                </span>
+                <span className="text-[#E9D5FF] font-bold">
+                  Pair [{superEnsemble.pair[0]}, {superEnsemble.pair[1]}] · 9X [{superEnsemble.singleDigit9X}]
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                {superEnsemble.dirichletDigits.map((d, idx) => (
+                  <div
+                    key={d.digit}
+                    className={`p-2 rounded-lg border ${
+                      idx === 0
+                        ? 'bg-[#1A1529] border-[#C084FC]/50'
+                        : 'bg-[#13101E] border-[#A855F7]/15'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-bold mb-1">
+                      <span className="text-[#F5F3FF]">Digit [{d.digit}]</span>
+                      <span className={idx === 0 ? 'text-[#34D399]' : 'text-[#C084FC]'}>
+                        {d.posteriorPct}%
+                      </span>
+                    </div>
+                    <svg
+                      viewBox="0 0 100 6"
+                      preserveAspectRatio="none"
+                      className="w-full h-1.5 rounded-full overflow-hidden mb-1 block"
+                      aria-hidden="true"
+                    >
+                      <rect x="0" y="0" width="100" height="6" fill="#09080E" />
+                      <rect
+                        x="0"
+                        y="0"
+                        width={Math.min(100, Math.max(8, d.posteriorPct * 2.2))}
+                        height="6"
+                        fill={idx === 0 ? '#34D399' : '#9333EA'}
+                      />
+                    </svg>
+                    <div className="flex items-center justify-between text-[9px] text-[#A79EC2]">
+                      <span>Lift {d.lag1Lift}x</span>
+                      <span>Gap {d.gapHazardScore}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {onSaveBuiltInStrategies && (
+        <BuiltInStrategiesCard
+          config={builtInStrategyConfig}
+          analysis={builtInStrategies}
+          onSaveAndApply={onSaveBuiltInStrategies}
+        />
+      )}
 
       {/* =====================================================================
           12-CORE LIVE WALK-FORWARD LOGICS (2 LVL FIX · ANTI-STUCK V15)

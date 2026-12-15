@@ -18,6 +18,12 @@ import {
   PredictorTrendPatternResult,
 } from '../logic/jujutsuEngine';
 import { TwelveCoreAnalysis } from '../logic/twelveCoreEngine';
+import { QuantumSuperEnsembleResult } from '../logic/quantumSuperEnsemble';
+import {
+  BuiltInStrategiesAnalysis,
+  BuiltInStrategyConfig,
+  DEFAULT_BUILTIN_STRATEGY_CONFIG,
+} from '../logic/builtInStrategiesEngine';
 import { PrivateNumberServerSignal } from '../logic/privateNumberServer';
 import { BacktestSummary } from '../logic/backtestEngine';
 import { BrandLogo } from './BrandLogo';
@@ -25,6 +31,7 @@ import { GeminiLiveInsight, ServerAiStatus } from '../services/aiService';
 import { SelfLearningState } from '../logic/aiSelfLearningEngine';
 import { LicenseSession } from '../services/licenseService';
 import { PredictionRevealStage } from './PredictionRevealStage';
+import { BuiltInStrategiesCard } from './BuiltInStrategiesCard';
 import { PatternMomentumWidget } from './PatternMomentumWidget';
 import { MarketVolatilityHeatmap } from './MarketVolatilityHeatmap';
 import { CelebrationPopup } from './CelebrationPopup';
@@ -76,6 +83,10 @@ interface JujutsuTerminalProps {
   recoveryMode?: boolean;
   onToggleRecoveryMode?: () => void;
   twelveCore?: TwelveCoreAnalysis;
+  superEnsemble?: QuantumSuperEnsembleResult;
+  builtInStrategies?: BuiltInStrategiesAnalysis;
+  builtInStrategyConfig?: BuiltInStrategyConfig;
+  onSaveBuiltInStrategies?: (nextConfig: BuiltInStrategyConfig) => void;
   privateNumberServer?: PrivateNumberServerSignal | null;
   licenseSession?: LicenseSession | null;
   onLockPanel?: () => void;
@@ -112,6 +123,10 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
   recoveryMode = false,
   onToggleRecoveryMode,
   twelveCore,
+  superEnsemble,
+  builtInStrategies,
+  builtInStrategyConfig = DEFAULT_BUILTIN_STRATEGY_CONFIG,
+  onSaveBuiltInStrategies,
   privateNumberServer = null,
   licenseSession = null,
   onLockPanel,
@@ -639,6 +654,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   showDetailedTelemetry={false}
                   activeAiModelLabel={activeCommanderTag}
                   privateNumberServer={privateNumberServer}
+                  superEnsemble={superEnsemble}
                 />
 
                 {/* 3x2 Session Metrics Grid */}
@@ -678,6 +694,15 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                     </div>
                   </div>
                 </div>
+
+                {onSaveBuiltInStrategies && (
+                  <BuiltInStrategiesCard
+                    config={builtInStrategyConfig}
+                    analysis={builtInStrategies}
+                    onSaveAndApply={onSaveBuiltInStrategies}
+                    compact
+                  />
+                )}
               </div>
 
               {/* RIGHT COLUMN: Live Prediction History Card */}
@@ -1114,6 +1139,10 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
             onDeepTrainAi={onDeepTrainAi}
             recoveryMode={recoveryMode}
             twelveCore={twelveCore}
+            superEnsemble={superEnsemble}
+            builtInStrategies={builtInStrategies}
+            builtInStrategyConfig={builtInStrategyConfig}
+            onSaveBuiltInStrategies={onSaveBuiltInStrategies}
           />
         )}
 

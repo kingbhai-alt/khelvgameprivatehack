@@ -5,6 +5,8 @@ import {
   SelfLearningState,
 } from '../logic/aiSelfLearningEngine';
 import { PrivateNumberServerSignal } from '../logic/privateNumberServer';
+import { QuantumSuperEnsembleResult } from '../logic/quantumSuperEnsemble';
+import { BuiltInStrategiesAnalysis } from '../logic/builtInStrategiesEngine';
 
 export type { PrivateNumberServerSignal };
 
@@ -57,6 +59,41 @@ export interface GeminiPredictionPayload {
       u2WinRatePct: number;
     }>;
   };
+  superEnsembleSummary?: Pick<
+    QuantumSuperEnsembleResult,
+    | 'finalSize'
+    | 'pair'
+    | 'singleDigit9X'
+    | 'confidencePct'
+    | 'grade'
+    | 'entryBadge'
+    | 'alignedPillars'
+    | 'totalPillars'
+    | 'bigPosteriorPct'
+    | 'smallPosteriorPct'
+    | 'causalL1RatePct'
+    | 'causalU2RatePct'
+    | 'kellyEdgePct'
+    | 'entropyScore'
+    | 'pillars'
+    | 'powerSummary'
+  > & {
+    dirichletTop3: QuantumSuperEnsembleResult['dirichletDigits'];
+  };
+  builtInStrategiesSummary?: Pick<
+    BuiltInStrategiesAnalysis,
+    | 'enabledCount'
+    | 'totalCount'
+    | 'consensusSize'
+    | 'consensusConfidencePct'
+    | 'alignedCount'
+    | 'combinedCausalL1Pct'
+    | 'combinedCausalU2Pct'
+    | 'preferredPair'
+    | 'preferredSingleDigit9X'
+    | 'strategies'
+    | 'summaryLabel'
+  >;
   userCalcDetail?: UserCalculationDetail;
   backtestSummary?: Pick<
     BacktestSummary,

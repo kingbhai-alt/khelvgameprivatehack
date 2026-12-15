@@ -2,6 +2,7 @@ import React from 'react';
 import { BacktestSummary } from '../logic/backtestEngine';
 import { PredictorTrendPatternResult } from '../logic/jujutsuEngine';
 import { PrivateNumberServerSignal } from '../logic/privateNumberServer';
+import { QuantumSuperEnsembleResult } from '../logic/quantumSuperEnsemble';
 import { GameBall3D } from './GameBall3D';
 
 interface PredictionRevealStageProps {
@@ -24,6 +25,7 @@ interface PredictionRevealStageProps {
   showDetailedTelemetry?: boolean;
   activeAiModelLabel?: string;
   privateNumberServer?: PrivateNumberServerSignal | null;
+  superEnsemble?: QuantumSuperEnsembleResult;
 }
 
 export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
@@ -43,6 +45,7 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
   showDetailedTelemetry = true,
   activeAiModelLabel,
   privateNumberServer = null,
+  superEnsemble,
 }) => {
   const isWaitingSync = prediction === '---';
   const displayLevel = currentLevel >= 2 ? 2 : 1;
@@ -210,6 +213,59 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
               <span className="text-[#E9D5FF] font-bold shrink-0 whitespace-nowrap">
                 {privateNumberServer.sizeConfidencePct}% / {privateNumberServer.digitConfidencePct}% 9X
               </span>
+            </div>
+          )}
+
+          {/* 6-Pillar Quantum Super-Ensemble & Dirichlet 9X Strip */}
+          {superEnsemble && (
+            <div
+              data-testid="super-ensemble-power-card"
+              className="px-3 py-2 rounded-xl bg-[#0D0A16] border border-[#10B981]/30 space-y-1.5 font-mono-code text-[10px] tabular-nums"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <span
+                    className={`px-1.5 py-0.5 rounded font-bold border ${
+                      superEnsemble.grade === 'S+' || superEnsemble.grade === 'S'
+                        ? 'bg-[#10B981]/20 border-[#10B981]/50 text-[#34D399]'
+                        : 'bg-[#9333EA]/25 border-[#C084FC]/45 text-[#E9D5FF]'
+                    }`}
+                  >
+                    {superEnsemble.entryBadge}
+                  </span>
+                  <span className="text-[#F5F3FF] font-bold">
+                    {superEnsemble.alignedPillars}/{superEnsemble.totalPillars} PILLARS &rarr; {superEnsemble.finalSize}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[#34D399] font-bold">
+                    1-2 LVL: {superEnsemble.causalU2RatePct}%
+                  </span>
+                  <span className="text-[#C084FC] font-bold">
+                    Edge +{superEnsemble.kellyEdgePct}%
+                  </span>
+                </div>
+              </div>
+
+              {superEnsemble.dirichletDigits.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] text-[#A79EC2]">
+                  <span className="text-[#C084FC] font-semibold">Dirichlet 9X Top-3:</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {superEnsemble.dirichletDigits.slice(0, 3).map((d, i) => (
+                      <span
+                        key={d.digit}
+                        className={`px-1.5 py-0.5 rounded border ${
+                          i === 0
+                            ? 'bg-[#9333EA]/25 border-[#C084FC]/50 text-[#F5F3FF] font-bold'
+                            : 'bg-[#13101E] border-[#A855F7]/20 text-[#E9D5FF]'
+                        }`}
+                      >
+                        [{d.digit}] {d.posteriorPct}%
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

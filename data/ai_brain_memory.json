@@ -1434,11 +1434,11 @@
         }
       ]
     },
-    "totalTrades": 198,
-    "wins": 99,
-    "losses": 99,
-    "jackpots": 20,
-    "l1Wins": 52,
+    "totalTrades": 205,
+    "wins": 104,
+    "losses": 101,
+    "jackpots": 21,
+    "l1Wins": 57,
     "l2Wins": 26,
     "l3Wins": 11,
     "l4Wins": 5,
@@ -1450,49 +1450,50 @@
     "geminiTotal": 112,
     "byRegime": {
       "CHOPPY_MIXED": {
-        "wins": 25,
-        "jackpots": 4,
+        "wins": 27,
+        "jackpots": 5,
         "losses": 33,
-        "total": 58,
-        "winRatePct": 43.1
+        "total": 60,
+        "winRatePct": 45
       },
       "ZIGZAG_4+": {
-        "wins": 18,
+        "wins": 19,
         "jackpots": 4,
         "losses": 13,
-        "total": 31,
-        "winRatePct": 58.1
+        "total": 32,
+        "winRatePct": 59.4
       },
       "MIRROR_PALINDROME": {
-        "wins": 10,
+        "wins": 11,
         "jackpots": 2,
         "losses": 15,
-        "total": 25,
-        "winRatePct": 40
+        "total": 26,
+        "winRatePct": 42.3
       },
       "DRAGON_3+": {
         "wins": 28,
         "jackpots": 5,
-        "losses": 20,
-        "total": 48,
-        "winRatePct": 58.3
+        "losses": 21,
+        "total": 49,
+        "winRatePct": 57.1
       },
       "ONE_CUT_AFTER_DRAGON": {
         "wins": 9,
         "jackpots": 2,
-        "losses": 8,
-        "total": 17,
-        "winRatePct": 52.9
+        "losses": 9,
+        "total": 18,
+        "winRatePct": 50
       },
       "PAIR_2_2": {
-        "wins": 9,
+        "wins": 10,
         "jackpots": 3,
         "losses": 10,
-        "total": 19,
-        "winRatePct": 47.4
+        "total": 20,
+        "winRatePct": 50
       }
     },
     "learnedRules": [
+      "ONE_CUT_AFTER_DRAGON L2 guard: L2 MISS on ONE_CUT_AFTER_DRAGON: AI called BIG, actual SMALL(3) -> Adjust ONE_CUT_AFTER_DRAGON weight",
       "Never oppose active Dragon streak of 2+ when 12-core consensus aligns to Small, especially during staircase transitions.",
       "STRICT_ZERO_OPPOSITE_DRAGON: Always follow the active 2+ streak with 12-core consensus, ignore secondary root indicators that oppose streak.",
       "STRICT ZERO OPPOSITE-DRAGON: When active streak >= 2 and 12-core consensus aligns, prioritize ride-with-trend to avoid L2 exhaustion.",
@@ -1515,13 +1516,142 @@
       "When 12-Core momentum and ZIGZAG_4+ matrix converge on BIG, ignore localized SMALL-streak noise and execute primary signal.",
       "During CHOPPY_MIXED with a 12-Core consensus of 80%+, prioritize the 12-Core L2-FIX momentum signal over secondary Quant noise.",
       "During 1-cut regimes, if 12-Core and Quantum Drift converge on BIG, ignore minor streak noise and force high-confidence alignment.",
-      "STRICT_ZERO_OPPOSITE_DRAGON: Never fade a 3x active streak; prioritize 12-Core consensus alignment for recovery.",
-      "During STAIRCASE-DRAGON regimes, ignore minor entropy noise and execute strictly with the primary 12-Core Momentum consensus.",
-      "When 12-Core Consensus (L2-FIX) and Quantum Drift align on BIG during a ZigZag regime, override secondary algorithmic hesitancy.",
-      "Avoid opposing the 170K Ensemble BIG consensus in CHOPPY_MIXED even when minor streak suggests SMALL continuation.",
-      "DRAGON_3+ L4 guard: L4 MISS on DRAGON_3+: AI called BIG, actual SMALL(1) -> Adjust DRAGON_3+ weight"
+      "STRICT_ZERO_OPPOSITE_DRAGON: Never fade a 3x active streak; prioritize 12-Core consensus alignment for recovery."
     ],
     "recentTrades": [
+      {
+        "period": "20261215100051653",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          5,
+          6
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 8,
+        "actualSize": "BIG",
+        "outcome": "WIN",
+        "modelUsed": "34-algo-quant",
+        "confidence": 99,
+        "lesson": "L1 WIN on CHOPPY_MIXED: AI BIG matched BIG(8)",
+        "timestamp": 1797342389416
+      },
+      {
+        "period": "20261215100051652",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "PAIR_2_2",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          6,
+          8
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 7,
+        "actualSize": "BIG",
+        "outcome": "WIN",
+        "modelUsed": "34-algo-quant",
+        "confidence": 96,
+        "lesson": "L1 WIN on PAIR_2_2: AI BIG matched BIG(7)",
+        "timestamp": 1797342358989
+      },
+      {
+        "period": "20261215100051651",
+        "gameMode": "30S",
+        "level": 2,
+        "regime": "ONE_CUT_AFTER_DRAGON",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          6,
+          8
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 3,
+        "actualSize": "SMALL",
+        "outcome": "LOSS",
+        "modelUsed": "34-algo-quant",
+        "confidence": 99,
+        "lesson": "L2 MISS on ONE_CUT_AFTER_DRAGON: AI called BIG, actual SMALL(3) -> Adjust ONE_CUT_AFTER_DRAGON weight",
+        "timestamp": 1797342331476
+      },
+      {
+        "period": "20261215100051650",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "DRAGON_3+",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          6,
+          8
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 0,
+        "actualSize": "SMALL",
+        "outcome": "LOSS",
+        "modelUsed": "34-algo-quant",
+        "confidence": 97,
+        "lesson": "L1 MISS on DRAGON_3+: AI called BIG, actual SMALL(0) -> Adjust DRAGON_3+ weight",
+        "timestamp": 1797342300314
+      },
+      {
+        "period": "20261215100051649",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          6,
+          7
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 6,
+        "actualSize": "BIG",
+        "outcome": "JACKPOT",
+        "modelUsed": "34-algo-quant",
+        "confidence": 96,
+        "lesson": "L1 WIN on CHOPPY_MIXED: AI BIG matched BIG(6)",
+        "timestamp": 1797342269302
+      },
+      {
+        "period": "20261215100051648",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "ZIGZAG_4+",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          5,
+          6
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 5,
+        "actualSize": "BIG",
+        "outcome": "WIN",
+        "modelUsed": "34-algo-quant",
+        "confidence": 99,
+        "lesson": "L1 WIN on ZIGZAG_4+: AI BIG matched BIG(5)",
+        "timestamp": 1797342241691
+      },
+      {
+        "period": "20261215100051647",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "MIRROR_PALINDROME",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          6,
+          7
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 7,
+        "actualSize": "BIG",
+        "outcome": "WIN",
+        "modelUsed": "34-algo-quant",
+        "confidence": 99,
+        "lesson": "L1 WIN on MIRROR_PALINDROME: AI BIG matched BIG(7)",
+        "timestamp": 1797342211423
+      },
       {
         "period": "20261215100051550",
         "gameMode": "30S",
@@ -5322,8 +5452,8 @@
     "nvidiaCallsSucceeded": 64,
     "nvidiaTokensUsed": 319401,
     "nvidiaLastLatencyMs": 98,
-    "nvidiaLastHttpStatus": 400,
-    "nvidiaLastError": "HTTP 400: Function id '9fd8dea3-511e-4771-bafb-e6f207d11cc8': DEGRADED function cannot be invoked [nvidia/nemotron-3.5-bolt-e4b(400:97ms)]",
+    "nvidiaLastHttpStatus": null,
+    "nvidiaLastError": null,
     "nvidiaLastCallAt": 1797339299162,
     "nvidiaLastSuccessAt": 1797339272805
   },

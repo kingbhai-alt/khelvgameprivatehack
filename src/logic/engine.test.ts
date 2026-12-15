@@ -20,6 +20,11 @@ import {
   ALL_LENGTH_3_TO_10_TRANSITIONS_COUNT,
   evaluateLength3To10PatternMatrix,
 } from './patternCombinationEngine';
+import {
+  evaluateQuantumSuperEnsemble,
+  selectDirichletPairAndDigit,
+} from './quantumSuperEnsemble';
+import { evaluateBuiltInStrategies } from './builtInStrategiesEngine';
 import { calculatePatternMomentumData } from './patternMomentumCalculator';
 import { calculateMarketVolatilityMatrix } from './marketVolatilityCalculator';
 import {
@@ -1234,4 +1239,203 @@ test('Strict 1-2 Level Fix-Win prioritizes L2 recovery and closes cycles after L
   assert.equal(sl.cyclesTotal, 1, 'L2 miss must close the 2-level cycle');
   assert.equal(sl.lossesOverL3, 1, 'L2 miss must increment 2-level bust counter');
 });
+
+test('Quantum Super-Ensemble & Dirichlet 9X enforces 6 pillars, determinism, Dragon lock & Conservative Shield', () => {
+  const items = mergeWith500Dataset([], '30S');
+  const nums = items.slice(0, 600).map((d) => Number(d.number));
+  const periods = items.slice(0, 600).map((d) => d.issueNumber);
+
+  // Full end-to-end predictor attaches superEnsemble cleanly
+  const predA = jujutsu_high_winning_predictor(
+    '20261215100050101',
+    nums,
+    null,
+    1,
+    nums[0],
+    false,
+    periods,
+    [],
+    false,
+    0
+  );
+  const predB = jujutsu_high_winning_predictor(
+    '20261215100050101',
+    nums,
+    null,
+    1,
+    nums[0],
+    false,
+    periods,
+    [],
+    false,
+    0
+  );
+
+  assert.ok(predA.superEnsemble, 'superEnsemble must be attached to predictor output');
+  const se = predA.superEnsemble!;
+  assert.equal(se.pillars.length, 6, 'Must evaluate all 6 independent mathematical pillars');
+  assert.equal(se.totalPillars, 6);
+  const weightSum = se.pillars.reduce((acc, p) => acc + p.weightPct, 0);
+  assert.ok(Math.abs(weightSum - 100) <= 1.2, `Expected pillar weights sum ~100%, got ${weightSum}`);
+  assert.ok(['S+', 'S', 'A+', 'A', 'B'].includes(se.grade));
+  assert.equal(se.bigPosteriorPct + se.smallPosteriorPct, 100);
+  assert.ok(se.causalU2RatePct >= 50 && se.causalU2RatePct <= 100);
+  assert.ok(se.kellyEdgePct >= 1 && se.kellyEdgePct <= 20);
+
+  // Dirichlet 9X posterior invariants
+  assert.equal(se.dirichletDigits.length, 5, 'WinGo BIG/SMALL pool has 5 digits');
+  const postSum = se.dirichletDigits.reduce((acc, d) => acc + d.posteriorPct, 0);
+  assert.ok(Math.abs(postSum - 100) <= 1.2, `Expected Dirichlet posteriors sum ~100%, got ${postSum}`);
+  assert.ok(se.pair.includes(se.singleDigit9X), 'singleDigit9X must belong to pair');
+  assert.equal(get_big_small(se.singleDigit9X, false), se.finalSize);
+
+  // Deterministic check
+  assert.equal(predA.prediction, predB.prediction);
+  assert.equal(predA.singleJackpotDigit, predB.singleJackpotDigit);
+  assert.equal(se.finalSize, predB.superEnsemble!.finalSize);
+  assert.equal(se.singleDigit9X, predB.superEnsemble!.singleDigit9X);
+
+  // Active 3x+ Dragon ride invariant in Super-Ensemble
+  const dragonNums = [8, 7, 9, 6, ...nums.slice(4)];
+  const dragonPred = jujutsu_high_winning_predictor(
+    '20261215100050102',
+    dragonNums,
+    null,
+    1,
+    8,
+    false,
+    periods,
+    [],
+    false,
+    0
+  );
+  assert.equal(dragonPred.prediction, 'BIG');
+  assert.equal(dragonPred.superEnsemble?.isDragonLocked, true);
+  assert.equal(dragonPred.superEnsemble?.finalSize, 'BIG');
+
+  // Conservative Shield cap invariant (>3 consecutive losses)
+  const shieldPred = jujutsu_high_winning_predictor(
+    '20261215100050103',
+    nums,
+    null,
+    2,
+    nums[0],
+    false,
+    periods,
+    [],
+    true,
+    4
+  );
+  assert.equal(shieldPred.conservativeMode, true);
+  assert.ok(shieldPred.confidence <= 78);
+  assert.ok((shieldPred.superEnsemble?.confidencePct ?? 0) <= 78);
+
+  // K3 Dirichlet helper check
+  const k3Dir = selectDirichletPairAndDigit('20261215001', [14, 12, 16, 11, 6, 8], 'BIG', true);
+  assert.equal(k3Dir.dirichletDigits.length, 8);
+  assert.ok(k3Dir.pair.includes(k3Dir.singleDigit9X));
+  assert.equal(get_big_small(k3Dir.singleDigit9X, true), 'BIG');
+
+  // Direct evaluateQuantumSuperEnsemble call verification
+  const directSe = evaluateQuantumSuperEnsemble({
+    period: '20261215002',
+    numsDesc: nums.slice(0, 80),
+    sizesDesc: nums.slice(0, 80).map((n) => get_big_small(n, false)),
+    currentLevel: 1,
+    isK3: false,
+    recoveryMode: false,
+    baseConsensusSize: 'BIG',
+    baseConsensusConf: 90,
+    clusterBigVotes: 14,
+    clusterSmallVotes: 6,
+    userMasterVote: 'BIG',
+  });
+  assert.equal(directSe.pillars.length, 6);
+  assert.ok(directSe.pair.includes(directSe.singleDigit9X));
+});
+
+test('6 Built-In Strategies Engine evaluates all 6 strategies, honors toggles, Dragon lock & Conservative Shield', () => {
+  const items = mergeWith500Dataset([], '30S');
+  const nums = items.slice(0, 600).map((d) => Number(d.number));
+  const periods = items.slice(0, 600).map((d) => d.issueNumber);
+
+  const predAll = jujutsu_high_winning_predictor(
+    '20261215100050901',
+    nums,
+    null,
+    1,
+    nums[0],
+    false,
+    periods,
+    [],
+    false,
+    0
+  );
+  assert.ok(predAll.builtInStrategies, 'builtInStrategies must be attached by default');
+  const bi = predAll.builtInStrategies!;
+  assert.equal(bi.enabledCount, 6);
+  assert.equal(bi.totalCount, 6);
+  assert.deepEqual(
+    bi.strategies.map((s) => s.name),
+    [
+      'Pattern Master',
+      'Frequency Analyzer',
+      'Hybrid Intelligence',
+      'Repeat Trade',
+      'Up/Down Trend',
+      'Math Calculator',
+    ]
+  );
+  const weightSum = bi.strategies.reduce((acc, s) => acc + s.weightPct, 0);
+  assert.ok(Math.abs(weightSum - 100) <= 1.2, `Expected weightSum ~100%, got ${weightSum}`);
+  assert.ok(bi.combinedCausalU2Pct >= 50 && bi.combinedCausalU2Pct <= 100);
+  assert.ok(bi.preferredPair.includes(bi.preferredSingleDigit9X));
+  assert.equal(get_big_small(bi.preferredSingleDigit9X, false), bi.consensusSize);
+
+  // Toggle subset of strategies (e.g., only Pattern Master & Math Calculator ON)
+  const partialBi = evaluateBuiltInStrategies({
+    period: '20261215100050901',
+    numsDesc: nums.slice(0, 200),
+    sizesDesc: nums.slice(0, 200).map((n) => get_big_small(n, false)),
+    currentLevel: 1,
+    isK3: false,
+    config: {
+      patternMaster: true,
+      frequencyAnalyzer: false,
+      hybridIntelligence: false,
+      repeatTrade: false,
+      upDownTrend: false,
+      mathCalculator: true,
+    },
+  });
+  assert.equal(partialBi.enabledCount, 2);
+  const enabledWeights = partialBi.strategies.filter((s) => s.enabled).reduce((a, b) => a + b.weightPct, 0);
+  const disabledWeights = partialBi.strategies.filter((s) => !s.enabled).reduce((a, b) => a + b.weightPct, 0);
+  assert.ok(Math.abs(enabledWeights - 100) <= 0.5);
+  assert.equal(disabledWeights, 0);
+
+  // Active 3x+ Dragon ride invariant
+  const dragonBi = evaluateBuiltInStrategies({
+    period: '20261215100050902',
+    numsDesc: [9, 8, 7, 6, ...nums.slice(4, 150)],
+    sizesDesc: [9, 8, 7, 6, ...nums.slice(4, 150)].map((n) => get_big_small(n, false)),
+    currentLevel: 2,
+    isK3: false,
+  });
+  assert.equal(dragonBi.consensusSize, 'BIG');
+
+  // Conservative Shield cap invariant
+  const shieldBi = evaluateBuiltInStrategies({
+    period: '20261215100050903',
+    numsDesc: nums.slice(0, 150),
+    sizesDesc: nums.slice(0, 150).map((n) => get_big_small(n, false)),
+    currentLevel: 2,
+    isK3: false,
+    conservativeMode: true,
+    intensityCap: 78,
+  });
+  assert.ok(shieldBi.consensusConfidencePct <= 78);
+});
+
+
 

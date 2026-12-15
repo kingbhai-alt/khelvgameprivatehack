@@ -2665,6 +2665,22 @@ async function startServer() {
 - Core Matrix: ${coreRows.length > 0 ? coreRows.map((c: any) => `${c.name}->${c.vote}(${c.strengthPct}%, ${c.busts}B, U2=${c.u2WinRatePct}%)`).join(' | ') : 'Active'}`
         : '12-CORE WALK-FORWARD: Active';
 
+      const se = body.superEnsembleSummary;
+      const superEnsembleBriefing = se
+        ? `6-PILLAR QUANTUM SUPER-ENSEMBLE & DIRICHLET 9X CALIBRATION:
+- Grade: ${se.entryBadge} | Alignment=${se.alignedPillars}/${se.totalPillars} -> ${se.finalSize} (${se.confidencePct}%) | Posterior: BIG ${se.bigPosteriorPct}% / SMALL ${se.smallPosteriorPct}%
+- Trailing 60-Round Causal Walk-Forward: L1=${se.causalL1RatePct}% | 1-2 LVL=${se.causalU2RatePct}% | Kelly Edge=+${se.kellyEdgePct}% | Shannon Entropy=${se.entropyScore}
+- Dirichlet 9X Top Candidates: ${Array.isArray(se.dirichletTop3) ? se.dirichletTop3.map((d: any) => `[${d.digit}]:${d.posteriorPct}%(L1Lift=${d.lag1Lift},Gap=${d.gapHazardScore})`).join(', ') : `Pair=${JSON.stringify(se.pair)}, 9X=${se.singleDigit9X}`}
+- Pillar Votes: ${Array.isArray(se.pillars) ? se.pillars.map((p: any) => `${p.id}->${p.vote}(W=${p.weightPct}%,U2=${p.trailU2Pct}%,${p.trailBusts}B)`).join(' | ') : se.powerSummary}`
+        : '';
+
+      const bi = body.builtInStrategiesSummary;
+      const builtInBriefing = bi
+        ? `6 BUILT-IN STRATEGIES ENGINE (CAUSAL 100-ROUND VERIFIED):
+- Summary: ${bi.summaryLabel} | Preferred Pair=${JSON.stringify(bi.preferredPair)} 9X=[${bi.preferredSingleDigit9X}] | Causal L1=${bi.combinedCausalL1Pct}%, 1-2 LVL=${bi.combinedCausalU2Pct}%
+- Strategies: ${Array.isArray(bi.strategies) ? bi.strategies.filter((s: any) => s.enabled).map((s: any) => `${s.name}->${s.vote}(W=${s.weightPct}%,L1=${s.trailL1Pct}%,U2=${s.trailU2Pct}%,9X=${s.preferredDigit})`).join(' | ') : 'Active'}`
+        : '';
+
       const commanderIdentity = isNvidiaReadyNow()
         ? getActiveNvidiaModelName().toUpperCase()
         : isGeminiConfigured()
@@ -2699,6 +2715,7 @@ LIVE SEQUENCE WAVE (Newest First, up to 80 Rounds):
 - ${dtrSummary}
 
 ${twelveCoreBriefing}
+${superEnsembleBriefing ? `\n${superEnsembleBriefing}` : ''}${builtInBriefing ? `\n${builtInBriefing}` : ''}
 
 3-WAY DIGITAL ROOT & QUANT ENSEMBLE:
 - Calc1 (i0+i2 root): ${userCalcDetail?.calc1?.root ?? '-'} -> ${userCalcDetail?.calc1?.vote ?? '-'}

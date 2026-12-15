@@ -23,6 +23,13 @@ import {
   PredictorTrendPatternResult,
 } from './logic/jujutsuEngine';
 import { TwelveCoreAnalysis } from './logic/twelveCoreEngine';
+import { QuantumSuperEnsembleResult } from './logic/quantumSuperEnsemble';
+import {
+  BuiltInStrategiesAnalysis,
+  BuiltInStrategyConfig,
+  loadBuiltInStrategyConfig,
+  saveBuiltInStrategyConfig,
+} from './logic/builtInStrategiesEngine';
 import { BacktestSummary } from './logic/backtestEngine';
 import { clearSession } from './services/licenseService';
 import {
@@ -98,6 +105,14 @@ export default function App() {
   const [backtestSummary, setBacktestSummary] = useState<BacktestSummary | undefined>(undefined);
   const [dtrAnalysis, setDtrAnalysis] = useState<DynamicTrendRecognitionResult | undefined>(undefined);
   const [twelveCore, setTwelveCore] = useState<TwelveCoreAnalysis | undefined>(undefined);
+  const [superEnsemble, setSuperEnsemble] = useState<QuantumSuperEnsembleResult | undefined>(undefined);
+  const [builtInStrategyConfig, setBuiltInStrategyConfig] = useState<BuiltInStrategyConfig>(() =>
+    loadBuiltInStrategyConfig()
+  );
+  const builtInStrategyConfigRef = useRef<BuiltInStrategyConfig>(builtInStrategyConfig);
+  const [builtInStrategies, setBuiltInStrategies] = useState<BuiltInStrategiesAnalysis | undefined>(
+    undefined
+  );
   const [privateNumberServer, setPrivateNumberServer] = useState<PrivateNumberServerSignal | null>(null);
   const [previousWasLoss, setPreviousWasLoss] = useState<boolean>(false);
   const [recoveryMode, setRecoveryMode] = useState<boolean>(false);
@@ -257,6 +272,8 @@ export default function App() {
     setSelfLearningState(loadedAi);
     setGeminiInsight(null);
     setPrivateNumberServer(null);
+    setSuperEnsemble(undefined);
+    setBuiltInStrategies(undefined);
     setIsGeminiLoading(false);
     roundsSinceGeminiRef.current = 99;
     lastGeminiRegimeRef.current = '';
@@ -365,7 +382,8 @@ export default function App() {
       recentPeriods,
       cachedDbPredictionsRef.current,
       nextRecovery,
-      consecutiveLossesRef.current
+      consecutiveLossesRef.current,
+      builtInStrategyConfigRef.current
     );
 
     setUserCalcDetail(nextPredObj.userCalcDetail);
@@ -387,6 +405,8 @@ export default function App() {
       curAiState,
       nextRecovery
     );
+    setSuperEnsemble(boost.superEnsemble ?? nextPredObj.superEnsemble);
+    setBuiltInStrategies(boost.builtInStrategies ?? nextPredObj.builtInStrategies);
 
     const finalPred = boost.boostedPrediction;
     const finalDigit = boost.boostedDigit;
@@ -396,6 +416,90 @@ export default function App() {
       finalPred !== nextPredObj.prediction
         ? `${boost.boostReason}${nextRecovery ? ' | RECOVERY MODE ACTIVE' : ''}`
         : nextPredObj.rule;
+
+    const updatedRecord = {
+      pred: finalPred,
+      predDigit: finalDigit,
+      singleJackpotDigit: finalDigit,
+      predNumbers: finalPair,
+      conf: finalConf,
+      rule: finalRule,
+      lossLevel: currentLossLevelRef.current,
+      period: targetPeriod,
+    };
+
+    lastActivePredictionRef.current = updatedRecord;
+    predictionHistoryMap.current.set(targetPeriod, updatedRecord);
+    setCurrentPrediction({
+      period: targetPeriod,
+      prediction: finalPred,
+      predictedDigit: finalDigit,
+      singleJackpotDigit: finalDigit,
+      singleJackpotConfidence: finalConf,
+      predictedNumbers: finalPair,
+      confidence: finalConf,
+      rule: finalRule,
+      trendPattern: nextPredObj.trendPattern,
+      conservativeMode: nextPredObj.conservativeMode,
+    });
+  };
+
+  const handleSaveBuiltInStrategies = (nextConfig: BuiltInStrategyConfig) => {
+    builtInStrategyConfigRef.current = nextConfig;
+    setBuiltInStrategyConfig(nextConfig);
+    saveBuiltInStrategyConfig(nextConfig);
+
+    if (!selectedMode || latestDrawItemsRef.current.length === 0) return;
+    const isK3 = isK3Game(selectedMode);
+    const items = latestDrawItemsRef.current;
+    const recentSlice = items.slice(0, 30000);
+    const recentNumbers = recentSlice.map((it) => Number(it.number));
+    const recentPeriods = recentSlice.map((it) => it.issueNumber);
+    const targetPeriod =
+      lastPredictedIssueRef.current || currentPrediction.period || String(Date.now());
+
+    const nextPredObj = jujutsu_high_winning_predictor(
+      targetPeriod,
+      recentNumbers,
+      currentPrediction.prediction !== '---' ? currentPrediction.prediction : null,
+      currentLossLevelRef.current,
+      lastActualDrawnRef.current,
+      isK3,
+      recentPeriods,
+      cachedDbPredictionsRef.current,
+      recoveryModeRef.current,
+      consecutiveLossesRef.current,
+      nextConfig
+    );
+
+    setUserCalcDetail(nextPredObj.userCalcDetail);
+    setClusterVotes(nextPredObj.clusterVotes);
+    setConsensusRate(nextPredObj.consensusRate);
+    setDtrAnalysis(nextPredObj.dtrAnalysis);
+    setTwelveCore(nextPredObj.twelveCore);
+    if (nextPredObj.backtestSummary) {
+      setBacktestSummary(nextPredObj.backtestSummary);
+    }
+
+    const curAiState =
+      selfLearningStateRef.current || loadSelfLearningState(selectedMode);
+    const boost = computeSelfLearningBoost(
+      nextPredObj,
+      recentNumbers,
+      currentLossLevelRef.current,
+      isK3,
+      curAiState,
+      recoveryModeRef.current
+    );
+    setSuperEnsemble(boost.superEnsemble ?? nextPredObj.superEnsemble);
+    setBuiltInStrategies(boost.builtInStrategies ?? nextPredObj.builtInStrategies);
+
+    const finalPred = boost.boostedPrediction;
+    const finalDigit = boost.boostedDigit;
+    const finalConf = boost.boostedConfidence;
+    const finalPair: [number, number] = boost.boostedPair;
+    const finalRule =
+      finalPred !== nextPredObj.prediction ? boost.boostReason : nextPredObj.rule;
 
     const updatedRecord = {
       pred: finalPred,
@@ -824,7 +928,8 @@ export default function App() {
             recentPeriods,
             cachedDbPredictions,
             recoveryModeRef.current,
-            consecutiveLossesRef.current
+            consecutiveLossesRef.current,
+            builtInStrategyConfigRef.current
           );
 
           setUserCalcDetail(nextPredObj.userCalcDetail);
@@ -862,6 +967,11 @@ export default function App() {
             curAiState,
             recoveryModeRef.current
           );
+          const activeSuperEnsemble = boost.superEnsemble ?? nextPredObj.superEnsemble;
+          const activeBuiltInStrategies =
+            boost.builtInStrategies ?? nextPredObj.builtInStrategies;
+          setSuperEnsemble(activeSuperEnsemble);
+          setBuiltInStrategies(activeBuiltInStrategies);
 
           basePredByPeriodRef.current.set(nextIssueNum, {
             basePred: nextPredObj.prediction,
@@ -997,6 +1107,42 @@ export default function App() {
                     busts: c.busts,
                     u2WinRatePct: c.u2WinRatePct,
                   })),
+                }
+              : undefined,
+            superEnsembleSummary: activeSuperEnsemble
+              ? {
+                  finalSize: activeSuperEnsemble.finalSize,
+                  pair: activeSuperEnsemble.pair,
+                  singleDigit9X: activeSuperEnsemble.singleDigit9X,
+                  confidencePct: activeSuperEnsemble.confidencePct,
+                  grade: activeSuperEnsemble.grade,
+                  entryBadge: activeSuperEnsemble.entryBadge,
+                  alignedPillars: activeSuperEnsemble.alignedPillars,
+                  totalPillars: activeSuperEnsemble.totalPillars,
+                  bigPosteriorPct: activeSuperEnsemble.bigPosteriorPct,
+                  smallPosteriorPct: activeSuperEnsemble.smallPosteriorPct,
+                  causalL1RatePct: activeSuperEnsemble.causalL1RatePct,
+                  causalU2RatePct: activeSuperEnsemble.causalU2RatePct,
+                  kellyEdgePct: activeSuperEnsemble.kellyEdgePct,
+                  entropyScore: activeSuperEnsemble.entropyScore,
+                  pillars: activeSuperEnsemble.pillars,
+                  powerSummary: activeSuperEnsemble.powerSummary,
+                  dirichletTop3: activeSuperEnsemble.dirichletDigits.slice(0, 3),
+                }
+              : undefined,
+            builtInStrategiesSummary: activeBuiltInStrategies
+              ? {
+                  enabledCount: activeBuiltInStrategies.enabledCount,
+                  totalCount: activeBuiltInStrategies.totalCount,
+                  consensusSize: activeBuiltInStrategies.consensusSize,
+                  consensusConfidencePct: activeBuiltInStrategies.consensusConfidencePct,
+                  alignedCount: activeBuiltInStrategies.alignedCount,
+                  combinedCausalL1Pct: activeBuiltInStrategies.combinedCausalL1Pct,
+                  combinedCausalU2Pct: activeBuiltInStrategies.combinedCausalU2Pct,
+                  preferredPair: activeBuiltInStrategies.preferredPair,
+                  preferredSingleDigit9X: activeBuiltInStrategies.preferredSingleDigit9X,
+                  strategies: activeBuiltInStrategies.strategies,
+                  summaryLabel: activeBuiltInStrategies.summaryLabel,
                 }
               : undefined,
             userCalcDetail: nextPredObj.userCalcDetail,
@@ -1280,6 +1426,10 @@ export default function App() {
             backtestSummary={backtestSummary}
             dtrAnalysis={dtrAnalysis}
             twelveCore={twelveCore}
+            superEnsemble={superEnsemble}
+            builtInStrategies={builtInStrategies}
+            builtInStrategyConfig={builtInStrategyConfig}
+            onSaveBuiltInStrategies={handleSaveBuiltInStrategies}
             privateNumberServer={privateNumberServer}
             gameMode={selectedMode}
             initialTab={initialWorkspaceTab}

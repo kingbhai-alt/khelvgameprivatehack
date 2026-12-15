@@ -5,6 +5,11 @@ import {
   get_big_small,
   selectBestPairAndSingleDigit,
 } from './jujutsuEngine';
+import {
+  QuantumSuperEnsembleResult,
+  selectDirichletPairAndDigit,
+} from './quantumSuperEnsemble';
+import { BuiltInStrategiesAnalysis } from './builtInStrategiesEngine';
 
 export type PatternRegime =
   | 'DRAGON_3+'
@@ -73,6 +78,8 @@ export interface SelfLearningBoostResult {
   boostReason: string;
   under2ConfidenceScore: number;
   sideReliability: { bigWinP: number; smallWinP: number };
+  superEnsemble?: QuantumSuperEnsembleResult;
+  builtInStrategies?: BuiltInStrategiesAnalysis;
 }
 
 const STORAGE_PREFIX = 'khelv_ai_self_learn_v1_';
@@ -315,6 +322,20 @@ export function computeSelfLearningBoost(
           w: (tc.consensusStrengthPct / 45) * (tc.zeroDoubleLossCores.length >= 2 ? 1.45 : 1.15),
         });
       }
+      if (basePred.superEnsemble) {
+        const se = basePred.superEnsemble;
+        rawL1Pool.push({
+          v: se.finalSize,
+          w: (se.causalU2RatePct / 46) * (se.alignedPillars >= 5 ? 1.55 : 1.15),
+        });
+      }
+      if (basePred.builtInStrategies && basePred.builtInStrategies.enabledCount > 0) {
+        const bi = basePred.builtInStrategies;
+        rawL1Pool.push({
+          v: bi.consensusSize,
+          w: (bi.combinedCausalU2Pct / 48) * (0.85 + (bi.enabledCount / 6) * 0.65),
+        });
+      }
       const l1Pool = rawL1Pool.filter((item) => !item.id || !prunedIds.has(item.id));
       let bW = 0;
       let sW = 0;
@@ -452,6 +473,20 @@ export function computeSelfLearningBoost(
         if (tc.l2FixDirection === 'BIG') bScore += l2FixScore;
         else sScore += l2FixScore;
       }
+      if (basePred.superEnsemble) {
+        const se = basePred.superEnsemble;
+        const seL2Score =
+          (se.causalU2RatePct / 100) * (se.alignedPillars >= 5 ? 2.1 : 1.35);
+        if (se.finalSize === 'BIG') bScore += seL2Score;
+        else sScore += seL2Score;
+      }
+      if (basePred.builtInStrategies && basePred.builtInStrategies.enabledCount > 0) {
+        const bi = basePred.builtInStrategies;
+        const biL2Score =
+          (bi.combinedCausalU2Pct / 100) * (0.9 + (bi.enabledCount / 6) * 0.95);
+        if (bi.consensusSize === 'BIG') bScore += biL2Score;
+        else sScore += biL2Score;
+      }
       if (recoveryMode && matrix3To10) {
         if (matrix3To10.recoveryShiftSize === 'BIG') bScore += 0.65;
         else sScore += 0.65;
@@ -556,15 +591,35 @@ export function computeSelfLearningBoost(
     boostedDigit = boostedPair.includes(basePred.singleJackpotDigit)
       ? basePred.singleJackpotDigit
       : boostedPair[0];
+  } else if (
+    basePred.superEnsemble &&
+    basePred.superEnsemble.finalSize === boostedPrediction &&
+    eligiblePool.includes(basePred.superEnsemble.pair[0]) &&
+    eligiblePool.includes(basePred.superEnsemble.pair[1])
+  ) {
+    boostedPair = basePred.superEnsemble.pair;
+    boostedDigit = boostedPair.includes(basePred.superEnsemble.singleDigit9X)
+      ? basePred.superEnsemble.singleDigit9X
+      : boostedPair[0];
   } else {
+    const dirichlet = selectDirichletPairAndDigit(
+      basePred.superEnsemble ? String(histNumsDesc[0] ?? '0') : '0',
+      histNumsDesc,
+      boostedPrediction,
+      isK3,
+      basePred.backtestSummary,
+      basePred.privateNumberServer
+    );
     const selected = selectBestPairAndSingleDigit(
       boostedPrediction,
       histNumsDesc,
       basePred.backtestSummary?.digitProbabilities,
       isK3
     );
-    boostedPair = selected.pair;
-    boostedDigit = selected.singleDigit;
+    boostedPair = dirichlet.pair || selected.pair;
+    boostedDigit = boostedPair.includes(dirichlet.singleDigit9X)
+      ? dirichlet.singleDigit9X
+      : selected.singleDigit;
   }
 
   const regimeStat = state.regimeStats[patternFeatures.regime];
@@ -602,6 +657,8 @@ export function computeSelfLearningBoost(
       bigWinP: Math.round(bigWinP * 100),
       smallWinP: Math.round(smallWinP * 100),
     },
+    superEnsemble: basePred.superEnsemble,
+    builtInStrategies: basePred.builtInStrategies,
   };
 }
 

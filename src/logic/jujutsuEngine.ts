@@ -38,6 +38,15 @@ import {
   computePrivateNumberServerSignal,
   PrivateNumberServerSignal,
 } from './privateNumberServer';
+import {
+  evaluateQuantumSuperEnsemble,
+  QuantumSuperEnsembleResult,
+} from './quantumSuperEnsemble';
+import {
+  BuiltInStrategiesAnalysis,
+  BuiltInStrategyConfig,
+  evaluateBuiltInStrategies,
+} from './builtInStrategiesEngine';
 
 export type PredictionResult = 'BIG' | 'SMALL';
 
@@ -161,6 +170,8 @@ export interface JujutsuPrediction {
   highWinVerification?: HighWinVerificationReport;
   twelveCore?: TwelveCoreAnalysis;
   privateNumberServer?: PrivateNumberServerSignal;
+  superEnsemble?: QuantumSuperEnsembleResult;
+  builtInStrategies?: BuiltInStrategiesAnalysis;
 }
 
 // Helper: Python-style modulo for BigInt
@@ -853,7 +864,8 @@ export function jujutsu_high_winning_predictor(
   periodList?: string[],
   pastDbPredictions: DbPredictionFeedback[] = [],
   recoveryMode: boolean = false,
-  consecutiveLosses: number = 0
+  consecutiveLosses: number = 0,
+  builtInStrategyConfig?: Partial<BuiltInStrategyConfig>
 ): JujutsuPrediction {
   let pBig = 0n;
   try {
@@ -1801,18 +1813,85 @@ export function jujutsu_high_winning_predictor(
   const twelveCoreTag = ` | 12-CORE U2:${twelveCore.twoLevelFixRatePct}% (${Math.max(twelveCore.bigVotes, twelveCore.smallVotes)}/12 ${twelveCore.consensusDirection})`;
   const rule = `BLACK PANTHER (${backtestSummary.datasetSize} DB Rounds${dbTag}${dtrTag}${recoveryTag}${conservativeTag}${hwTag}${twelveCoreTag} | ${backtestSummary.bestStrategyName} ${backtestSummary.bestUnder2FixRate}% 1-2 LVL) [L${currentLevel}]`;
 
-  const finalConfidence = trendPattern.conservativeMode
+  const baseFinalConfidence = trendPattern.conservativeMode
     ? Math.min(trendPattern.intensityCap, Math.max(consensusRate, dtrAnalysis.winProbabilityThreshold))
     : Math.max(consensusRate, dtrAnalysis.winProbabilityThreshold);
 
+  const builtInStrategies = evaluateBuiltInStrategies({
+    period: String(period_number),
+    numsDesc: rawInts,
+    sizesDesc: sizes,
+    currentLevel,
+    isK3,
+    config: builtInStrategyConfig,
+    conservativeMode: trendPattern.conservativeMode,
+    intensityCap: trendPattern.intensityCap,
+    userCalcMasterVote: userCalcDetail.masterVote,
+    backtestSummary,
+    twelveCore,
+  });
+
+  const superEnsemble = evaluateQuantumSuperEnsemble({
+    period: String(period_number),
+    numsDesc: rawInts,
+    sizesDesc: sizes,
+    currentLevel,
+    isK3,
+    recoveryMode: effectiveRecovery,
+    baseConsensusSize: finalPrediction,
+    baseConsensusConf: baseFinalConfidence,
+    conservativeMode: trendPattern.conservativeMode,
+    intensityCap: trendPattern.intensityCap,
+    clusterBigVotes: weightedBigVotes,
+    clusterSmallVotes: weightedSmallVotes,
+    userMasterVote: userCalcDetail.masterVote,
+    backtestSummary,
+    twelveCore,
+    patternMatrix3To10,
+    sequenceMining: backtestSummary.sequenceMining,
+    privateNumberServer,
+    builtInStrategies,
+  });
+
+  let powerPrediction: PredictionResult = finalPrediction;
+  let powerPair: [number, number] = finalPair;
+  let powerDigit: number = singleJackpotDigit;
+  let powerConfidence: number = baseFinalConfidence;
+
+  if (dtrAnalysis.streakLength >= 3) {
+    powerPrediction = sizes[0] || finalPrediction;
+    powerPair =
+      superEnsemble.finalSize === powerPrediction ? superEnsemble.pair : finalPair;
+    powerDigit = powerPair.includes(superEnsemble.singleDigit9X)
+      ? superEnsemble.singleDigit9X
+      : powerPair.includes(singleJackpotDigit)
+      ? singleJackpotDigit
+      : powerPair[0];
+  } else if (
+    !trendPattern.conservativeMode &&
+    superEnsemble.alignedPillars >= 5 &&
+    Math.abs(superEnsemble.bigPosteriorPct - superEnsemble.smallPosteriorPct) >= 24
+  ) {
+    powerPrediction = superEnsemble.finalSize;
+    powerPair = superEnsemble.pair;
+    powerDigit = superEnsemble.singleDigit9X;
+    powerConfidence = Math.max(baseFinalConfidence, superEnsemble.confidencePct);
+  } else if (superEnsemble.finalSize === finalPrediction) {
+    powerPair = superEnsemble.pair;
+    powerDigit = superEnsemble.singleDigit9X;
+    powerConfidence = trendPattern.conservativeMode
+      ? Math.min(trendPattern.intensityCap, Math.max(baseFinalConfidence, superEnsemble.confidencePct))
+      : Math.max(baseFinalConfidence, superEnsemble.confidencePct);
+  }
+
   return {
-    prediction: finalPrediction,
-    predictedDigit: singleJackpotDigit,
-    singleJackpotDigit,
+    prediction: powerPrediction,
+    predictedDigit: powerDigit,
+    singleJackpotDigit: powerDigit,
     singleJackpotConfidence,
-    predictedNumbers: finalPair,
-    confidence: finalConfidence,
-    rule,
+    predictedNumbers: powerPair,
+    confidence: powerConfidence,
+    rule: `${rule} | ${superEnsemble.entryBadge} (${superEnsemble.alignedPillars}/6) | ${builtInStrategies.enabledCount}/6 BI`,
     clusterVotes: votes,
     consensusRate,
     currentLevel,
@@ -1828,6 +1907,8 @@ export function jujutsu_high_winning_predictor(
     highWinVerification: backtestSummary.highWinVerification,
     twelveCore,
     privateNumberServer,
+    superEnsemble,
+    builtInStrategies,
   };
 }
 
