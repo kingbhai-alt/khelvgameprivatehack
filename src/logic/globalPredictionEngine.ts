@@ -38,6 +38,7 @@ import { PrivateNumberServerSignal } from './privateNumberServer';
 import { QuantumSuperEnsembleResult } from './quantumSuperEnsemble';
 import { SequenceMiningReport } from './sequenceMining';
 import { TwelveCoreAnalysis } from './twelveCoreEngine';
+import { MegaQuantum2MResult } from './megaQuantum2MEngine';
 import {
   computeSelfLearningBoost,
   createInitialSelfLearningState,
@@ -92,6 +93,7 @@ export interface GlobalLockedPrediction {
   privateNumberServer: PrivateNumberServerSignal | null;
   superEnsemble?: QuantumSuperEnsembleResult;
   builtInStrategies?: BuiltInStrategiesAnalysis;
+  megaEngine?: MegaQuantum2MResult;
   trendPattern?: PredictorTrendPatternResult;
   patternFeatures: PatternFeatures;
   basePrediction: PredictionResult;
@@ -410,6 +412,7 @@ export class GlobalPredictionCoordinator {
       privateNumberServer: syncedPns,
       superEnsemble: boost.superEnsemble ?? nextPredObj.superEnsemble,
       builtInStrategies: boost.builtInStrategies ?? nextPredObj.builtInStrategies,
+      megaEngine: boost.megaEngine ?? nextPredObj.megaEngine,
       trendPattern: nextPredObj.trendPattern,
       patternFeatures: boost.patternFeatures,
       basePrediction: nextPredObj.prediction,

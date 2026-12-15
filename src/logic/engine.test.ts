@@ -25,6 +25,11 @@ import {
   selectDirichletPairAndDigit,
 } from './quantumSuperEnsemble';
 import { evaluateBuiltInStrategies } from './builtInStrategiesEngine';
+import {
+  evaluateMegaQuantum2MEngine,
+  MEGA_TOTAL_PATTERN_LATTICE,
+  MEGA_TOTAL_CALCULATIONS,
+} from './megaQuantum2MEngine';
 import { calculatePatternMomentumData } from './patternMomentumCalculator';
 import { calculateMarketVolatilityMatrix } from './marketVolatilityCalculator';
 import {
@@ -1543,6 +1548,125 @@ test('GlobalPredictionCoordinator enforces identical prediction across browsers,
   assert.equal(afterRestart.locked.prediction, b1Next.locked.prediction);
   assert.deepEqual(afterRestart.locked.predictedNumbers, b1Next.locked.predictedNumbers);
 });
+
+test('MegaQuantum2MEngine evaluates 2,097,150 Pattern Lattice (L1-20), 2,040,000 Calcs (12 families), 16 Algos & 26 Patterns deterministically and fast', () => {
+  const items = mergeWith500Dataset([], '30S');
+  const nums = items.map((d) => Number(d.number));
+  const periods = items.map((d) => d.issueNumber);
+
+  // 1. Direct evaluation & performance benchmark on full 20K+ history
+  const t0 = performance.now();
+  const megaA = evaluateMegaQuantum2MEngine({
+    period: '20261215100059001',
+    numsDesc: nums,
+    currentLevel: 1,
+    isK3: false,
+  });
+  const elapsedMs = performance.now() - t0;
+  assert.ok(elapsedMs < 200, `Expected megaEngine < 200ms on full corpus, took ${elapsedMs.toFixed(1)}ms`);
+
+  const megaB = evaluateMegaQuantum2MEngine({
+    period: '20261215100059001',
+    numsDesc: nums,
+    currentLevel: 1,
+    isK3: false,
+  });
+
+  // 2. Verify exact 2,097,150 Pattern Lattice & 2,040,000 Calc totals
+  assert.equal(megaA.totalPatternLattice, MEGA_TOTAL_PATTERN_LATTICE);
+  assert.equal(megaA.totalPatternLattice, 2_097_150);
+  assert.equal(megaA.patternMatches.length, 20);
+  const latticeSum = megaA.patternMatches.reduce((acc, m) => acc + m.spaceSize, 0);
+  assert.equal(latticeSum, 2_097_150);
+
+  assert.equal(megaA.totalCalculations, MEGA_TOTAL_CALCULATIONS);
+  assert.equal(megaA.totalCalculations, 2_040_000);
+  assert.equal(megaA.calcFamilies.length, 12);
+  for (const fam of megaA.calcFamilies) {
+    assert.equal(fam.opsCount, 170_000);
+    assert.equal(fam.bigVotes + fam.smallVotes, 170_000);
+  }
+
+  // 3. Verify 16 Quant Algo Methods & normalized weights
+  assert.equal(megaA.totalAlgoMethods, 16);
+  assert.equal(megaA.algoMethods.length, 16);
+  const algoWeightSum = megaA.algoMethods.reduce((acc, a) => acc + a.weightPct, 0);
+  assert.ok(Math.abs(algoWeightSum - 100) <= 2.0, `Expected algo weightSum ~100%, got ${algoWeightSum}`);
+  assert.ok(megaA.namedPatterns.length >= 24, `Expected >=24 named patterns, got ${megaA.namedPatterns.length}`);
+
+  // 4. Pair & 9X single digit consistency + determinism
+  assert.ok(megaA.pair.includes(megaA.singleDigit9X));
+  assert.equal(get_big_small(megaA.singleDigit9X, false), megaA.finalSize);
+  assert.equal(megaA.finalSize, megaB.finalSize);
+  assert.equal(megaA.singleDigit9X, megaB.singleDigit9X);
+  assert.deepEqual(megaA.pair, megaB.pair);
+
+  // 5. Named pattern detection checks (Mirror-5 AABAA: [8,7,2,6,9] -> BIG,BIG,SMALL,BIG,BIG)
+  const mirrorNums = [8, 7, 2, 6, 9, ...nums.slice(5, 180)];
+  const mirrorMega = evaluateMegaQuantum2MEngine({
+    period: '20261215100059002',
+    numsDesc: mirrorNums,
+    currentLevel: 1,
+    isK3: false,
+  });
+  const mirror5Signal = mirrorMega.namedPatterns.find((p) => p.id === 'MIRROR_5');
+  assert.equal(mirror5Signal?.detected, true);
+
+  // 6. Active 3x+ Dragon ride invariant
+  const dragonNums = [1, 3, 2, 0, ...nums.slice(4, 250)];
+  const dragonMega = evaluateMegaQuantum2MEngine({
+    period: '20261215100059003',
+    numsDesc: dragonNums,
+    currentLevel: 2,
+    isK3: false,
+  });
+  assert.equal(dragonMega.isDragonLocked, true);
+  assert.equal(dragonMega.finalSize, 'SMALL');
+
+  // 7. Conservative Shield confidence cap invariant
+  const shieldMega = evaluateMegaQuantum2MEngine({
+    period: '20261215100059004',
+    numsDesc: nums.slice(0, 300),
+    currentLevel: 2,
+    isK3: false,
+    conservativeMode: true,
+    intensityCap: 78,
+  });
+  assert.ok(shieldMega.confidencePct <= 78);
+
+  // 8. Full jujutsu_high_winning_predictor + GlobalPredictionCoordinator integration
+  const pred = jujutsu_high_winning_predictor(
+    '20261215100059005',
+    nums.slice(0, 600),
+    null,
+    1,
+    nums[0],
+    false,
+    periods.slice(0, 600),
+    [],
+    false,
+    0
+  );
+  assert.ok(pred.megaEngine, 'megaEngine must be attached to jujutsu prediction');
+  assert.equal(pred.megaEngine!.totalPatternLattice, 2_097_150);
+  assert.equal(pred.megaEngine!.totalCalculations, 2_040_000);
+
+  const coord = new GlobalPredictionCoordinator();
+  const g1 = coord.resolveOrGetPrediction({
+    mode: '30S',
+    drawsDesc: items.slice(0, 600),
+    isK3: false,
+  });
+  const g2 = coord.resolveOrGetPrediction({
+    mode: '30S',
+    drawsDesc: items.slice(0, 600),
+    isK3: false,
+  });
+  assert.ok(g1.locked.megaEngine);
+  assert.equal(g1.locked.megaEngine!.finalSize, g2.locked.megaEngine!.finalSize);
+  assert.equal(g1.locked.megaEngine!.singleDigit9X, g2.locked.megaEngine!.singleDigit9X);
+});
+
 
 
 

@@ -7,6 +7,7 @@ import {
 import { PrivateNumberServerSignal } from '../logic/privateNumberServer';
 import { QuantumSuperEnsembleResult } from '../logic/quantumSuperEnsemble';
 import { BuiltInStrategiesAnalysis } from '../logic/builtInStrategiesEngine';
+import { MegaQuantum2MResult } from '../logic/megaQuantum2MEngine';
 
 export type { PrivateNumberServerSignal };
 
@@ -94,6 +95,28 @@ export interface GeminiPredictionPayload {
     | 'strategies'
     | 'summaryLabel'
   >;
+  megaEngineSummary?: Pick<
+    MegaQuantum2MResult,
+    | 'totalPatternLattice'
+    | 'totalCalculations'
+    | 'totalAlgoMethods'
+    | 'activeNamedPatternsCount'
+    | 'finalSize'
+    | 'pair'
+    | 'singleDigit9X'
+    | 'confidencePct'
+    | 'bigPosteriorPct'
+    | 'smallPosteriorPct'
+    | 'causalL1RatePct'
+    | 'causalU2RatePct'
+    | 'dominantPatternLength'
+    | 'dominantPatternCode'
+    | 'dominantPatternSamples'
+    | 'alignedAlgosCount'
+    | 'summaryLabel'
+  > & {
+    activeNamedPatterns: string[];
+  };
   userCalcDetail?: UserCalculationDetail;
   backtestSummary?: Pick<
     BacktestSummary,

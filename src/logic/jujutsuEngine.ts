@@ -47,6 +47,10 @@ import {
   BuiltInStrategyConfig,
   evaluateBuiltInStrategies,
 } from './builtInStrategiesEngine';
+import {
+  evaluateMegaQuantum2MEngine,
+  MegaQuantum2MResult,
+} from './megaQuantum2MEngine';
 
 export type PredictionResult = 'BIG' | 'SMALL';
 
@@ -172,6 +176,7 @@ export interface JujutsuPrediction {
   privateNumberServer?: PrivateNumberServerSignal;
   superEnsemble?: QuantumSuperEnsembleResult;
   builtInStrategies?: BuiltInStrategiesAnalysis;
+  megaEngine?: MegaQuantum2MResult;
 }
 
 // Helper: Python-style modulo for BigInt
@@ -1853,6 +1858,17 @@ export function jujutsu_high_winning_predictor(
     builtInStrategies,
   });
 
+  const megaEngine = evaluateMegaQuantum2MEngine({
+    period: String(period_number),
+    numsDesc: rawInts,
+    sizesDesc: sizes,
+    currentLevel,
+    isK3,
+    recoveryMode: effectiveRecovery,
+    conservativeMode: trendPattern.conservativeMode,
+    intensityCap: trendPattern.intensityCap,
+  });
+
   let powerPrediction: PredictionResult = finalPrediction;
   let powerPair: [number, number] = finalPair;
   let powerDigit: number = singleJackpotDigit;
@@ -1861,12 +1877,28 @@ export function jujutsu_high_winning_predictor(
   if (dtrAnalysis.streakLength >= 3) {
     powerPrediction = sizes[0] || finalPrediction;
     powerPair =
-      superEnsemble.finalSize === powerPrediction ? superEnsemble.pair : finalPair;
-    powerDigit = powerPair.includes(superEnsemble.singleDigit9X)
+      megaEngine.finalSize === powerPrediction && megaEngine.alignedAlgosCount >= 11
+        ? megaEngine.pair
+        : superEnsemble.finalSize === powerPrediction
+        ? superEnsemble.pair
+        : finalPair;
+    powerDigit = powerPair.includes(megaEngine.singleDigit9X)
+      ? megaEngine.singleDigit9X
+      : powerPair.includes(superEnsemble.singleDigit9X)
       ? superEnsemble.singleDigit9X
       : powerPair.includes(singleJackpotDigit)
       ? singleJackpotDigit
       : powerPair[0];
+  } else if (
+    !trendPattern.conservativeMode &&
+    megaEngine.alignedAlgosCount >= 12 &&
+    superEnsemble.finalSize === megaEngine.finalSize &&
+    Math.abs(megaEngine.bigPosteriorPct - megaEngine.smallPosteriorPct) >= 16
+  ) {
+    powerPrediction = megaEngine.finalSize;
+    powerPair = megaEngine.pair;
+    powerDigit = megaEngine.singleDigit9X;
+    powerConfidence = Math.max(baseFinalConfidence, superEnsemble.confidencePct, megaEngine.confidencePct);
   } else if (
     !trendPattern.conservativeMode &&
     superEnsemble.alignedPillars >= 5 &&
@@ -1877,8 +1909,15 @@ export function jujutsu_high_winning_predictor(
     powerDigit = superEnsemble.singleDigit9X;
     powerConfidence = Math.max(baseFinalConfidence, superEnsemble.confidencePct);
   } else if (superEnsemble.finalSize === finalPrediction) {
-    powerPair = superEnsemble.pair;
-    powerDigit = superEnsemble.singleDigit9X;
+    powerPair =
+      megaEngine.finalSize === finalPrediction && megaEngine.alignedAlgosCount >= 11
+        ? megaEngine.pair
+        : superEnsemble.pair;
+    powerDigit = powerPair.includes(megaEngine.singleDigit9X)
+      ? megaEngine.singleDigit9X
+      : powerPair.includes(superEnsemble.singleDigit9X)
+      ? superEnsemble.singleDigit9X
+      : powerPair[0];
     powerConfidence = trendPattern.conservativeMode
       ? Math.min(trendPattern.intensityCap, Math.max(baseFinalConfidence, superEnsemble.confidencePct))
       : Math.max(baseFinalConfidence, superEnsemble.confidencePct);
@@ -1891,7 +1930,7 @@ export function jujutsu_high_winning_predictor(
     singleJackpotConfidence,
     predictedNumbers: powerPair,
     confidence: powerConfidence,
-    rule: `${rule} | ${superEnsemble.entryBadge} (${superEnsemble.alignedPillars}/6) | ${builtInStrategies.enabledCount}/6 BI`,
+    rule: `${rule} | ${superEnsemble.entryBadge} (${superEnsemble.alignedPillars}/6) | ${builtInStrategies.enabledCount}/6 BI | 2.09M+2.04M (${megaEngine.alignedAlgosCount}/16)`,
     clusterVotes: votes,
     consensusRate,
     currentLevel,
@@ -1909,6 +1948,7 @@ export function jujutsu_high_winning_predictor(
     privateNumberServer,
     superEnsemble,
     builtInStrategies,
+    megaEngine,
   };
 }
 

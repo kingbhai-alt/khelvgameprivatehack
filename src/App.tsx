@@ -30,6 +30,7 @@ import {
   loadBuiltInStrategyConfig,
   saveBuiltInStrategyConfig,
 } from './logic/builtInStrategiesEngine';
+import { MegaQuantum2MResult } from './logic/megaQuantum2MEngine';
 import { BacktestSummary } from './logic/backtestEngine';
 import { clearSession } from './services/licenseService';
 import {
@@ -121,6 +122,7 @@ export default function App() {
   const [builtInStrategies, setBuiltInStrategies] = useState<BuiltInStrategiesAnalysis | undefined>(
     undefined
   );
+  const [megaEngine, setMegaEngine] = useState<MegaQuantum2MResult | undefined>(undefined);
   const [privateNumberServer, setPrivateNumberServer] = useState<PrivateNumberServerSignal | null>(null);
   const [previousWasLoss, setPreviousWasLoss] = useState<boolean>(false);
   const [recoveryMode, setRecoveryMode] = useState<boolean>(false);
@@ -369,6 +371,7 @@ export default function App() {
     if (locked.backtestSummary) setBacktestSummary(locked.backtestSummary);
     if (locked.superEnsemble) setSuperEnsemble(locked.superEnsemble);
     if (locked.builtInStrategies) setBuiltInStrategies(locked.builtInStrategies);
+    if (locked.megaEngine) setMegaEngine(locked.megaEngine);
     if (locked.privateNumberServer) {
       setPrivateNumberServer(locked.privateNumberServer);
     }
@@ -527,6 +530,7 @@ export default function App() {
     );
     setSuperEnsemble(boost.superEnsemble ?? nextPredObj.superEnsemble);
     setBuiltInStrategies(boost.builtInStrategies ?? nextPredObj.builtInStrategies);
+    setMegaEngine(boost.megaEngine ?? nextPredObj.megaEngine);
 
     const finalPred = boost.boostedPrediction;
     const finalDigit = boost.boostedDigit;
@@ -622,6 +626,7 @@ export default function App() {
     );
     setSuperEnsemble(boost.superEnsemble ?? nextPredObj.superEnsemble);
     setBuiltInStrategies(boost.builtInStrategies ?? nextPredObj.builtInStrategies);
+    setMegaEngine(boost.megaEngine ?? nextPredObj.megaEngine);
 
     const finalPred = boost.boostedPrediction;
     const finalDigit = boost.boostedDigit;
@@ -1090,36 +1095,38 @@ export default function App() {
           let activeUserCalcDetail: UserCalculationDetail | undefined;
           let activeDtrAnalysis: DynamicTrendRecognitionResult | undefined;
           let activeTwelveCore: TwelveCoreAnalysis | undefined;
-          let activeSuperEnsemble: QuantumSuperEnsembleResult | undefined;
-          let activeBuiltInStrategies: BuiltInStrategiesAnalysis | undefined;
-          let activeSelfLearnedReason: string;
+            let activeSuperEnsemble: QuantumSuperEnsembleResult | undefined;
+            let activeBuiltInStrategies: BuiltInStrategiesAnalysis | undefined;
+            let activeMegaEngine: MegaQuantum2MResult | undefined;
+            let activeSelfLearnedReason: string;
 
-          if (globalPred && globalPred.targetPeriod === nextIssueNum) {
-            applyGlobalLockedToUi(globalPred, {
-              strategyConfig: globalRes?.strategyConfig,
-              selfLearning: globalRes?.selfLearningState,
-              triggerDecode: true,
-            });
-            curAiState =
-              globalRes?.selfLearningState ||
-              selfLearningStateRef.current ||
-              loadSelfLearningState(selectedMode);
-            finalInitialPred = globalPred.selfLearnedPrediction || globalPred.prediction;
-            finalInitialDigit = globalPred.selfLearnedDigit ?? globalPred.singleJackpotDigit;
-            finalInitialConf = globalPred.confidence;
-            finalInitialPair = globalPred.selfLearnedPair || globalPred.predictedNumbers;
-            finalInitialRule = globalPred.rule;
-            activePatternFeatures = globalPred.patternFeatures;
-            activeBasePred = globalPred.basePrediction;
-            activeTrendPatternName = globalPred.trendPattern?.pattern || 'NEUTRAL';
-            activeConservativeMode = globalPred.conservativeMode;
-            activeBacktestSummary = globalPred.backtestSummary;
-            activeUserCalcDetail = globalPred.userCalcDetail;
-            activeDtrAnalysis = globalPred.dtrAnalysis;
-            activeTwelveCore = globalPred.twelveCore;
-            activeSuperEnsemble = globalPred.superEnsemble;
-            activeBuiltInStrategies = globalPred.builtInStrategies;
-            activeSelfLearnedReason = globalPred.selfLearnedReason;
+            if (globalPred && globalPred.targetPeriod === nextIssueNum) {
+              applyGlobalLockedToUi(globalPred, {
+                strategyConfig: globalRes?.strategyConfig,
+                selfLearning: globalRes?.selfLearningState,
+                triggerDecode: true,
+              });
+              curAiState =
+                globalRes?.selfLearningState ||
+                selfLearningStateRef.current ||
+                loadSelfLearningState(selectedMode);
+              finalInitialPred = globalPred.selfLearnedPrediction || globalPred.prediction;
+              finalInitialDigit = globalPred.selfLearnedDigit ?? globalPred.singleJackpotDigit;
+              finalInitialConf = globalPred.confidence;
+              finalInitialPair = globalPred.selfLearnedPair || globalPred.predictedNumbers;
+              finalInitialRule = globalPred.rule;
+              activePatternFeatures = globalPred.patternFeatures;
+              activeBasePred = globalPred.basePrediction;
+              activeTrendPatternName = globalPred.trendPattern?.pattern || 'NEUTRAL';
+              activeConservativeMode = globalPred.conservativeMode;
+              activeBacktestSummary = globalPred.backtestSummary;
+              activeUserCalcDetail = globalPred.userCalcDetail;
+              activeDtrAnalysis = globalPred.dtrAnalysis;
+              activeTwelveCore = globalPred.twelveCore;
+              activeSuperEnsemble = globalPred.superEnsemble;
+              activeBuiltInStrategies = globalPred.builtInStrategies;
+              activeMegaEngine = globalPred.megaEngine;
+              activeSelfLearnedReason = globalPred.selfLearnedReason;
           } else {
             lastPredictedIssueRef.current = nextIssueNum;
             const nextPredObj = jujutsu_high_winning_predictor(
@@ -1163,8 +1170,10 @@ export default function App() {
             activeSuperEnsemble = boost.superEnsemble ?? nextPredObj.superEnsemble;
             activeBuiltInStrategies =
               boost.builtInStrategies ?? nextPredObj.builtInStrategies;
+            activeMegaEngine = boost.megaEngine ?? nextPredObj.megaEngine;
             setSuperEnsemble(activeSuperEnsemble);
             setBuiltInStrategies(activeBuiltInStrategies);
+            setMegaEngine(activeMegaEngine);
 
             basePredByPeriodRef.current.set(nextIssueNum, {
               basePred: nextPredObj.prediction,
@@ -1358,6 +1367,30 @@ export default function App() {
                   preferredSingleDigit9X: activeBuiltInStrategies.preferredSingleDigit9X,
                   strategies: activeBuiltInStrategies.strategies,
                   summaryLabel: activeBuiltInStrategies.summaryLabel,
+                }
+              : undefined,
+            megaEngineSummary: activeMegaEngine
+              ? {
+                  totalPatternLattice: activeMegaEngine.totalPatternLattice,
+                  totalCalculations: activeMegaEngine.totalCalculations,
+                  totalAlgoMethods: activeMegaEngine.totalAlgoMethods,
+                  activeNamedPatternsCount: activeMegaEngine.activeNamedPatternsCount,
+                  finalSize: activeMegaEngine.finalSize,
+                  pair: activeMegaEngine.pair,
+                  singleDigit9X: activeMegaEngine.singleDigit9X,
+                  confidencePct: activeMegaEngine.confidencePct,
+                  bigPosteriorPct: activeMegaEngine.bigPosteriorPct,
+                  smallPosteriorPct: activeMegaEngine.smallPosteriorPct,
+                  causalL1RatePct: activeMegaEngine.causalL1RatePct,
+                  causalU2RatePct: activeMegaEngine.causalU2RatePct,
+                  dominantPatternLength: activeMegaEngine.dominantPatternLength,
+                  dominantPatternCode: activeMegaEngine.dominantPatternCode,
+                  dominantPatternSamples: activeMegaEngine.dominantPatternSamples,
+                  alignedAlgosCount: activeMegaEngine.alignedAlgosCount,
+                  summaryLabel: activeMegaEngine.summaryLabel,
+                  activeNamedPatterns: activeMegaEngine.namedPatterns
+                    .filter((p) => p.detected)
+                    .map((p) => `${p.name}->${p.vote}(${p.strengthPct}%)`),
                 }
               : undefined,
             userCalcDetail: activeUserCalcDetail,
@@ -1658,6 +1691,7 @@ export default function App() {
             builtInStrategies={builtInStrategies}
             builtInStrategyConfig={builtInStrategyConfig}
             onSaveBuiltInStrategies={handleSaveBuiltInStrategies}
+            megaEngine={megaEngine}
             privateNumberServer={privateNumberServer}
             gameMode={selectedMode}
             initialTab={initialWorkspaceTab}

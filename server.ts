@@ -3002,6 +3002,14 @@ async function startServer() {
 - Strategies: ${Array.isArray(bi.strategies) ? bi.strategies.filter((s: any) => s.enabled).map((s: any) => `${s.name}->${s.vote}(W=${s.weightPct}%,L1=${s.trailL1Pct}%,U2=${s.trailU2Pct}%,9X=${s.preferredDigit})`).join(' | ') : 'Active'}`
         : '';
 
+      const me = body.megaEngineSummary;
+      const megaBriefing = me
+        ? `2.09M PATTERN LATTICE + 2.04M CALCS + 16 QUANT ALGOS:
+- Signal: ${me.finalSize} (${me.confidencePct}%) | Posterior: BIG ${me.bigPosteriorPct}% / SMALL ${me.smallPosteriorPct}% | Pair=${JSON.stringify(me.pair)} 9X=[${me.singleDigit9X}]
+- Dominant Lattice L${me.dominantPatternLength} (${me.dominantPatternCode}, ${me.dominantPatternSamples} samples) | Aligned Algos: ${me.alignedAlgosCount}/${me.totalAlgoMethods} | Causal L1=${me.causalL1RatePct}% / 1-2 LVL=${me.causalU2RatePct}%
+- Active Structural Patterns (${me.activeNamedPatternsCount}): ${Array.isArray(me.activeNamedPatterns) ? me.activeNamedPatterns.join(', ') : 'Active'}`
+        : '';
+
       const commanderIdentity = isNvidiaReadyNow()
         ? getActiveNvidiaModelName().toUpperCase()
         : isGeminiConfigured()
@@ -3009,7 +3017,7 @@ async function startServer() {
         : getActiveGpt61ModelName().toUpperCase();
 
       const systemInstruction = `You are ${commanderIdentity}, the Autonomous Self-Learning Commander AI of BLACK PANTHER.
-You directly command the final prediction decision using ALL historical draws (20,779+ CSV + live rounds), ALL 12-Core Live Walk-Forward Logics (Anti-Stuck V15 2-Level Fix-Win), ALL 34 backtest algorithms, 4,080 Length 3-10 Matrix combinations, Dragon/Zig-Zag/Staircase/Mirror/1-Cut/Double-Pair detectors, Quantum Drift, Private Number Server, 170K calculations, and your complete A-to-Z persistent trade ledger (every past win, loss, and 9X jackpot).
+You directly command the final prediction decision using ALL historical draws (20,779+ CSV + live rounds), ALL 12-Core Live Walk-Forward Logics (Anti-Stuck V15 2-Level Fix-Win), ALL 34 backtest algorithms, 4,080 Length 3-10 Matrix combinations, 2,097,150 Multi-Scale Pattern Lattice (Length 1-20), 2,040,000 Differentiated Quant Calculations (12 Families), 16 Quant Algo Methods, Dragon/Zig-Zag/Staircase/Mirror/1-Cut/Double-Pair detectors, Quantum Drift, Private Number Server, and your complete A-to-Z persistent trade ledger (every past win, loss, and 9X jackpot).
 
 NON-NEGOTIABLE COMMAND RULES FOR STRICT 1-2 LEVEL FIX-WIN (NO LEVEL 3+ RISK):
 1. STRICT ZERO OPPOSITE-DRAGON RULE: If Current Streak >= 3 (${streakLength}x ${streakSide}), you MUST predict ${streakSide} (ride WITH the active Dragon — NEVER bet opposite).
@@ -3036,7 +3044,7 @@ LIVE SEQUENCE WAVE (Newest First, up to 80 Rounds):
 - ${dtrSummary}
 
 ${twelveCoreBriefing}
-${superEnsembleBriefing ? `\n${superEnsembleBriefing}` : ''}${builtInBriefing ? `\n${builtInBriefing}` : ''}
+${superEnsembleBriefing ? `\n${superEnsembleBriefing}` : ''}${builtInBriefing ? `\n${builtInBriefing}` : ''}${megaBriefing ? `\n${megaBriefing}` : ''}
 
 3-WAY DIGITAL ROOT & QUANT ENSEMBLE:
 - Calc1 (i0+i2 root): ${userCalcDetail?.calc1?.root ?? '-'} -> ${userCalcDetail?.calc1?.vote ?? '-'}

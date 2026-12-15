@@ -9,6 +9,7 @@ import {
   BuiltInStrategyConfig,
   DEFAULT_BUILTIN_STRATEGY_CONFIG,
 } from '../logic/builtInStrategiesEngine';
+import { MegaQuantum2MResult } from '../logic/megaQuantum2MEngine';
 import { BacktestSummary } from '../logic/backtestEngine';
 import { mineBigSmallSequences } from '../logic/sequenceMining';
 import { GeminiLiveInsight, ServerAiStatus } from '../services/aiService';
@@ -17,6 +18,7 @@ import { PatternMomentumWidget } from './PatternMomentumWidget';
 import { MarketVolatilityHeatmap } from './MarketVolatilityHeatmap';
 import { SequenceMiningCard } from './SequenceMiningCard';
 import { BuiltInStrategiesCard } from './BuiltInStrategiesCard';
+import { MegaQuantum2MCard } from './MegaQuantum2MCard';
 import { GameBall3D } from './GameBall3D';
 
 interface PatternAnalysisPanelProps {
@@ -49,6 +51,7 @@ interface PatternAnalysisPanelProps {
   builtInStrategies?: BuiltInStrategiesAnalysis;
   builtInStrategyConfig?: BuiltInStrategyConfig;
   onSaveBuiltInStrategies?: (nextConfig: BuiltInStrategyConfig) => void;
+  megaEngine?: MegaQuantum2MResult;
 }
 
 export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
@@ -75,6 +78,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
   builtInStrategies,
   builtInStrategyConfig = DEFAULT_BUILTIN_STRATEGY_CONFIG,
   onSaveBuiltInStrategies,
+  megaEngine,
 }) => {
   const heatmapRef = useRef<SVGSVGElement | null>(null);
   const streakBarRef = useRef<SVGSVGElement | null>(null);
@@ -534,6 +538,8 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
           onSaveAndApply={onSaveBuiltInStrategies}
         />
       )}
+
+      {megaEngine && <MegaQuantum2MCard megaEngine={megaEngine} />}
 
       {/* =====================================================================
           12-CORE LIVE WALK-FORWARD LOGICS (2 LVL FIX · ANTI-STUCK V15)

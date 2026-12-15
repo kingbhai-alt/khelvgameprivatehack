@@ -24,6 +24,7 @@ import {
   BuiltInStrategyConfig,
   DEFAULT_BUILTIN_STRATEGY_CONFIG,
 } from '../logic/builtInStrategiesEngine';
+import { MegaQuantum2MResult } from '../logic/megaQuantum2MEngine';
 import { PrivateNumberServerSignal } from '../logic/privateNumberServer';
 import { BacktestSummary } from '../logic/backtestEngine';
 import { BrandLogo } from './BrandLogo';
@@ -32,6 +33,7 @@ import { SelfLearningState } from '../logic/aiSelfLearningEngine';
 import { LicenseSession } from '../services/licenseService';
 import { PredictionRevealStage } from './PredictionRevealStage';
 import { BuiltInStrategiesCard } from './BuiltInStrategiesCard';
+import { MegaQuantum2MCard } from './MegaQuantum2MCard';
 import { PatternMomentumWidget } from './PatternMomentumWidget';
 import { MarketVolatilityHeatmap } from './MarketVolatilityHeatmap';
 import { CelebrationPopup } from './CelebrationPopup';
@@ -87,6 +89,7 @@ interface JujutsuTerminalProps {
   builtInStrategies?: BuiltInStrategiesAnalysis;
   builtInStrategyConfig?: BuiltInStrategyConfig;
   onSaveBuiltInStrategies?: (nextConfig: BuiltInStrategyConfig) => void;
+  megaEngine?: MegaQuantum2MResult;
   privateNumberServer?: PrivateNumberServerSignal | null;
   licenseSession?: LicenseSession | null;
   onLockPanel?: () => void;
@@ -127,6 +130,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
   builtInStrategies,
   builtInStrategyConfig = DEFAULT_BUILTIN_STRATEGY_CONFIG,
   onSaveBuiltInStrategies,
+  megaEngine,
   privateNumberServer = null,
   licenseSession = null,
   onLockPanel,
@@ -703,6 +707,8 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                     compact
                   />
                 )}
+
+                {megaEngine && <MegaQuantum2MCard megaEngine={megaEngine} compact />}
               </div>
 
               {/* RIGHT COLUMN: Live Prediction History Card */}
@@ -1143,6 +1149,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
             builtInStrategies={builtInStrategies}
             builtInStrategyConfig={builtInStrategyConfig}
             onSaveBuiltInStrategies={onSaveBuiltInStrategies}
+            megaEngine={megaEngine}
           />
         )}
 
@@ -1164,9 +1171,9 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   ['Consensus Clusters', '20 Clusters / 3,136,000+ Nodes'],
                   ['Game Modules', '30S | 1M | 3M | 5M | TRX | K3'],
                   ['Backtest Corpus', `${poolTotal.toLocaleString()}+ Causal Full-History Draws`],
-                  ['Backtest Ensemble', '34 Algorithms (High-Win Gate Pruned)'],
-                  ['Pattern Matrix', '4,080 Length 3-10 Combos + Seq Mining (2-5)'],
-                  ['Differentiated Calcs', '170,000 Active (10 Families)'],
+                  ['Backtest Ensemble', '34 Backtest + 16 Quant Mega Algos'],
+                  ['Pattern Matrix', '2,097,150 Lattice (L1-20) + 4,080 Matrix + 26 Live Patterns'],
+                  ['Differentiated Calcs', '2,040,000 Active (12 Families) + 170K Legacy Consensus'],
                   ['Access Mode', licenseSession ? `${licenseSession.tier} · ${licenseSession.deviceId}` : 'BLACK PANTHER · Open Access Live Sync'],
                   ['Private Number Server', 'Walk-Forward 9X Digit & Pair Consensus'],
                 ].map(([k, v]) => (

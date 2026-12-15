@@ -10,6 +10,7 @@ import {
   selectDirichletPairAndDigit,
 } from './quantumSuperEnsemble';
 import { BuiltInStrategiesAnalysis } from './builtInStrategiesEngine';
+import { MegaQuantum2MResult } from './megaQuantum2MEngine';
 
 export type PatternRegime =
   | 'DRAGON_3+'
@@ -80,6 +81,7 @@ export interface SelfLearningBoostResult {
   sideReliability: { bigWinP: number; smallWinP: number };
   superEnsemble?: QuantumSuperEnsembleResult;
   builtInStrategies?: BuiltInStrategiesAnalysis;
+  megaEngine?: MegaQuantum2MResult;
 }
 
 const STORAGE_PREFIX = 'khelv_ai_self_learn_v1_';
@@ -336,6 +338,13 @@ export function computeSelfLearningBoost(
           w: (bi.combinedCausalU2Pct / 48) * (0.85 + (bi.enabledCount / 6) * 0.65),
         });
       }
+      if (basePred.megaEngine) {
+        const me = basePred.megaEngine;
+        rawL1Pool.push({
+          v: me.finalSize,
+          w: (me.causalU2RatePct / 46) * (me.alignedAlgosCount >= 11 ? 1.5 : 1.15),
+        });
+      }
       const l1Pool = rawL1Pool.filter((item) => !item.id || !prunedIds.has(item.id));
       let bW = 0;
       let sW = 0;
@@ -486,6 +495,13 @@ export function computeSelfLearningBoost(
           (bi.combinedCausalU2Pct / 100) * (0.9 + (bi.enabledCount / 6) * 0.95);
         if (bi.consensusSize === 'BIG') bScore += biL2Score;
         else sScore += biL2Score;
+      }
+      if (basePred.megaEngine) {
+        const me = basePred.megaEngine;
+        const meL2Score =
+          (me.causalU2RatePct / 100) * (me.alignedAlgosCount >= 11 ? 1.95 : 1.3);
+        if (me.finalSize === 'BIG') bScore += meL2Score;
+        else sScore += meL2Score;
       }
       if (recoveryMode && matrix3To10) {
         if (matrix3To10.recoveryShiftSize === 'BIG') bScore += 0.65;
@@ -659,6 +675,7 @@ export function computeSelfLearningBoost(
     },
     superEnsemble: basePred.superEnsemble,
     builtInStrategies: basePred.builtInStrategies,
+    megaEngine: basePred.megaEngine,
   };
 }
 
