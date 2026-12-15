@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "strategyConfig": {
+    "patternMaster": true,
+    "frequencyAnalyzer": true,
+    "hybridIntelligence": true,
+    "repeatTrade": true,
+    "upDownTrend": true,
+    "mathCalculator": true
+  },
+  "modes": {
+    "30S": {
+      "currentLevel": 1,
+      "consecutiveLosses": 0,
+      "lastActualDrawn": 2,
+      "recoveryMode": false,
+      "lastSettledPeriod": "20261215100051797",
+      "selfLearningState": {
+        "mode": "30S",
+        "totalRoundsLearned": 0,
+        "cyclesTotal": 0,
+        "l1Wins": 0,
+        "l2Wins": 0,
+        "l3Wins": 0,
+        "l4Wins": 0,
+        "l5Wins": 0,
+        "lossesOverL3": 0,
+        "geminiWins": 0,
+        "geminiTotal": 0,
+        "bigAccEMA": 0.5,
+        "smallAccEMA": 0.5,
+        "levelSideStats": {
+          "1": {
+            "bigW": 5,
+            "bigT": 10,
+            "smallW": 5,
+            "smallT": 10
+          },
+          "2": {
+            "bigW": 5,
+            "bigT": 10,
+            "smallW": 5,
+            "smallT": 10
+          },
+          "3": {
+            "bigW": 5,
+            "bigT": 10,
+            "smallW": 5,
+            "smallT": 10
+          },
+          "4": {
+            "bigW": 5,
+            "bigT": 10,
+            "smallW": 5,
+            "smallT": 10
+          },
+          "5": {
+            "bigW": 5,
+            "bigT": 10,
+            "smallW": 5,
+            "smallT": 10
+          }
+        },
+        "regimeStats": {
+          "DRAGON_3+": {
+            "wins": 0,
+            "total": 0
+          },
+          "MIRROR_PALINDROME": {
+            "wins": 0,
+            "total": 0
+          },
+          "PAIR_2_2": {
+            "wins": 0,
+            "total": 0
+          },
+          "ZIGZAG_4+": {
+            "wins": 0,
+            "total": 0
+          },
+          "ONE_CUT_AFTER_DRAGON": {
+            "wins": 0,
+            "total": 0
+          },
+          "CHOPPY_MIXED": {
+            "wins": 0,
+            "total": 0
+          }
+        },
+        "strategyBoostWeights": {},
+        "recentLessons": []
+      },
+      "recentLocks": [
+        {
+          "targetPeriod": "20261215100051798",
+          "latestDrawPeriod": "20261215100051797",
+          "latestDrawNumber": 2,
+          "prediction": "SMALL",
+          "predictedDigit": 3,
+          "singleJackpotDigit": 3,
+          "predictedNumbers": [
+            1,
+            3
+          ],
+          "confidence": 96,
+          "rule": "High-Win Gate (15/34 Algos · 71%) -> SMALL [CHOPPY_MIXED]",
+          "currentLevel": 1,
+          "recoveryMode": false,
+          "aiInsight": null,
+          "aiApplied": false
+        }
+      ]
+    }
+  }
+}

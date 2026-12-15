@@ -46,6 +46,7 @@ import {
 } from './licenseVerify';
 import { evaluateTwelveCoreEngine } from './twelveCoreEngine';
 import { computePrivateNumberServerSignal } from './privateNumberServer';
+import { GlobalPredictionCoordinator } from './globalPredictionEngine';
 
 test('mergeWith500Dataset provides >= 5,296 unique historical draws including 10415..11425, 51467..52880, and 51687..52786', () => {
   assert.equal(LIVE_BATCH_20261129_MID.length, 400);
@@ -1436,6 +1437,113 @@ test('6 Built-In Strategies Engine evaluates all 6 strategies, honors toggles, D
   });
   assert.ok(shieldBi.consensusConfidencePct <= 78);
 });
+
+test('GlobalPredictionCoordinator enforces identical prediction across browsers, canonical L1->L2 settlement, AI lock & restart hydration', () => {
+  const coordinator = new GlobalPredictionCoordinator();
+  const baseItems = mergeWith500Dataset([], '30S').slice(0, 600);
+
+  // Browser 1 & Browser 2 poll the exact same live draws
+  const b1 = coordinator.resolveOrGetPrediction({
+    mode: '30S',
+    drawsDesc: baseItems,
+    isK3: false,
+  });
+  const b2 = coordinator.resolveOrGetPrediction({
+    mode: '30S',
+    drawsDesc: baseItems,
+    isK3: false,
+  });
+
+  assert.equal(b1.locked.targetPeriod, b2.locked.targetPeriod);
+  assert.equal(b1.locked.prediction, b2.locked.prediction);
+  assert.deepEqual(b1.locked.predictedNumbers, b2.locked.predictedNumbers);
+  assert.equal(b1.locked.singleJackpotDigit, b2.locked.singleJackpotDigit);
+  assert.equal(b1.locked.confidence, b2.locked.confidence);
+  assert.equal(b1.locked.currentLevel, 1);
+
+  // AI Commander upgrades targetPeriod globally -> Browser 2 sees the exact upgraded prediction
+  const targetPeriod = b1.locked.targetPeriod;
+  const flippedSide = b1.locked.prediction === 'BIG' ? 'SMALL' : 'BIG';
+  const flippedPair: [number, number] = flippedSide === 'BIG' ? [6, 8] : [1, 3];
+  const isDragon3 = b1.locked.patternFeatures.streakLength >= 3;
+  const aiAppliedLock = coordinator.applyAiDecision({
+    mode: '30S',
+    targetPeriod,
+    isK3: false,
+    insight: {
+      ok: true,
+      provider: 'NVIDIA_NIM',
+      model: 'google/gemma-3-12b-it',
+      period: targetPeriod,
+      prediction: flippedSide,
+      pair: flippedPair,
+      singleDigit: flippedPair[0],
+      confidence: 95,
+      detectedPattern: 'Global Test Lock',
+      analysisReason: 'Unified across browsers',
+    },
+  });
+  assert.ok(aiAppliedLock);
+  assert.equal(aiAppliedLock!.aiApplied, true);
+
+  const b2AfterAi = coordinator.resolveOrGetPrediction({
+    mode: '30S',
+    drawsDesc: baseItems,
+    isK3: false,
+  });
+  assert.equal(b2AfterAi.locked.prediction, aiAppliedLock!.prediction);
+  assert.deepEqual(b2AfterAi.locked.predictedNumbers, aiAppliedLock!.predictedNumbers);
+  assert.equal(b2AfterAi.locked.singleJackpotDigit, aiAppliedLock!.singleJackpotDigit);
+  if (isDragon3) {
+    assert.equal(b2AfterAi.locked.prediction, b1.locked.patternFeatures.streakSide);
+  }
+
+  // Canonical settlement: force a losing draw for targetPeriod so L1 transitions once to L2
+  const losingNumber = aiAppliedLock!.prediction === 'BIG' ? 1 : 8;
+  const nextDrawsAfterMiss = [
+    {
+      issueNumber: targetPeriod,
+      number: String(losingNumber),
+      colour: losingNumber >= 5 ? 'green' : 'red',
+      sum: losingNumber,
+    },
+    ...baseItems,
+  ];
+
+  const b1Next = coordinator.resolveOrGetPrediction({
+    mode: '30S',
+    drawsDesc: nextDrawsAfterMiss,
+    isK3: false,
+  });
+  // Browser 2 polling the same new draw must NOT double-settle or diverge from L2!
+  const b2Next = coordinator.resolveOrGetPrediction({
+    mode: '30S',
+    drawsDesc: nextDrawsAfterMiss,
+    isK3: false,
+  });
+
+  assert.ok(b1Next.settledRound);
+  assert.equal(b1Next.settledRound?.outcome, 'LOSS');
+  assert.equal(b2Next.settledRound, null, 'Second browser poll must not double-settle');
+  assert.equal(b1Next.locked.currentLevel, 2);
+  assert.equal(b2Next.locked.currentLevel, 2);
+  assert.equal(b1Next.locked.prediction, b2Next.locked.prediction);
+  assert.deepEqual(b1Next.locked.predictedNumbers, b2Next.locked.predictedNumbers);
+
+  // Serialize & re-hydrate across server restart -> mid-round lock & L2 state preserved
+  const snapshot = coordinator.serialize();
+  const restartedCoordinator = new GlobalPredictionCoordinator(snapshot);
+  const afterRestart = restartedCoordinator.resolveOrGetPrediction({
+    mode: '30S',
+    drawsDesc: nextDrawsAfterMiss,
+    isK3: false,
+  });
+  assert.equal(afterRestart.locked.currentLevel, 2);
+  assert.equal(afterRestart.locked.targetPeriod, b1Next.locked.targetPeriod);
+  assert.equal(afterRestart.locked.prediction, b1Next.locked.prediction);
+  assert.deepEqual(afterRestart.locked.predictedNumbers, b1Next.locked.predictedNumbers);
+});
+
 
 
 

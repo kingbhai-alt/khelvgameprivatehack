@@ -132,6 +132,7 @@ export interface GeminiPredictionPayload {
 
 export interface GeminiLiveInsight {
   ok: boolean;
+  cached?: boolean;
   model: string;
   provider?: 'NVIDIA_NIM' | 'GEMINI' | 'XINGCHI_GPT61_SOL' | 'QUANT';
   period: string;
@@ -144,6 +145,7 @@ export interface GeminiLiveInsight {
   under2Priority?: 'HIGH_SURESHOT' | 'BALANCED' | 'CAUTION_WAIT';
   selfLearningNote?: string;
   memoryRuleLearned?: string;
+  globalLockedPrediction?: unknown;
   error?: string;
   errorCode?: string;
   retryAfterSec?: number;

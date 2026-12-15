@@ -47,6 +47,7 @@ import {
   saveSelfLearningState,
   SelfLearningState,
   PatternRegime,
+  PatternFeatures,
 } from './logic/aiSelfLearningEngine';
 import {
   requestGeminiLivePrediction,
@@ -59,6 +60,13 @@ import {
   GeminiPredictionPayload,
   ServerAiStatus,
 } from './services/aiService';
+import {
+  fetchGlobalPrediction,
+  refreshGlobalPrediction,
+  fetchGlobalStrategySettings,
+  saveGlobalStrategySettings,
+} from './services/globalPredictionService';
+import { GlobalLockedPrediction } from './logic/globalPredictionEngine';
 
 export default function App() {
   const idTokenRef = useRef<string | null>(null);
@@ -278,6 +286,13 @@ export default function App() {
     roundsSinceGeminiRef.current = 99;
     lastGeminiRegimeRef.current = '';
     lastGeminiPayloadRef.current = null;
+    fetchGlobalStrategySettings().then((stratRes) => {
+      if (stratRes?.ok && stratRes.config) {
+        builtInStrategyConfigRef.current = stratRes.config;
+        setBuiltInStrategyConfig(stratRes.config);
+        saveBuiltInStrategyConfig(stratRes.config);
+      }
+    });
     fetchServerAiStatus(mode).then((st) => {
       if (st) {
         serverAiStatusRef.current = st;
@@ -310,6 +325,111 @@ export default function App() {
       targetRunsCompleted: 0,
       singleJackpotHits: 0,
     });
+  };
+
+  const applyGlobalLockedToUi = (
+    locked: GlobalLockedPrediction,
+    options?: {
+      strategyConfig?: BuiltInStrategyConfig;
+      selfLearning?: SelfLearningState;
+      triggerDecode?: boolean;
+    }
+  ) => {
+    if (options?.strategyConfig) {
+      builtInStrategyConfigRef.current = options.strategyConfig;
+      setBuiltInStrategyConfig(options.strategyConfig);
+      saveBuiltInStrategyConfig(options.strategyConfig);
+    }
+
+    if (options?.selfLearning) {
+      selfLearningStateRef.current = options.selfLearning;
+      saveSelfLearningState(locked.mode, options.selfLearning);
+      setSelfLearningState(options.selfLearning);
+    }
+
+    currentLossLevelRef.current = locked.currentLevel;
+    consecutiveLossesRef.current = locked.consecutiveLosses;
+    recoveryModeRef.current = locked.recoveryMode;
+    setRecoveryMode(locked.recoveryMode);
+    if (locked.latestDrawNumber >= 0) {
+      lastActualDrawnRef.current = locked.latestDrawNumber;
+    }
+
+    setStats((prev) =>
+      prev.currentLevel === locked.currentLevel
+        ? prev
+        : { ...prev, currentLevel: locked.currentLevel }
+    );
+
+    if (locked.userCalcDetail) setUserCalcDetail(locked.userCalcDetail);
+    if (Array.isArray(locked.clusterVotes)) setClusterVotes(locked.clusterVotes);
+    setConsensusRate(locked.consensusRate);
+    if (locked.dtrAnalysis) setDtrAnalysis(locked.dtrAnalysis);
+    if (locked.twelveCore) setTwelveCore(locked.twelveCore);
+    if (locked.backtestSummary) setBacktestSummary(locked.backtestSummary);
+    if (locked.superEnsemble) setSuperEnsemble(locked.superEnsemble);
+    if (locked.builtInStrategies) setBuiltInStrategies(locked.builtInStrategies);
+    if (locked.privateNumberServer) {
+      setPrivateNumberServer(locked.privateNumberServer);
+    }
+
+    basePredByPeriodRef.current.set(locked.targetPeriod, {
+      basePred: locked.basePrediction,
+      regime: locked.patternFeatures.regime,
+      strategyRankings: locked.backtestSummary?.strategyRankings,
+    });
+
+    if (locked.aiInsight && locked.aiInsight.ok) {
+      const cachedInsight: GeminiLiveInsight = {
+        ...locked.aiInsight,
+        period: locked.targetPeriod,
+      };
+      setGeminiInsight(cachedInsight);
+      if (locked.aiInsight.prediction) {
+        geminiPredByPeriodRef.current.set(locked.targetPeriod, locked.aiInsight.prediction);
+      }
+      if (locked.aiInsight.model) {
+        aiModelUsedByPeriodRef.current.set(locked.targetPeriod, locked.aiInsight.model);
+      }
+      if (locked.aiInsight.memoryRuleLearned) {
+        memoryRuleLearnedByPeriodRef.current.set(
+          locked.targetPeriod,
+          locked.aiInsight.memoryRuleLearned
+        );
+      }
+    }
+
+    const predRecord = {
+      pred: locked.prediction,
+      predDigit: locked.predictedDigit,
+      singleJackpotDigit: locked.singleJackpotDigit,
+      predNumbers: locked.predictedNumbers,
+      conf: locked.confidence,
+      rule: locked.rule,
+      lossLevel: locked.currentLevel,
+      period: locked.targetPeriod,
+    };
+
+    lastActivePredictionRef.current = predRecord;
+    predictionHistoryMap.current.set(locked.targetPeriod, predRecord);
+    lastPredictedIssueRef.current = locked.targetPeriod;
+
+    setCurrentPrediction({
+      period: locked.targetPeriod,
+      prediction: locked.prediction,
+      predictedDigit: locked.predictedDigit,
+      singleJackpotDigit: locked.singleJackpotDigit,
+      singleJackpotConfidence: locked.singleJackpotConfidence ?? locked.confidence,
+      predictedNumbers: locked.predictedNumbers,
+      confidence: locked.confidence,
+      rule: locked.rule,
+      trendPattern: locked.trendPattern,
+      conservativeMode: locked.conservativeMode,
+    });
+
+    if (options?.triggerDecode) {
+      setPredictionDecodeKey(`${locked.mode}-${locked.targetPeriod}`);
+    }
   };
 
   const handleDeepTrainAiBrain = async () => {
@@ -442,6 +562,15 @@ export default function App() {
       trendPattern: nextPredObj.trendPattern,
       conservativeMode: nextPredObj.conservativeMode,
     });
+
+    refreshGlobalPrediction(selectedMode, nextRecovery).then((globalResp) => {
+      if (globalResp?.ok && globalResp.prediction) {
+        applyGlobalLockedToUi(globalResp.prediction, {
+          strategyConfig: globalResp.strategyConfig,
+          selfLearning: globalResp.selfLearningState,
+        });
+      }
+    });
   };
 
   const handleSaveBuiltInStrategies = (nextConfig: BuiltInStrategyConfig) => {
@@ -526,6 +655,15 @@ export default function App() {
       trendPattern: nextPredObj.trendPattern,
       conservativeMode: nextPredObj.conservativeMode,
     });
+
+    saveGlobalStrategySettings(nextConfig, selectedMode).then((globalResp) => {
+      if (globalResp?.ok && globalResp.prediction) {
+        applyGlobalLockedToUi(globalResp.prediction, {
+          strategyConfig: globalResp.config,
+          selfLearning: globalResp.selfLearningState || undefined,
+        });
+      }
+    });
   };
 
   // Sync remaining seconds with real wall clock according to mode
@@ -581,10 +719,15 @@ export default function App() {
           cachedDbPredictions = dbPredLogs;
         }
 
-        const liveItems: DrawItem[] = await fetchLiveDrawHistory(selectedMode);
+        const [liveItems, globalRes] = await Promise.all([
+          fetchLiveDrawHistory(selectedMode),
+          fetchGlobalPrediction(selectedMode),
+        ]);
         if (!isMounted || !liveItems || liveItems.length === 0) return;
 
         const newestLiveIssue = liveItems[0]?.issueNumber;
+        const globalPred = globalRes?.ok && globalRes.prediction ? globalRes.prediction : null;
+
         if (
           lastProcessedIssueRef.current &&
           newestLiveIssue === lastProcessedIssueRef.current &&
@@ -592,6 +735,21 @@ export default function App() {
           lastPredictedIssueRef.current
         ) {
           setIsApiLive(true);
+          if (
+            globalPred &&
+            globalPred.targetPeriod === lastPredictedIssueRef.current &&
+            (globalPred.prediction !== lastActivePredictionRef.current?.pred ||
+              globalPred.singleJackpotDigit !== lastActivePredictionRef.current?.singleJackpotDigit ||
+              globalPred.confidence !== lastActivePredictionRef.current?.conf ||
+              globalPred.rule !== lastActivePredictionRef.current?.rule ||
+              globalPred.currentLevel !== currentLossLevelRef.current ||
+              globalPred.recoveryMode !== recoveryModeRef.current)
+          ) {
+            applyGlobalLockedToUi(globalPred, {
+              strategyConfig: globalRes?.strategyConfig,
+              selfLearning: globalRes?.selfLearningState,
+            });
+          }
           return;
         }
 
@@ -600,9 +758,9 @@ export default function App() {
           syncDrawsToDatabase(token, selectedMode, liveItems).catch(() => {});
         }
 
-        // Merge live API draws + DB stored draws + historical dataset
+        // Use canonical server-synced draw list directly when global lock is active so every browser uses identical draws
         const items =
-          cachedDbDraws.length > 0
+          !globalPred && cachedDbDraws.length > 0
             ? mergeWith500Dataset([...liveItems, ...cachedDbDraws], selectedMode)
             : liveItems;
         cachedDbDraws = items;
@@ -618,7 +776,7 @@ export default function App() {
         if (!lastProcessedIssueRef.current && items.length > 0) {
           lastProcessedIssueRef.current = latestIssue;
 
-          // Strictly start clean with 0 history rows and 0 stats
+          // Strictly start clean with 0 history rows and 0 stats (while syncing live global L1/L2 level)
           setHistory([]);
           setStats({
             wins: 0,
@@ -632,7 +790,7 @@ export default function App() {
             level3Wins: 0,
             level4Wins: 0,
             level5Wins: 0,
-            currentLevel: 1,
+            currentLevel: globalPred?.currentLevel ?? 1,
             targetWins: 0,
             targetRunsCompleted: 0,
             singleJackpotHits: 0,
@@ -656,14 +814,13 @@ export default function App() {
           const actualSize = get_big_small(num, isK3);
           const cleanIssue = latestIssue.trim();
 
-          // Match by clean issueNumber or fallback to active on-screen prediction
+          // Match strictly by exact issueNumber or active on-screen prediction for that period
           const savedPredData =
             predictionHistoryMap.current.get(cleanIssue) ||
             predictionHistoryMap.current.get(latestIssue) ||
             (lastActivePredictionRef.current &&
             (lastActivePredictionRef.current.period === cleanIssue ||
-              lastActivePredictionRef.current.period === latestIssue ||
-              Math.abs(Number(cleanIssue.slice(-4)) - Number(lastActivePredictionRef.current.period.slice(-4))) <= 1)
+              lastActivePredictionRef.current.period === latestIssue)
               ? lastActivePredictionRef.current
               : undefined);
 
@@ -900,7 +1057,7 @@ export default function App() {
           }
         }
 
-        // Calculate next prediction continuously (Unlimited Mode)
+        // Calculate next prediction continuously (Global Single-Source-of-Truth Lock with local fallback)
         let nextIssueNum: string;
         try {
           const currentBig = BigInt(latestIssue.replace(/\D/g, '') || '0');
@@ -909,129 +1066,187 @@ export default function App() {
           nextIssueNum = String(Date.now());
         }
 
-        if (nextIssueNum !== lastPredictedIssueRef.current) {
-          lastPredictedIssueRef.current = nextIssueNum;
+        if (globalPred && globalPred.targetPeriod) {
+          nextIssueNum = globalPred.targetPeriod;
+        }
 
+        if (nextIssueNum !== lastPredictedIssueRef.current) {
           const isK3 = isK3Game(selectedMode);
-          // Deep historical dataset: pass up to 30,000 DB & live rounds + saved DB prediction logs BEFORE prediction
           const recentSlice = items.slice(0, 30000);
           const recentNumbers = recentSlice.map((it) => Number(it.number));
           const recentPeriods = recentSlice.map((it) => it.issueNumber);
 
-          const nextPredObj = jujutsu_high_winning_predictor(
-            nextIssueNum,
-            recentNumbers,
-            currentPrediction.prediction !== '---' ? currentPrediction.prediction : null,
-            currentLossLevelRef.current,
-            lastActualDrawnRef.current,
-            isK3,
-            recentPeriods,
-            cachedDbPredictions,
-            recoveryModeRef.current,
-            consecutiveLossesRef.current,
-            builtInStrategyConfigRef.current
-          );
+          let finalInitialPred: PredictionResult;
+          let finalInitialDigit: number;
+          let finalInitialConf: number;
+          let finalInitialPair: [number, number];
+          let finalInitialRule: string;
+          let curAiState: SelfLearningState;
+          let activePatternFeatures: PatternFeatures;
+          let activeBasePred: PredictionResult;
+          let activeTrendPatternName: string;
+          let activeConservativeMode: boolean;
+          let activeBacktestSummary: BacktestSummary | undefined;
+          let activeUserCalcDetail: UserCalculationDetail | undefined;
+          let activeDtrAnalysis: DynamicTrendRecognitionResult | undefined;
+          let activeTwelveCore: TwelveCoreAnalysis | undefined;
+          let activeSuperEnsemble: QuantumSuperEnsembleResult | undefined;
+          let activeBuiltInStrategies: BuiltInStrategiesAnalysis | undefined;
+          let activeSelfLearnedReason: string;
 
-          setUserCalcDetail(nextPredObj.userCalcDetail);
-          setClusterVotes(nextPredObj.clusterVotes);
-          setConsensusRate(nextPredObj.consensusRate);
-          setDtrAnalysis(nextPredObj.dtrAnalysis);
-          setTwelveCore(nextPredObj.twelveCore);
-          if (nextPredObj.backtestSummary) {
-            setBacktestSummary(nextPredObj.backtestSummary);
-            if (token) {
-              saveBacktestReportToDatabase(token, {
-                gameMode: selectedMode,
-                datasetSize: nextPredObj.backtestSummary.datasetSize,
-                bestStrategy: nextPredObj.backtestSummary.bestStrategyName,
-                level1Accuracy: nextPredObj.backtestSummary.bestLevel1Accuracy,
-                under3FixRate: nextPredObj.backtestSummary.bestUnder3FixRate,
-                totalSimulatedRounds: nextPredObj.backtestSummary.totalSimulatedRounds,
-                maxLossStreak: nextPredObj.backtestSummary.maxLossStreak,
-              }).catch(() => {});
+          if (globalPred && globalPred.targetPeriod === nextIssueNum) {
+            applyGlobalLockedToUi(globalPred, {
+              strategyConfig: globalRes?.strategyConfig,
+              selfLearning: globalRes?.selfLearningState,
+              triggerDecode: true,
+            });
+            curAiState =
+              globalRes?.selfLearningState ||
+              selfLearningStateRef.current ||
+              loadSelfLearningState(selectedMode);
+            finalInitialPred = globalPred.selfLearnedPrediction || globalPred.prediction;
+            finalInitialDigit = globalPred.selfLearnedDigit ?? globalPred.singleJackpotDigit;
+            finalInitialConf = globalPred.confidence;
+            finalInitialPair = globalPred.selfLearnedPair || globalPred.predictedNumbers;
+            finalInitialRule = globalPred.rule;
+            activePatternFeatures = globalPred.patternFeatures;
+            activeBasePred = globalPred.basePrediction;
+            activeTrendPatternName = globalPred.trendPattern?.pattern || 'NEUTRAL';
+            activeConservativeMode = globalPred.conservativeMode;
+            activeBacktestSummary = globalPred.backtestSummary;
+            activeUserCalcDetail = globalPred.userCalcDetail;
+            activeDtrAnalysis = globalPred.dtrAnalysis;
+            activeTwelveCore = globalPred.twelveCore;
+            activeSuperEnsemble = globalPred.superEnsemble;
+            activeBuiltInStrategies = globalPred.builtInStrategies;
+            activeSelfLearnedReason = globalPred.selfLearnedReason;
+          } else {
+            lastPredictedIssueRef.current = nextIssueNum;
+            const nextPredObj = jujutsu_high_winning_predictor(
+              nextIssueNum,
+              recentNumbers,
+              currentPrediction.prediction !== '---' ? currentPrediction.prediction : null,
+              currentLossLevelRef.current,
+              lastActualDrawnRef.current,
+              isK3,
+              recentPeriods,
+              cachedDbPredictions,
+              recoveryModeRef.current,
+              consecutiveLossesRef.current,
+              builtInStrategyConfigRef.current
+            );
+
+            setUserCalcDetail(nextPredObj.userCalcDetail);
+            setClusterVotes(nextPredObj.clusterVotes);
+            setConsensusRate(nextPredObj.consensusRate);
+            setDtrAnalysis(nextPredObj.dtrAnalysis);
+            setTwelveCore(nextPredObj.twelveCore);
+            if (nextPredObj.backtestSummary) {
+              setBacktestSummary(nextPredObj.backtestSummary);
             }
+
+            curAiState =
+              selfLearningStateRef.current || loadSelfLearningState(selectedMode);
+            if (!selfLearningStateRef.current) {
+              selfLearningStateRef.current = curAiState;
+              if (isMounted) setSelfLearningState(curAiState);
+            }
+
+            const boost = computeSelfLearningBoost(
+              nextPredObj,
+              recentNumbers,
+              currentLossLevelRef.current,
+              isK3,
+              curAiState,
+              recoveryModeRef.current
+            );
+            activeSuperEnsemble = boost.superEnsemble ?? nextPredObj.superEnsemble;
+            activeBuiltInStrategies =
+              boost.builtInStrategies ?? nextPredObj.builtInStrategies;
+            setSuperEnsemble(activeSuperEnsemble);
+            setBuiltInStrategies(activeBuiltInStrategies);
+
+            basePredByPeriodRef.current.set(nextIssueNum, {
+              basePred: nextPredObj.prediction,
+              regime: boost.patternFeatures.regime,
+              strategyRankings: nextPredObj.backtestSummary?.strategyRankings,
+            });
+
+            finalInitialPred = boost.boostedPrediction;
+            finalInitialDigit = boost.boostedDigit;
+            finalInitialConf = boost.boostedConfidence;
+            finalInitialPair = boost.boostedPair;
+            finalInitialRule =
+              finalInitialPred !== nextPredObj.prediction
+                ? boost.boostReason
+                : nextPredObj.rule;
+            activePatternFeatures = boost.patternFeatures;
+            activeBasePred = nextPredObj.prediction;
+            activeTrendPatternName = nextPredObj.trendPattern?.pattern || 'NEUTRAL';
+            activeConservativeMode = Boolean(nextPredObj.conservativeMode);
+            activeBacktestSummary = nextPredObj.backtestSummary;
+            activeUserCalcDetail = nextPredObj.userCalcDetail;
+            activeDtrAnalysis = nextPredObj.dtrAnalysis;
+            activeTwelveCore = nextPredObj.twelveCore;
+            activeSelfLearnedReason = boost.boostReason;
+
+            setPrivateNumberServer(
+              nextPredObj.privateNumberServer
+                ? {
+                    ...nextPredObj.privateNumberServer,
+                    activeModule: selectedMode,
+                    serverSize: finalInitialPred,
+                    pair: finalInitialPair,
+                    singleDigit9X: finalInitialDigit,
+                  }
+                : null
+            );
+            fetchPrivateNumberServerSignal(selectedMode, nextIssueNum, finalInitialPred).then((srvSignal) => {
+              if (isMounted && srvSignal && srvSignal.period === nextIssueNum) {
+                setPrivateNumberServer(srvSignal);
+              }
+            });
+
+            const predRecord = {
+              pred: finalInitialPred,
+              predDigit: finalInitialDigit,
+              singleJackpotDigit: finalInitialDigit,
+              predNumbers: finalInitialPair,
+              conf: finalInitialConf,
+              rule: finalInitialRule,
+              lossLevel: currentLossLevelRef.current,
+              period: nextIssueNum,
+            };
+
+            lastActivePredictionRef.current = predRecord;
+            predictionHistoryMap.current.set(nextIssueNum, predRecord);
+
+            setCurrentPrediction({
+              period: nextIssueNum,
+              prediction: finalInitialPred,
+              predictedDigit: finalInitialDigit,
+              singleJackpotDigit: finalInitialDigit,
+              singleJackpotConfidence: finalInitialConf,
+              predictedNumbers: finalInitialPair,
+              confidence: finalInitialConf,
+              rule: finalInitialRule,
+              trendPattern: nextPredObj.trendPattern,
+              conservativeMode: nextPredObj.conservativeMode,
+            });
+            setPredictionDecodeKey(`${selectedMode}-${nextIssueNum}`);
           }
 
-          const curAiState =
-            selfLearningStateRef.current || loadSelfLearningState(selectedMode);
-          if (!selfLearningStateRef.current) {
-            selfLearningStateRef.current = curAiState;
-            if (isMounted) setSelfLearningState(curAiState);
+          if (token && activeBacktestSummary) {
+            saveBacktestReportToDatabase(token, {
+              gameMode: selectedMode,
+              datasetSize: activeBacktestSummary.datasetSize,
+              bestStrategy: activeBacktestSummary.bestStrategyName,
+              level1Accuracy: activeBacktestSummary.bestLevel1Accuracy,
+              under3FixRate: activeBacktestSummary.bestUnder3FixRate,
+              totalSimulatedRounds: activeBacktestSummary.totalSimulatedRounds,
+              maxLossStreak: activeBacktestSummary.maxLossStreak,
+            }).catch(() => {});
           }
-
-          const boost = computeSelfLearningBoost(
-            nextPredObj,
-            recentNumbers,
-            currentLossLevelRef.current,
-            isK3,
-            curAiState,
-            recoveryModeRef.current
-          );
-          const activeSuperEnsemble = boost.superEnsemble ?? nextPredObj.superEnsemble;
-          const activeBuiltInStrategies =
-            boost.builtInStrategies ?? nextPredObj.builtInStrategies;
-          setSuperEnsemble(activeSuperEnsemble);
-          setBuiltInStrategies(activeBuiltInStrategies);
-
-          basePredByPeriodRef.current.set(nextIssueNum, {
-            basePred: nextPredObj.prediction,
-            regime: boost.patternFeatures.regime,
-            strategyRankings: nextPredObj.backtestSummary?.strategyRankings,
-          });
-
-          const finalInitialPred = boost.boostedPrediction;
-          const finalInitialDigit = boost.boostedDigit;
-          const finalInitialConf = boost.boostedConfidence;
-          const finalInitialPair: [number, number] = boost.boostedPair;
-          const finalInitialRule =
-            finalInitialPred !== nextPredObj.prediction
-              ? boost.boostReason
-              : nextPredObj.rule;
-
-          setPrivateNumberServer(
-            nextPredObj.privateNumberServer
-              ? {
-                  ...nextPredObj.privateNumberServer,
-                  activeModule: selectedMode,
-                  serverSize: finalInitialPred,
-                  pair: finalInitialPair,
-                  singleDigit9X: finalInitialDigit,
-                }
-              : null
-          );
-          fetchPrivateNumberServerSignal(selectedMode, nextIssueNum, finalInitialPred).then((srvSignal) => {
-            if (isMounted && srvSignal && srvSignal.period === nextIssueNum) {
-              setPrivateNumberServer(srvSignal);
-            }
-          });
-
-          const predRecord = {
-            pred: finalInitialPred,
-            predDigit: finalInitialDigit,
-            singleJackpotDigit: finalInitialDigit,
-            predNumbers: finalInitialPair,
-            conf: finalInitialConf,
-            rule: finalInitialRule,
-            lossLevel: currentLossLevelRef.current,
-            period: nextIssueNum,
-          };
-
-          lastActivePredictionRef.current = predRecord;
-          predictionHistoryMap.current.set(nextIssueNum, predRecord);
-
-          setCurrentPrediction({
-            period: nextIssueNum,
-            prediction: finalInitialPred,
-            predictedDigit: finalInitialDigit,
-            singleJackpotDigit: finalInitialDigit,
-            singleJackpotConfidence: finalInitialConf,
-            predictedNumbers: finalInitialPair,
-            confidence: finalInitialConf,
-            rule: finalInitialRule,
-            trendPattern: nextPredObj.trendPattern,
-            conservativeMode: nextPredObj.conservativeMode,
-          });
-          setPredictionDecodeKey(`${selectedMode}-${nextIssueNum}`);
 
           if (token) {
             savePredictionToDatabase(token, {
@@ -1041,12 +1256,12 @@ export default function App() {
               predictedDigit: finalInitialDigit,
               outcome: 'PENDING',
               level: currentLossLevelRef.current,
-              winningStrategy: nextPredObj.backtestSummary?.bestStrategyName || finalInitialRule,
-              backtestAccuracy: nextPredObj.backtestSummary?.bestUnder2FixRate || finalInitialConf,
+              winningStrategy: activeBacktestSummary?.bestStrategyName || finalInitialRule,
+              backtestAccuracy: activeBacktestSummary?.bestUnder2FixRate || finalInitialConf,
             }).catch(() => {});
           }
 
-          // Query Live Commander AI (gpt-6.1-sol unthrottled every round, or Gemini fallback with quota guard)
+          // Query Live Commander AI (server caches per mode+period so every browser receives the identical AI decision)
           const aiCycles = curAiState.cyclesTotal || 0;
           const aiU2Wins = curAiState.l1Wins + curAiState.l2Wins;
           const aiU3Wins = aiU2Wins + curAiState.l3Wins;
@@ -1055,51 +1270,51 @@ export default function App() {
             targetPeriod: nextIssueNum,
             currentLevel: currentLossLevelRef.current,
             isK3,
-            patternFeatures: boost.patternFeatures,
+            patternFeatures: activePatternFeatures,
             recent80Numbers: recentNumbers.slice(0, 80),
             recent80Sizes: recentNumbers.slice(0, 80).map((n) => get_big_small(n, isK3)),
-            basePrediction: nextPredObj.prediction,
-            selfLearnedPrediction: boost.boostedPrediction,
+            basePrediction: activeBasePred,
+            selfLearnedPrediction: finalInitialPred,
             selfLearnedPair: finalInitialPair,
-            selfLearnedDigit: boost.boostedDigit,
-            selfLearnedReason: boost.boostReason,
-            conservativeMode: nextPredObj.conservativeMode,
+            selfLearnedDigit: finalInitialDigit,
+            selfLearnedReason: activeSelfLearnedReason,
+            conservativeMode: activeConservativeMode,
             recoveryMode: recoveryModeRef.current,
-            trendPattern: nextPredObj.trendPattern?.pattern || 'NEUTRAL',
-            patternMatrixSummary: nextPredObj.backtestSummary?.patternMatrix3To10
+            trendPattern: activeTrendPatternName,
+            patternMatrixSummary: activeBacktestSummary?.patternMatrix3To10
               ? {
                   totalCatalogTransitions:
-                    nextPredObj.backtestSummary.patternMatrix3To10.totalCatalogTransitions,
-                  dominantLength: nextPredObj.backtestSummary.patternMatrix3To10.dominantLength,
-                  archetypeTag: nextPredObj.backtestSummary.patternMatrix3To10.archetypeTag,
-                  recommendedSize: nextPredObj.backtestSummary.patternMatrix3To10.recommendedSize,
+                    activeBacktestSummary.patternMatrix3To10.totalCatalogTransitions,
+                  dominantLength: activeBacktestSummary.patternMatrix3To10.dominantLength,
+                  archetypeTag: activeBacktestSummary.patternMatrix3To10.archetypeTag,
+                  recommendedSize: activeBacktestSummary.patternMatrix3To10.recommendedSize,
                   recoveryShiftSize:
-                    nextPredObj.backtestSummary.patternMatrix3To10.recoveryShiftSize,
+                    activeBacktestSummary.patternMatrix3To10.recoveryShiftSize,
                   estimatedU2FixRate:
-                    nextPredObj.backtestSummary.patternMatrix3To10.estimatedU2FixRate,
+                    activeBacktestSummary.patternMatrix3To10.estimatedU2FixRate,
                   estimatedU3FixRate:
-                    nextPredObj.backtestSummary.patternMatrix3To10.estimatedU3FixRate,
+                    activeBacktestSummary.patternMatrix3To10.estimatedU3FixRate,
                 }
               : undefined,
-            dtrSummary: nextPredObj.dtrAnalysis
+            dtrSummary: activeDtrAnalysis
               ? {
-                  patternType: nextPredObj.dtrAnalysis.patternType,
-                  winProbabilityThreshold: nextPredObj.dtrAnalysis.winProbabilityThreshold,
-                  trendBias: nextPredObj.dtrAnalysis.trendBias || undefined,
-                  under2RecoveryArmed: nextPredObj.dtrAnalysis.under2RecoveryArmed,
-                  quantumDriftSummary: nextPredObj.dtrAnalysis.quantumDrift?.summary,
+                  patternType: activeDtrAnalysis.patternType,
+                  winProbabilityThreshold: activeDtrAnalysis.winProbabilityThreshold,
+                  trendBias: activeDtrAnalysis.trendBias || undefined,
+                  under2RecoveryArmed: activeDtrAnalysis.under2RecoveryArmed,
+                  quantumDriftSummary: activeDtrAnalysis.quantumDrift?.summary,
                 }
               : undefined,
-            twelveCoreSummary: nextPredObj.twelveCore
+            twelveCoreSummary: activeTwelveCore
               ? {
-                  bigVotes: nextPredObj.twelveCore.bigVotes,
-                  smallVotes: nextPredObj.twelveCore.smallVotes,
-                  consensusDirection: nextPredObj.twelveCore.consensusDirection,
-                  twoLevelFixRatePct: nextPredObj.twelveCore.twoLevelFixRatePct,
-                  l2FixDirection: nextPredObj.twelveCore.l2FixDirection,
-                  bestZeroBustCoreName: nextPredObj.twelveCore.bestZeroBustCoreName,
-                  antiStuckReason: nextPredObj.twelveCore.antiStuckReason,
-                  topCores: nextPredObj.twelveCore.cores.map((c) => ({
+                  bigVotes: activeTwelveCore.bigVotes,
+                  smallVotes: activeTwelveCore.smallVotes,
+                  consensusDirection: activeTwelveCore.consensusDirection,
+                  twoLevelFixRatePct: activeTwelveCore.twoLevelFixRatePct,
+                  l2FixDirection: activeTwelveCore.l2FixDirection,
+                  bestZeroBustCoreName: activeTwelveCore.bestZeroBustCoreName,
+                  antiStuckReason: activeTwelveCore.antiStuckReason,
+                  topCores: activeTwelveCore.cores.map((c) => ({
                     name: c.name,
                     vote: c.vote,
                     strengthPct: c.strengthPct,
@@ -1145,18 +1360,18 @@ export default function App() {
                   summaryLabel: activeBuiltInStrategies.summaryLabel,
                 }
               : undefined,
-            userCalcDetail: nextPredObj.userCalcDetail,
-            backtestSummary: nextPredObj.backtestSummary
+            userCalcDetail: activeUserCalcDetail,
+            backtestSummary: activeBacktestSummary
               ? {
-                  datasetSize: nextPredObj.backtestSummary.datasetSize,
-                  bestStrategyName: nextPredObj.backtestSummary.bestStrategyName,
-                  bestLevel1Accuracy: nextPredObj.backtestSummary.bestLevel1Accuracy,
-                  bestUnder3FixRate: nextPredObj.backtestSummary.bestUnder3FixRate,
-                  ensembleUnder3FixRate: nextPredObj.backtestSummary.ensembleUnder3FixRate,
-                  entrySignal: nextPredObj.backtestSummary.entrySignal,
-                  entryReason: nextPredObj.backtestSummary.entryReason,
-                  digitProbabilities: nextPredObj.backtestSummary.digitProbabilities,
-                  topStrategies: nextPredObj.backtestSummary.strategyRankings.slice(0, 12),
+                  datasetSize: activeBacktestSummary.datasetSize,
+                  bestStrategyName: activeBacktestSummary.bestStrategyName,
+                  bestLevel1Accuracy: activeBacktestSummary.bestLevel1Accuracy,
+                  bestUnder3FixRate: activeBacktestSummary.bestUnder3FixRate,
+                  ensembleUnder3FixRate: activeBacktestSummary.ensembleUnder3FixRate,
+                  entrySignal: activeBacktestSummary.entrySignal,
+                  entryReason: activeBacktestSummary.entryReason,
+                  digitProbabilities: activeBacktestSummary.digitProbabilities,
+                  topStrategies: activeBacktestSummary.strategyRankings.slice(0, 12),
                 }
               : undefined,
             selfLearningSummary: {
@@ -1177,6 +1392,7 @@ export default function App() {
             finalInitialPair,
           };
 
+          const alreadyLockedByGlobalAi = Boolean(globalPred?.aiApplied && globalPred?.aiInsight?.ok);
           const nowMs = Date.now();
           const inCooldown = nowMs < geminiCooldownUntilRef.current;
           const statusLoaded = serverAiStatusRef.current !== null;
@@ -1188,18 +1404,21 @@ export default function App() {
           const hasGpt61Commander = Boolean(serverAiStatusRef.current?.gpt61Configured);
           const regimeChanged =
             !lastGeminiRegimeRef.current ||
-            boost.patternFeatures.regime !== lastGeminiRegimeRef.current;
+            activePatternFeatures.regime !== lastGeminiRegimeRef.current;
           const shouldCallAi =
-            !statusLoaded ||
-            hasNvidiaCommander ||
-            hasGpt61Commander ||
-            (!inCooldown &&
-              (hasGeminiCommander ||
-                currentLossLevelRef.current >= 2 ||
-                regimeChanged ||
-                roundsSinceGeminiRef.current >= 2));
+            !alreadyLockedByGlobalAi &&
+            (!statusLoaded ||
+              hasNvidiaCommander ||
+              hasGpt61Commander ||
+              (!inCooldown &&
+                (hasGeminiCommander ||
+                  currentLossLevelRef.current >= 2 ||
+                  regimeChanged ||
+                  roundsSinceGeminiRef.current >= 2)));
 
-          if (!shouldCallAi) {
+          if (alreadyLockedByGlobalAi) {
+            roundsSinceGeminiRef.current = 0;
+          } else if (!shouldCallAi) {
             if (!inCooldown) {
               roundsSinceGeminiRef.current += 1;
             }
@@ -1261,6 +1480,15 @@ export default function App() {
           insight.prediction &&
           lastPredictedIssueRef.current === payload.targetPeriod
         ) {
+          const lockedFromServer = insight.globalLockedPrediction as
+            | GlobalLockedPrediction
+            | null
+            | undefined;
+          if (lockedFromServer && lockedFromServer.targetPeriod === payload.targetPeriod) {
+            applyGlobalLockedToUi(lockedFromServer);
+            return;
+          }
+
           const isDragon3 = payload.patternFeatures.streakLength >= 3;
           const dragonLockedSide = payload.patternFeatures.streakSide;
           const fusedSize: PredictionResult = isDragon3

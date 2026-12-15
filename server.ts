@@ -49,6 +49,12 @@ import {
   classifyNvidiaFailure,
   selectActiveNvidiaCandidates,
 } from './src/logic/nvidiaNimResilience.ts';
+import {
+  GlobalAiInsightCache,
+  GlobalPredictionCoordinator,
+  SerializedGlobalState,
+  SettledGlobalRoundInfo,
+} from './src/logic/globalPredictionEngine.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1114,96 +1120,171 @@ async function startServer() {
     });
   }
 
-  // API Proxy for WinGo, TRX & K3 Draw history
-  app.get('/api/history', async (req, res) => {
+  // =========================================================================
+  // 🌐 GLOBAL SINGLE-SOURCE-OF-TRUTH PREDICTION LOCK COORDINATOR
+  // =========================================================================
+  const GLOBAL_STATE_FILE = path.resolve(DATA_DIR, 'global_prediction_state.json');
+
+  function loadGlobalStateFromDisk(): SerializedGlobalState | null {
     try {
-      let isK3 = false;
-      let isTrx = false;
-      let category = 'WinGo';
-      let type = 'WinGo_1M';
-      let logicalMode = '1M';
-
-      const qType = String(req.query.type || '');
-      if (qType === '30S' || qType === 'WinGo_30S') {
-        type = 'WinGo_30S';
-        logicalMode = '30S';
-      } else if (qType === '1M' || qType === 'WinGo_1M') {
-        type = 'WinGo_1M';
-        logicalMode = '1M';
-      } else if (qType === '3M' || qType === 'WinGo_3M' || qType === '3MIN') {
-        type = 'WinGo_3M';
-        logicalMode = '3M';
-      } else if (qType === '5M' || qType === 'WinGo_5M' || qType === '5MIN') {
-        type = 'WinGo_5M';
-        logicalMode = '5M';
-      } else if (qType === 'TRX_1M' || qType === 'TrxWinGo_1M' || qType === 'TRX') {
-        category = 'TrxWinGo';
-        type = 'TrxWinGo_1M';
-        logicalMode = 'TRX_1M';
-        isTrx = true;
-      } else if (qType === 'K3_1M' || qType === 'K3 1M' || qType === 'K3') {
-        category = 'K3';
-        type = 'K3_1M';
-        logicalMode = 'K3_1M';
-        isK3 = true;
+      ensureDataDir();
+      if (fs.existsSync(GLOBAL_STATE_FILE)) {
+        return JSON.parse(fs.readFileSync(GLOBAL_STATE_FILE, 'utf-8')) as SerializedGlobalState;
       }
+    } catch {
+      // Non-fatal fallback
+    }
+    return null;
+  }
 
+  const globalCoordinator = new GlobalPredictionCoordinator(loadGlobalStateFromDisk());
+
+  function saveGlobalPredictionState(): void {
+    try {
+      ensureDataDir();
+      fs.writeFileSync(
+        GLOBAL_STATE_FILE,
+        JSON.stringify(globalCoordinator.serialize(), null, 2),
+        'utf-8'
+      );
+    } catch {
+      // Non-fatal persistence error
+    }
+  }
+
+  function resolveModeMetadata(qTypeRaw: string): {
+    category: 'WinGo' | 'TrxWinGo' | 'K3';
+    type: string;
+    logicalMode: '30S' | '1M' | '3M' | '5M' | 'TRX_1M' | 'K3_1M';
+    isK3: boolean;
+    isTrx: boolean;
+  } {
+    const qType = String(qTypeRaw || '').trim();
+    if (qType === '30S' || qType === 'WinGo_30S') {
+      return { category: 'WinGo', type: 'WinGo_30S', logicalMode: '30S', isK3: false, isTrx: false };
+    }
+    if (qType === '3M' || qType === 'WinGo_3M' || qType === '3MIN') {
+      return { category: 'WinGo', type: 'WinGo_3M', logicalMode: '3M', isK3: false, isTrx: false };
+    }
+    if (qType === '5M' || qType === 'WinGo_5M' || qType === '5MIN') {
+      return { category: 'WinGo', type: 'WinGo_5M', logicalMode: '5M', isK3: false, isTrx: false };
+    }
+    if (qType === 'TRX_1M' || qType === 'TrxWinGo_1M' || qType === 'TRX') {
+      return {
+        category: 'TrxWinGo',
+        type: 'TrxWinGo_1M',
+        logicalMode: 'TRX_1M',
+        isK3: false,
+        isTrx: true,
+      };
+    }
+    if (qType === 'K3_1M' || qType === 'K3 1M' || qType === 'K3') {
+      return { category: 'K3', type: 'K3_1M', logicalMode: 'K3_1M', isK3: true, isTrx: false };
+    }
+    return { category: 'WinGo', type: 'WinGo_1M', logicalMode: '1M', isK3: false, isTrx: false };
+  }
+
+  const lastRemoteFetchByType = new Map<string, number>();
+  const inFlightHistoryRefresh = new Map<
+    string,
+    Promise<{
+      type: string;
+      logicalMode: '30S' | '1M' | '3M' | '5M' | 'TRX_1M' | 'K3_1M';
+      isK3: boolean;
+      list: any[];
+    }>
+  >();
+
+  async function refreshModeDraws(
+    qTypeRaw: string,
+    forceUpstream = false
+  ): Promise<{
+    type: string;
+    logicalMode: '30S' | '1M' | '3M' | '5M' | 'TRX_1M' | 'K3_1M';
+    isK3: boolean;
+    list: any[];
+  }> {
+    const meta = resolveModeMetadata(qTypeRaw);
+    const { category, type, logicalMode, isK3 } = meta;
+
+    const existingFlight = inFlightHistoryRefresh.get(type);
+    if (existingFlight && !forceUpstream) {
+      return existingFlight;
+    }
+
+    const work = (async () => {
       if (!drawHistoryCache[type]) {
         drawHistoryCache[type] = new Map();
       }
-
       seedCacheWithJaiClub500(type, isK3);
 
-      const ts = Date.now();
-      const apiUrl =
-        category === 'K3'
-          ? `https://draw.ar-lottery01.com/K3/${type}/GetHistoryIssuePage.json?ts=${ts}`
-          : category === 'TrxWinGo'
-          ? `https://draw.ar-lottery01.com/TrxWinGo/${type}/GetHistoryIssuePage.json?ts=${ts}`
-          : `https://draw.ar-lottery01.com/WinGo/${type}/GetHistoryIssuePage.json?ts=${ts}`;
-
+      const now = Date.now();
+      const lastFetched = lastRemoteFetchByType.get(type) || 0;
+      const shouldFetchRemote = forceUpstream || now - lastFetched >= 1100;
       const newlyFetchedForDb: Array<{ period: string; number: number; color?: string }> = [];
 
-      try {
-        const response = await fetch(apiUrl, {
-          signal: AbortSignal.timeout(2500),
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Linux; Android 10)',
-            'Referer': 'https://hgnice.biz',
-            'Accept': 'application/json, text/plain, */*',
-          },
-        });
+      if (shouldFetchRemote) {
+        lastRemoteFetchByType.set(type, now);
+        const ts = Date.now();
+        const apiUrl =
+          category === 'K3'
+            ? `https://draw.ar-lottery01.com/K3/${type}/GetHistoryIssuePage.json?ts=${ts}`
+            : category === 'TrxWinGo'
+            ? `https://draw.ar-lottery01.com/TrxWinGo/${type}/GetHistoryIssuePage.json?ts=${ts}`
+            : `https://draw.ar-lottery01.com/WinGo/${type}/GetHistoryIssuePage.json?ts=${ts}`;
 
-        if (response.ok) {
-          const remoteData = await response.json();
-          if (remoteData?.data?.list && Array.isArray(remoteData.data.list)) {
-            for (const item of remoteData.data.list) {
-              const issue = String(item.issueNumber || item.issue || '').trim();
-              if (issue) {
-                if (isK3) {
-                  const sumVal = item.sum !== undefined && item.sum !== null && String(item.sum) !== ''
-                    ? Number(item.sum)
-                    : 10;
-                  item.number = String(sumVal);
-                  item.sum = sumVal;
-                  newlyFetchedForDb.push({ period: issue, number: sumVal, color: sumVal >= 11 ? 'Big' : 'Small' });
-                } else {
-                  const numVal = item.number !== undefined && item.number !== null ? String(item.number) : String(item.sum ?? '0');
-                  item.number = numVal;
-                  newlyFetchedForDb.push({ period: issue, number: Number(numVal) || 0, color: item.colour || item.color || '' });
+        try {
+          const response = await fetch(apiUrl, {
+            signal: AbortSignal.timeout(2500),
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Linux; Android 10)',
+              Referer: 'https://hgnice.biz',
+              Accept: 'application/json, text/plain, */*',
+            },
+          });
+
+          if (response.ok) {
+            const remoteData = await response.json();
+            if (remoteData?.data?.list && Array.isArray(remoteData.data.list)) {
+              for (const item of remoteData.data.list) {
+                const issue = String(item.issueNumber || item.issue || '').trim();
+                if (issue) {
+                  if (isK3) {
+                    const sumVal =
+                      item.sum !== undefined && item.sum !== null && String(item.sum) !== ''
+                        ? Number(item.sum)
+                        : 10;
+                    item.number = String(sumVal);
+                    item.sum = sumVal;
+                    newlyFetchedForDb.push({
+                      period: issue,
+                      number: sumVal,
+                      color: sumVal >= 11 ? 'Big' : 'Small',
+                    });
+                  } else {
+                    const numVal =
+                      item.number !== undefined && item.number !== null
+                        ? String(item.number)
+                        : String(item.sum ?? '0');
+                    item.number = numVal;
+                    newlyFetchedForDb.push({
+                      period: issue,
+                      number: Number(numVal) || 0,
+                      color: item.colour || item.color || '',
+                    });
+                  }
+                  drawHistoryCache[type].set(issue, item);
                 }
-                drawHistoryCache[type].set(issue, item);
               }
             }
           }
+        } catch {
+          // Fallback to cache + 20K seed
         }
-      } catch (fetchErr) {
-        // Fallback to cache + 500 seed
-      }
 
-      // Auto-persist fetched live rounds to Cloud SQL asynchronously (non-blocking)
-      if (newlyFetchedForDb.length > 0) {
-        saveDrawsBatch(logicalMode, newlyFetchedForDb, 'live_api').catch(() => {});
+        if (newlyFetchedForDb.length > 0) {
+          saveDrawsBatch(logicalMode, newlyFetchedForDb, 'live_api').catch(() => {});
+        }
       }
 
       // Merge stored Cloud SQL rounds (includes 20K+ history + auto-saved live rounds)
@@ -1225,7 +1306,6 @@ async function startServer() {
         // Fallback cleanly to in-memory cache if DB connection is unavailable
       }
 
-      // Convert map to sorted array (descending order)
       const allItems = Array.from(drawHistoryCache[type].values());
       allItems.sort((a, b) => {
         try {
@@ -1235,8 +1315,27 @@ async function startServer() {
         }
       });
 
+      return { type, logicalMode, isK3, list: allItems };
+    })();
+
+    inFlightHistoryRefresh.set(type, work);
+    try {
+      return await work;
+    } finally {
+      if (inFlightHistoryRefresh.get(type) === work) {
+        inFlightHistoryRefresh.delete(type);
+      }
+    }
+  }
+
+  // API Proxy for WinGo, TRX & K3 Draw history
+  app.get('/api/history', async (req, res) => {
+    try {
+      const qType = String(req.query.type || '');
+      const { list } = await refreshModeDraws(qType);
+
       const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 30000;
-      const returnList = allItems.slice(0, Math.min(limit, 30000));
+      const returnList = list.slice(0, Math.min(limit, 30000));
 
       res.json({
         data: {
@@ -2351,6 +2450,237 @@ async function startServer() {
     }
   });
 
+  const settledFeedbackKeys = new Set<string>();
+
+  function recordTradeIntoServerAiMemory(params: {
+    modeStr: string;
+    period: string;
+    regime: string;
+    level: number;
+    aiPred: 'BIG' | 'SMALL';
+    predictedPair?: [number, number];
+    predictedDigit?: number;
+    geminiPred?: 'BIG' | 'SMALL';
+    modelUsed?: string;
+    confidence?: number;
+    actualNumber: number;
+    actualSize: 'BIG' | 'SMALL';
+    outcome: 'WIN' | 'JACKPOT' | 'LOSS';
+    lesson?: string;
+    memoryRuleLearned?: string;
+  }): boolean {
+    const key = `${params.modeStr}:${params.period}`;
+    if (settledFeedbackKeys.has(key)) {
+      return false;
+    }
+    settledFeedbackKeys.add(key);
+    if (settledFeedbackKeys.size > 600) {
+      const oldest = settledFeedbackKeys.values().next().value;
+      if (oldest) settledFeedbackKeys.delete(oldest);
+    }
+
+    const mem = getModeAiMemory(params.modeStr);
+    const lvl = Number(params.level) || 1;
+    const won = params.outcome === 'WIN' || params.outcome === 'JACKPOT';
+
+    mem.totalTrainedRounds += 1;
+    if (won) {
+      if (lvl === 1) mem.l1Wins += 1;
+      else if (lvl === 2) mem.l2Wins += 1;
+      else mem.l3Wins += 1;
+    } else if (lvl >= 2) {
+      mem.lossesOverL3 += 1;
+    }
+
+    if (params.geminiPred === 'BIG' || params.geminiPred === 'SMALL') {
+      mem.geminiTotal += 1;
+      if (params.geminiPred === params.actualSize) {
+        mem.geminiWins += 1;
+      }
+    }
+
+    mem.recentLessons = [
+      {
+        period: String(params.period),
+        regime: String(params.regime || 'MIXED'),
+        level: lvl,
+        aiPred: String(params.aiPred || ''),
+        actualSize: String(params.actualSize),
+        outcome: String(params.outcome || 'LOSS'),
+        lesson: String(params.lesson || ''),
+        timestamp: Date.now(),
+      },
+      ...mem.recentLessons.filter((item) => item.period !== String(params.period)),
+    ].slice(0, 30);
+
+    const prevBrain = getModeAiBrain(params.modeStr);
+    const defaultModelFallback = isNvidiaConfigured()
+      ? getActiveNvidiaModelName()
+      : isGeminiConfigured()
+      ? GEMINI_FREE_MODEL
+      : 'quant-ensemble';
+    const updatedBrain = recordTradeInAiBrain(prevBrain, {
+      period: String(params.period),
+      gameMode: params.modeStr,
+      level: lvl,
+      regime: String(params.regime || 'CHOPPY_MIXED'),
+      predictedSize: params.aiPred,
+      predictedPair: params.predictedPair,
+      predictedDigit: params.predictedDigit,
+      actualNumber: Number(params.actualNumber ?? 0),
+      actualSize: params.actualSize,
+      outcome: params.outcome,
+      modelUsed: String(params.modelUsed || defaultModelFallback),
+      confidence: Number(params.confidence || 90),
+      lesson: String(params.lesson || ''),
+      memoryRuleLearned: params.memoryRuleLearned,
+    });
+    aiBrainByMode.set(params.modeStr, updatedBrain);
+    saveAiMemory();
+    return true;
+  }
+
+  function recordGlobalSettlementIfAny(settled: SettledGlobalRoundInfo | null): void {
+    if (!settled) return;
+    const cachedAi = globalCoordinator.getCachedAiDecision(settled.mode, settled.period);
+    recordTradeIntoServerAiMemory({
+      modeStr: settled.mode,
+      period: settled.period,
+      regime: settled.regime,
+      level: settled.level,
+      aiPred: settled.predictedSize,
+      predictedPair: settled.predictedPair,
+      predictedDigit: settled.predictedDigit,
+      geminiPred: cachedAi?.prediction,
+      modelUsed: cachedAi?.model,
+      confidence: cachedAi?.confidence,
+      actualNumber: settled.actualNumber,
+      actualSize: settled.actualSize,
+      outcome: settled.outcome,
+      lesson: settled.lesson,
+      memoryRuleLearned: cachedAi?.memoryRuleLearned,
+    });
+  }
+
+  // Canonical Global Prediction Lock Endpoints (Single Source of Truth across ALL browsers)
+  app.get('/api/global-prediction', async (req, res) => {
+    try {
+      const qType = String(req.query.type || '1M');
+      const { logicalMode, isK3, list } = await refreshModeDraws(qType);
+      const { locked, settledRound, selfLearningState } =
+        globalCoordinator.resolveOrGetPrediction({
+          mode: logicalMode,
+          drawsDesc: list,
+          isK3,
+        });
+
+      if (settledRound) {
+        recordGlobalSettlementIfAny(settledRound);
+      }
+      saveGlobalPredictionState();
+
+      return res.json({
+        ok: true,
+        prediction: locked,
+        settledRound,
+        strategyConfig: globalCoordinator.getStrategyConfig(),
+        selfLearningState,
+        drawsCount: list.length,
+        serverTime: Date.now(),
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        ok: false,
+        error: err?.message || 'Failed to resolve global prediction',
+      });
+    }
+  });
+
+  app.post('/api/global-prediction/refresh', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const qType = String(body.gameMode || body.type || '1M');
+      const meta = resolveModeMetadata(qType);
+      if (typeof body.recoveryMode === 'boolean') {
+        globalCoordinator.setRecoveryMode(meta.logicalMode, body.recoveryMode);
+      }
+      const { logicalMode, isK3, list } = await refreshModeDraws(qType);
+      const { locked, settledRound, selfLearningState } =
+        globalCoordinator.resolveOrGetPrediction({
+          mode: logicalMode,
+          drawsDesc: list,
+          isK3,
+          forceRecompute: true,
+        });
+      if (settledRound) {
+        recordGlobalSettlementIfAny(settledRound);
+      }
+      saveGlobalPredictionState();
+
+      return res.json({
+        ok: true,
+        prediction: locked,
+        settledRound,
+        strategyConfig: globalCoordinator.getStrategyConfig(),
+        selfLearningState,
+        serverTime: Date.now(),
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        ok: false,
+        error: err?.message || 'Failed to refresh global prediction',
+      });
+    }
+  });
+
+  app.get('/api/global-strategy-settings', (_req, res) => {
+    return res.json({
+      ok: true,
+      config: globalCoordinator.getStrategyConfig(),
+      serverTime: Date.now(),
+    });
+  });
+
+  app.post('/api/global-strategy-settings', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const partial = body.config && typeof body.config === 'object' ? body.config : body;
+      const updatedConfig = globalCoordinator.setStrategyConfig(partial);
+
+      let updatedPrediction = null;
+      let selfLearningState = null;
+      if (body.gameMode || body.type) {
+        const qType = String(body.gameMode || body.type);
+        const { logicalMode, isK3, list } = await refreshModeDraws(qType);
+        const resolved = globalCoordinator.resolveOrGetPrediction({
+          mode: logicalMode,
+          drawsDesc: list,
+          isK3,
+          forceRecompute: true,
+        });
+        if (resolved.settledRound) {
+          recordGlobalSettlementIfAny(resolved.settledRound);
+        }
+        updatedPrediction = resolved.locked;
+        selfLearningState = resolved.selfLearningState;
+      }
+
+      saveGlobalPredictionState();
+      return res.json({
+        ok: true,
+        config: updatedConfig,
+        prediction: updatedPrediction,
+        selfLearningState,
+        serverTime: Date.now(),
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        ok: false,
+        error: err?.message || 'Failed to update global strategy settings',
+      });
+    }
+  });
+
   app.post('/api/ai/learn', (req, res) => {
     try {
       const {
@@ -2375,71 +2705,36 @@ async function startServer() {
         return res.status(400).json({ error: 'Missing required learning feedback fields' });
       }
 
-      const modeStr = String(gameMode);
-      const mem = getModeAiMemory(modeStr);
-      const lvl = Number(level) || 1;
-      const won = outcome === 'WIN' || outcome === 'JACKPOT';
-
-      mem.totalTrainedRounds += 1;
-      if (won) {
-        if (lvl === 1) mem.l1Wins += 1;
-        else if (lvl === 2) mem.l2Wins += 1;
-        else mem.l3Wins += 1;
-      } else if (lvl >= 2) {
-        mem.lossesOverL3 += 1;
-      }
-
-      if (geminiPred === 'BIG' || geminiPred === 'SMALL') {
-        mem.geminiTotal += 1;
-        if (geminiPred === actualSize) {
-          mem.geminiWins += 1;
-        }
-      }
-
-      mem.recentLessons = [
-        {
-          period: String(period),
-          regime: String(regime || 'MIXED'),
-          level: lvl,
-          aiPred: String(aiPred || ''),
-          actualSize: String(actualSize),
-          outcome: String(outcome || 'LOSS'),
-          lesson: String(lesson || ''),
-          timestamp: Date.now(),
-        },
-        ...mem.recentLessons.filter((item) => item.period !== String(period)),
-      ].slice(0, 30);
-
-      // Record full A-to-Z trade inside persistent AI Brain
-      const prevBrain = getModeAiBrain(modeStr);
-      const defaultModelFallback = isNvidiaConfigured()
-        ? getActiveNvidiaModelName()
-        : isGeminiConfigured()
-        ? GEMINI_FREE_MODEL
-        : 'quant-ensemble';
-      const updatedBrain = recordTradeInAiBrain(prevBrain, {
+      const modeStr = String(gameMode).slice(0, 20);
+      const outcomeVal: 'WIN' | 'JACKPOT' | 'LOSS' =
+        outcome === 'JACKPOT' ? 'JACKPOT' : outcome === 'WIN' ? 'WIN' : 'LOSS';
+      const recorded = recordTradeIntoServerAiMemory({
+        modeStr,
         period: String(period),
-        gameMode: modeStr,
-        level: lvl,
-        regime: String(regime || 'CHOPPY_MIXED'),
-        predictedSize: String(aiPred || actualSize) === 'SMALL' ? 'SMALL' : 'BIG',
+        regime: String(regime || 'MIXED'),
+        level: Number(level) || 1,
+        aiPred: String(aiPred || actualSize) === 'SMALL' ? 'SMALL' : 'BIG',
         predictedPair:
           Array.isArray(predictedPair) && predictedPair.length === 2
             ? [Number(predictedPair[0]), Number(predictedPair[1])]
             : undefined,
         predictedDigit: predictedDigit !== undefined ? Number(predictedDigit) : undefined,
+        geminiPred:
+          geminiPred === 'BIG' || geminiPred === 'SMALL' ? geminiPred : undefined,
+        modelUsed: typeof modelUsed === 'string' ? modelUsed : undefined,
+        confidence: Number(confidence || 90),
         actualNumber: Number(actualNumber ?? 0),
         actualSize: String(actualSize) === 'SMALL' ? 'SMALL' : 'BIG',
-        outcome: outcome === 'JACKPOT' ? 'JACKPOT' : won ? 'WIN' : 'LOSS',
-        modelUsed: String(modelUsed || defaultModelFallback),
-        confidence: Number(confidence || 90),
+        outcome: outcomeVal,
         lesson: String(lesson || ''),
         memoryRuleLearned: typeof memoryRuleLearned === 'string' ? memoryRuleLearned : undefined,
       });
-      aiBrainByMode.set(modeStr, updatedBrain);
 
-      saveAiMemory();
-      return res.json({ success: true, status: buildAiStatusSnapshot(modeStr) });
+      return res.json({
+        success: true,
+        deduplicated: !recorded,
+        status: buildAiStatusSnapshot(modeStr),
+      });
     } catch (err: any) {
       return res.status(500).json({ error: err?.message || 'Failed to record AI learning feedback' });
     }
@@ -2565,12 +2860,15 @@ async function startServer() {
     };
   }
 
+  const inFlightAiRequests = new Map<string, Promise<any>>();
+
   app.post('/api/ai/predict', async (req, res) => {
     const startMs = Date.now();
     try {
       const body = req.body || {};
       const gameMode = String(body.gameMode || '1M');
       const targetPeriod = String(body.targetPeriod || '');
+      const forceRefresh = Boolean(body.forceRefresh);
       const currentLevel = Math.min(2, Math.max(1, Number(body.currentLevel) || 1));
       const isK3 = Boolean(body.isK3);
       const patternFeatures = body.patternFeatures || {};
@@ -2607,6 +2905,29 @@ async function startServer() {
           error: 'targetPeriod is required',
           model: isNvidiaConfigured() ? getActiveNvidiaModelName() : GEMINI_FREE_MODEL,
         });
+      }
+
+      const modeMeta = resolveModeMetadata(gameMode);
+      const canonicalMode = modeMeta.logicalMode;
+      const lockKey = `${canonicalMode}:${targetPeriod}`;
+
+      if (!forceRefresh) {
+        const cachedDecision = globalCoordinator.getCachedAiDecision(canonicalMode, targetPeriod);
+        if (cachedDecision && cachedDecision.ok) {
+          const lockedNow =
+            globalCoordinator.getModeState(canonicalMode).lockedPredictions.get(targetPeriod) ||
+            null;
+          return res.json({
+            ...cachedDecision,
+            cached: true,
+            globalLockedPrediction: lockedNow,
+          });
+        }
+        const inFlight = inFlightAiRequests.get(lockKey);
+        if (inFlight) {
+          const sharedPayload = await inFlight;
+          return res.status(sharedPayload._httpStatus || 200).json(sharedPayload.body);
+        }
       }
 
       const serverMem = getModeAiMemory(gameMode);
@@ -2735,352 +3056,422 @@ ${aToZBrainText}
 Session Recent Lessons:
 ${lessonsText}`;
 
-      // -----------------------------------------------------------------------
-      // COMMANDER 1: NVIDIA NIM (IF NVIDIA_API_KEY IS CONFIGURED & CANDIDATES HEALTHY)
-      // -----------------------------------------------------------------------
-      const nvidiaModelName = getActiveNvidiaModelName();
-      let nvidiaLastErr: string | undefined;
-      if (isNvidiaReadyNow()) {
-        const nvResult = await callNvidiaNim({
-          systemInstruction,
-          prompt,
-          maxTokens: 900,
-          timeoutMs: 18000,
-        });
-
-        let parsedNv: any = null;
-        let parseErr: string | undefined;
-        if (nvResult.ok && nvResult.contentText) {
-          try {
-            parsedNv = extractJsonPayload(nvResult.contentText);
-          } catch (e: any) {
-            parseErr = `NVIDIA JSON parse error: ${e?.message || 'invalid JSON'}`;
-          }
-        }
-
-        const nvSucceeded = Boolean(nvResult.ok && parsedNv);
-        nvidiaLastErr = nvSucceeded ? undefined : parseErr || nvResult.errorMessage;
-
-        let updatedBrain = recordNvidiaAttemptInAiBrain(getModeAiBrain(gameMode), {
-          success: nvSucceeded,
-          tokensUsed: nvResult.tokensUsed,
-          latencyMs: nvResult.latencyMs,
-          httpStatus: nvResult.httpStatus,
-          errorMessage: nvidiaLastErr || null,
-        });
-
-        if (nvSucceeded) {
-          const sanitized = sanitizeAiDecisionOutput({
-            parsed: parsedNv,
-            isK3,
-            streakLength,
-            streakSide,
-            fallbackPair: selfLearnedPair,
-            fallbackDigit: selfLearnedDigit,
-            defaultRegime: patternFeatures.regime || 'Consensus',
-            defaultReason: selfLearnedReason,
+      // Wrap external AI Commander resolution inside a single deduplicated promise per (mode, targetPeriod)
+      const executeAiCommander = async (): Promise<{ _httpStatus: number; body: any }> => {
+        // ---------------------------------------------------------------------
+        // COMMANDER 1: NVIDIA NIM
+        // ---------------------------------------------------------------------
+        const nvidiaModelName = getActiveNvidiaModelName();
+        let nvidiaLastErr: string | undefined;
+        if (isNvidiaReadyNow()) {
+          const nvResult = await callNvidiaNim({
+            systemInstruction,
+            prompt,
+            maxTokens: 900,
+            timeoutMs: 18000,
           });
-          if (sanitized.memoryRuleLearned) {
-            updatedBrain = appendLearnedRulesToAiBrain(updatedBrain, [sanitized.memoryRuleLearned]);
+
+          let parsedNv: any = null;
+          let parseErr: string | undefined;
+          if (nvResult.ok && nvResult.contentText) {
+            try {
+              parsedNv = extractJsonPayload(nvResult.contentText);
+            } catch (e: any) {
+              parseErr = `NVIDIA JSON parse error: ${e?.message || 'invalid JSON'}`;
+            }
           }
+
+          const nvSucceeded = Boolean(nvResult.ok && parsedNv);
+          nvidiaLastErr = nvSucceeded ? undefined : parseErr || nvResult.errorMessage;
+
+          let updatedBrain = recordNvidiaAttemptInAiBrain(getModeAiBrain(gameMode), {
+            success: nvSucceeded,
+            tokensUsed: nvResult.tokensUsed,
+            latencyMs: nvResult.latencyMs,
+            httpStatus: nvResult.httpStatus,
+            errorMessage: nvidiaLastErr || null,
+          });
+
+          if (nvSucceeded) {
+            const sanitized = sanitizeAiDecisionOutput({
+              parsed: parsedNv,
+              isK3,
+              streakLength,
+              streakSide,
+              fallbackPair: selfLearnedPair,
+              fallbackDigit: selfLearnedDigit,
+              defaultRegime: patternFeatures.regime || 'Consensus',
+              defaultReason: selfLearnedReason,
+            });
+            if (sanitized.memoryRuleLearned) {
+              updatedBrain = appendLearnedRulesToAiBrain(updatedBrain, [sanitized.memoryRuleLearned]);
+            }
+            aiBrainByMode.set(gameMode, updatedBrain);
+            saveAiMemory();
+
+            const insightObj: GlobalAiInsightCache = {
+              ok: true,
+              provider: 'NVIDIA_NIM',
+              model: nvResult.modelUsed || nvidiaModelName,
+              period: targetPeriod,
+              ...sanitized,
+              tokensUsed: nvResult.tokensUsed,
+              latencyMs: Date.now() - startMs,
+            };
+            const updatedLocked = globalCoordinator.applyAiDecision({
+              mode: canonicalMode,
+              targetPeriod,
+              insight: insightObj,
+              isK3,
+            });
+            saveGlobalPredictionState();
+
+            return {
+              _httpStatus: 200,
+              body: {
+                ...insightObj,
+                globalLockedPrediction: updatedLocked,
+              },
+            };
+          }
+
           aiBrainByMode.set(gameMode, updatedBrain);
           saveAiMemory();
-
-          return res.json({
-            ok: true,
-            provider: 'NVIDIA_NIM',
-            model: nvResult.modelUsed || nvidiaModelName,
-            ...sanitized,
-            tokensUsed: nvResult.tokensUsed,
-            latencyMs: Date.now() - startMs,
-          });
         }
 
-        aiBrainByMode.set(gameMode, updatedBrain);
-        saveAiMemory();
-      }
-
-      // -----------------------------------------------------------------------
-      // COMMANDER 2 (FREE & POWERFUL): GEMINI 4 HYDROGEN (ThinkingLevel.HIGH)
-      // -----------------------------------------------------------------------
-      const ai = getGeminiClient();
-      if (ai) {
-        const now = Date.now();
-        const activeCandidates = GEMINI_FREE_CANDIDATES.filter(
-          (m) => now >= (modelCooldownUntil.get(m) || 0)
-        );
-
-        if (activeCandidates.length === 0) {
-          const earliestReset = Math.min(
-            ...GEMINI_FREE_CANDIDATES.map((m) => modelCooldownUntil.get(m) || now + 300000)
+        // ---------------------------------------------------------------------
+        // COMMANDER 2 (FREE & POWERFUL): GEMINI 4 HYDROGEN (ThinkingLevel.HIGH)
+        // ---------------------------------------------------------------------
+        const ai = getGeminiClient();
+        if (ai) {
+          const now = Date.now();
+          const activeCandidates = GEMINI_FREE_CANDIDATES.filter(
+            (m) => now >= (modelCooldownUntil.get(m) || 0)
           );
-          const retryAfterSec = Math.max(30, Math.ceil((earliestReset - now) / 1000));
-          return res.status(200).json({
-            ok: false,
-            fallbackActive: true,
-            error: `Free-tier Gemini quota paused; 34-Algo Quant + Self-Learning AI running smoothly (retry in ~${Math.ceil(retryAfterSec / 60)}m).`,
-            code: 'QUOTA_COOLDOWN',
-            retryAfterSec,
-            model: GEMINI_FREE_MODEL,
-          });
-        }
 
-        const responseSchema = {
-          type: Type.OBJECT,
-          properties: {
-            prediction: {
-              type: Type.STRING,
-              description: 'Must be exactly BIG or SMALL',
-            },
-            pair: {
-              type: Type.ARRAY,
-              items: { type: Type.INTEGER },
-              description: 'Two distinct candidate digits matching prediction size',
-            },
-            singleDigit: {
-              type: Type.INTEGER,
-              description: isK3
-                ? 'Predicted K3 sum inside pair matching prediction size'
-                : 'Predicted single digit inside pair matching prediction size',
-            },
-            confidence: {
-              type: Type.INTEGER,
-              description: 'Calibrated confidence percentage between 78 and 99',
-            },
-            detectedPattern: {
-              type: Type.STRING,
-              description: 'Short name of detected pattern & aligned methods',
-            },
-            analysisReason: {
-              type: Type.STRING,
-              description: 'Concise reasoning combining pattern, trend, and top algorithms',
-            },
-            under2Priority: {
-              type: Type.STRING,
-              description: 'HIGH_SURESHOT, BALANCED, or CAUTION_WAIT',
-            },
-            selfLearningNote: {
-              type: Type.STRING,
-              description: 'How recent self-learning lessons influenced this decision',
-            },
-            memoryRuleLearned: {
-              type: Type.STRING,
-              description: 'Concise rule learned for future A-to-Z AI memory',
-            },
-          },
-          required: [
-            'prediction',
-            'pair',
-            'singleDigit',
-            'confidence',
-            'detectedPattern',
-            'analysisReason',
-            'under2Priority',
-            'selfLearningNote',
-          ],
-        };
-
-        let lastErr: any = null;
-        let usedModel: string = activeCandidates[0];
-        let rawText = '';
-
-        for (const candidateModel of activeCandidates) {
-          try {
-            usedModel = candidateModel;
-            const config: any = {
-              systemInstruction,
-              responseMimeType: 'application/json',
-              responseSchema,
+          if (activeCandidates.length === 0) {
+            const earliestReset = Math.min(
+              ...GEMINI_FREE_CANDIDATES.map((m) => modelCooldownUntil.get(m) || now + 300000)
+            );
+            const retryAfterSec = Math.max(30, Math.ceil((earliestReset - now) / 1000));
+            return {
+              _httpStatus: 200,
+              body: {
+                ok: false,
+                fallbackActive: true,
+                error: `Free-tier Gemini quota paused; 34-Algo Quant + Self-Learning AI running smoothly (retry in ~${Math.ceil(retryAfterSec / 60)}m).`,
+                code: 'QUOTA_COOLDOWN',
+                retryAfterSec,
+                model: GEMINI_FREE_MODEL,
+              },
             };
-            if (candidateModel === 'gemini-4-hydrogen') {
-              config.thinkingConfig = { thinkingLevel: ThinkingLevel.HIGH };
-            }
-            const response = await ai.models.generateContent({
-              model: candidateModel,
-              contents: prompt,
-              config,
-            });
-            rawText = (response.text ?? '').trim();
-            if (rawText) {
-              break;
-            }
-          } catch (err: any) {
-            lastErr = err;
-            const msg = String(err?.message || '');
-            const isQuota = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED');
-            const isBusy =
-              msg.includes('503') || msg.includes('UNAVAILABLE') || msg.toLowerCase().includes('high demand');
-            if (isQuota) {
-              const retrySec = parseRetryAfterSeconds(msg, 3600);
-              modelCooldownUntil.set(candidateModel, Date.now() + retrySec * 1000);
-              continue;
-            }
-            if (isBusy) {
-              modelCooldownUntil.set(candidateModel, Date.now() + 90 * 1000);
-              continue;
-            }
-            if (msg.includes('404') || msg.includes('NOT_FOUND') || msg.includes('not available')) {
-              modelCooldownUntil.set(candidateModel, Date.now() + 24 * 3600 * 1000);
-              continue;
-            }
-            // Record Gemini error cleanly and move to next candidate / fallback
-            const errBrain = recordGeminiAttemptInAiBrain(getModeAiBrain(gameMode), {
-              success: false,
-              modelUsed: candidateModel,
-              latencyMs: Date.now() - startMs,
-              errorMessage: msg,
-            });
-            aiBrainByMode.set(gameMode, errBrain);
-            saveAiMemory();
-            continue;
           }
-        }
 
-        if (rawText) {
-          let parsed: any;
-          try {
-            parsed = extractJsonPayload(rawText);
-          } catch {
-            const parseBrain = recordGeminiAttemptInAiBrain(getModeAiBrain(gameMode), {
+          const responseSchema = {
+            type: Type.OBJECT,
+            properties: {
+              prediction: {
+                type: Type.STRING,
+                description: 'Must be exactly BIG or SMALL',
+              },
+              pair: {
+                type: Type.ARRAY,
+                items: { type: Type.INTEGER },
+                description: 'Two distinct candidate digits matching prediction size',
+              },
+              singleDigit: {
+                type: Type.INTEGER,
+                description: isK3
+                  ? 'Predicted K3 sum inside pair matching prediction size'
+                  : 'Predicted single digit inside pair matching prediction size',
+              },
+              confidence: {
+                type: Type.INTEGER,
+                description: 'Calibrated confidence percentage between 78 and 99',
+              },
+              detectedPattern: {
+                type: Type.STRING,
+                description: 'Short name of detected pattern & aligned methods',
+              },
+              analysisReason: {
+                type: Type.STRING,
+                description: 'Concise reasoning combining pattern, trend, and top algorithms',
+              },
+              under2Priority: {
+                type: Type.STRING,
+                description: 'HIGH_SURESHOT, BALANCED, or CAUTION_WAIT',
+              },
+              selfLearningNote: {
+                type: Type.STRING,
+                description: 'How recent self-learning lessons influenced this decision',
+              },
+              memoryRuleLearned: {
+                type: Type.STRING,
+                description: 'Concise rule learned for future A-to-Z AI memory',
+              },
+            },
+            required: [
+              'prediction',
+              'pair',
+              'singleDigit',
+              'confidence',
+              'detectedPattern',
+              'analysisReason',
+              'under2Priority',
+              'selfLearningNote',
+            ],
+          };
+
+          let lastErr: any = null;
+          let usedModel: string = activeCandidates[0];
+          let rawText = '';
+
+          for (const candidateModel of activeCandidates) {
+            try {
+              usedModel = candidateModel;
+              const config: any = {
+                systemInstruction,
+                responseMimeType: 'application/json',
+                responseSchema,
+              };
+              if (candidateModel === 'gemini-4-hydrogen') {
+                config.thinkingConfig = { thinkingLevel: ThinkingLevel.HIGH };
+              }
+              const response = await ai.models.generateContent({
+                model: candidateModel,
+                contents: prompt,
+                config,
+              });
+              rawText = (response.text ?? '').trim();
+              if (rawText) {
+                break;
+              }
+            } catch (err: any) {
+              lastErr = err;
+              const msg = String(err?.message || '');
+              const isQuota = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED');
+              const isBusy =
+                msg.includes('503') || msg.includes('UNAVAILABLE') || msg.toLowerCase().includes('high demand');
+              if (isQuota) {
+                const retrySec = parseRetryAfterSeconds(msg, 3600);
+                modelCooldownUntil.set(candidateModel, Date.now() + retrySec * 1000);
+                continue;
+              }
+              if (isBusy) {
+                modelCooldownUntil.set(candidateModel, Date.now() + 90 * 1000);
+                continue;
+              }
+              if (msg.includes('404') || msg.includes('NOT_FOUND') || msg.includes('not available')) {
+                modelCooldownUntil.set(candidateModel, Date.now() + 24 * 3600 * 1000);
+                continue;
+              }
+              const errBrain = recordGeminiAttemptInAiBrain(getModeAiBrain(gameMode), {
+                success: false,
+                modelUsed: candidateModel,
+                latencyMs: Date.now() - startMs,
+                errorMessage: msg,
+              });
+              aiBrainByMode.set(gameMode, errBrain);
+              saveAiMemory();
+              continue;
+            }
+          }
+
+          if (rawText) {
+            let parsed: any;
+            try {
+              parsed = extractJsonPayload(rawText);
+            } catch {
+              const parseBrain = recordGeminiAttemptInAiBrain(getModeAiBrain(gameMode), {
+                success: false,
+                modelUsed: usedModel,
+                latencyMs: Date.now() - startMs,
+                errorMessage: 'Gemini response could not be parsed as JSON.',
+              });
+              aiBrainByMode.set(gameMode, parseBrain);
+              saveAiMemory();
+              return {
+                _httpStatus: 502,
+                body: {
+                  error: 'Gemini response could not be parsed as JSON.',
+                  code: 'INVALID_JSON',
+                  model: usedModel,
+                },
+              };
+            }
+
+            const sanitized = sanitizeAiDecisionOutput({
+              parsed,
+              isK3,
+              streakLength,
+              streakSide,
+              fallbackPair: selfLearnedPair,
+              fallbackDigit: selfLearnedDigit,
+              defaultRegime: patternFeatures.regime || 'Consensus',
+              defaultReason: selfLearnedReason,
+            });
+
+            let updatedBrain = recordGeminiAttemptInAiBrain(getModeAiBrain(gameMode), {
+              success: true,
+              modelUsed: usedModel,
+              latencyMs: Date.now() - startMs,
+            });
+            if (sanitized.memoryRuleLearned) {
+              updatedBrain = appendLearnedRulesToAiBrain(updatedBrain, [sanitized.memoryRuleLearned]);
+            }
+            aiBrainByMode.set(gameMode, updatedBrain);
+            saveAiMemory();
+
+            const insightObj: GlobalAiInsightCache = {
+              ok: true,
+              provider: 'GEMINI',
+              model: usedModel,
+              period: targetPeriod,
+              ...sanitized,
+              latencyMs: Date.now() - startMs,
+            };
+            const updatedLocked = globalCoordinator.applyAiDecision({
+              mode: canonicalMode,
+              targetPeriod,
+              insight: insightObj,
+              isK3,
+            });
+            saveGlobalPredictionState();
+
+            return {
+              _httpStatus: 200,
+              body: {
+                ...insightObj,
+                globalLockedPrediction: updatedLocked,
+              },
+            };
+          }
+
+          if (lastErr) {
+            const msg = String(lastErr?.message || 'Gemini failed');
+            const updatedBrain = recordGeminiAttemptInAiBrain(getModeAiBrain(gameMode), {
               success: false,
               modelUsed: usedModel,
               latencyMs: Date.now() - startMs,
-              errorMessage: 'Gemini response could not be parsed as JSON.',
+              errorMessage: msg,
             });
-            aiBrainByMode.set(gameMode, parseBrain);
+            aiBrainByMode.set(gameMode, updatedBrain);
             saveAiMemory();
-            return res.status(502).json({
-              error: 'Gemini response could not be parsed as JSON.',
-              code: 'INVALID_JSON',
-              model: usedModel,
-            });
-          }
-
-          const sanitized = sanitizeAiDecisionOutput({
-            parsed,
-            isK3,
-            streakLength,
-            streakSide,
-            fallbackPair: selfLearnedPair,
-            fallbackDigit: selfLearnedDigit,
-            defaultRegime: patternFeatures.regime || 'Consensus',
-            defaultReason: selfLearnedReason,
-          });
-
-          let updatedBrain = recordGeminiAttemptInAiBrain(getModeAiBrain(gameMode), {
-            success: true,
-            modelUsed: usedModel,
-            latencyMs: Date.now() - startMs,
-          });
-          if (sanitized.memoryRuleLearned) {
-            updatedBrain = appendLearnedRulesToAiBrain(updatedBrain, [sanitized.memoryRuleLearned]);
-          }
-          aiBrainByMode.set(gameMode, updatedBrain);
-          saveAiMemory();
-
-          return res.json({
-            ok: true,
-            provider: 'GEMINI',
-            model: usedModel,
-            ...sanitized,
-            latencyMs: Date.now() - startMs,
-          });
-        }
-
-        if (lastErr) {
-          const msg = String(lastErr?.message || 'Gemini failed');
-          const updatedBrain = recordGeminiAttemptInAiBrain(getModeAiBrain(gameMode), {
-            success: false,
-            modelUsed: usedModel,
-            latencyMs: Date.now() - startMs,
-            errorMessage: msg,
-          });
-          aiBrainByMode.set(gameMode, updatedBrain);
-          saveAiMemory();
-          throw lastErr;
-        }
-      }
-
-      // -----------------------------------------------------------------------
-      // COMMANDER 3 (LEGACY): XINGCHI GPT-6.1-SOL (ONLY IF NOT 403-BLOCKED)
-      // -----------------------------------------------------------------------
-      const gptModelName = getActiveGpt61ModelName();
-      const currentBrainCheck = getModeAiBrain(gameMode);
-      const isXingchiBlocked =
-        currentBrainCheck.gpt61LastHttpStatus === 403 || Date.now() < xingchiBlockedUntilMs;
-      let xingchiLastErr: string | undefined;
-
-      if (isGpt61Configured() && !isXingchiBlocked) {
-        const xcResult = await callXingChiGpt61({
-          systemInstruction,
-          prompt,
-          maxTokens: 900,
-          timeoutMs: 22000,
-        });
-
-        let parsedXc: any = null;
-        let parseErr: string | undefined;
-        if (xcResult.ok && xcResult.contentText) {
-          try {
-            parsedXc = extractJsonPayload(xcResult.contentText);
-          } catch (e: any) {
-            parseErr = `XingChi JSON parse error: ${e?.message || 'invalid JSON'}`;
+            throw lastErr;
           }
         }
 
-        const xcSucceeded = Boolean(xcResult.ok && parsedXc);
-        xingchiLastErr = xcSucceeded ? undefined : parseErr || xcResult.errorMessage;
+        // ---------------------------------------------------------------------
+        // COMMANDER 3 (LEGACY): XINGCHI GPT-6.1-SOL (ONLY IF NOT 403-BLOCKED)
+        // ---------------------------------------------------------------------
+        const gptModelName = getActiveGpt61ModelName();
+        const currentBrainCheck = getModeAiBrain(gameMode);
+        const isXingchiBlocked =
+          currentBrainCheck.gpt61LastHttpStatus === 403 || Date.now() < xingchiBlockedUntilMs;
+        let xingchiLastErr: string | undefined;
 
-        let updatedBrain = recordGpt61AttemptInAiBrain(getModeAiBrain(gameMode), {
-          success: xcSucceeded,
-          tokensUsed: xcResult.tokensUsed,
-          latencyMs: xcResult.latencyMs,
-          httpStatus: xcResult.httpStatus,
-          errorMessage: xingchiLastErr || null,
-        });
-
-        if (xcSucceeded) {
-          const sanitized = sanitizeAiDecisionOutput({
-            parsed: parsedXc,
-            isK3,
-            streakLength,
-            streakSide,
-            fallbackPair: selfLearnedPair,
-            fallbackDigit: selfLearnedDigit,
-            defaultRegime: patternFeatures.regime || 'Consensus',
-            defaultReason: selfLearnedReason,
+        if (isGpt61Configured() && !isXingchiBlocked) {
+          const xcResult = await callXingChiGpt61({
+            systemInstruction,
+            prompt,
+            maxTokens: 900,
+            timeoutMs: 22000,
           });
-          if (sanitized.memoryRuleLearned) {
-            updatedBrain = appendLearnedRulesToAiBrain(updatedBrain, [sanitized.memoryRuleLearned]);
-          }
-          aiBrainByMode.set(gameMode, updatedBrain);
-          saveAiMemory();
 
-          return res.json({
-            ok: true,
-            provider: 'XINGCHI_GPT61_SOL',
-            model: gptModelName,
-            ...sanitized,
+          let parsedXc: any = null;
+          let parseErr: string | undefined;
+          if (xcResult.ok && xcResult.contentText) {
+            try {
+              parsedXc = extractJsonPayload(xcResult.contentText);
+            } catch (e: any) {
+              parseErr = `XingChi JSON parse error: ${e?.message || 'invalid JSON'}`;
+            }
+          }
+
+          const xcSucceeded = Boolean(xcResult.ok && parsedXc);
+          xingchiLastErr = xcSucceeded ? undefined : parseErr || xcResult.errorMessage;
+
+          let updatedBrain = recordGpt61AttemptInAiBrain(getModeAiBrain(gameMode), {
+            success: xcSucceeded,
             tokensUsed: xcResult.tokensUsed,
-            latencyMs: Date.now() - startMs,
+            latencyMs: xcResult.latencyMs,
+            httpStatus: xcResult.httpStatus,
+            errorMessage: xingchiLastErr || null,
           });
+
+          if (xcSucceeded) {
+            const sanitized = sanitizeAiDecisionOutput({
+              parsed: parsedXc,
+              isK3,
+              streakLength,
+              streakSide,
+              fallbackPair: selfLearnedPair,
+              fallbackDigit: selfLearnedDigit,
+              defaultRegime: patternFeatures.regime || 'Consensus',
+              defaultReason: selfLearnedReason,
+            });
+            if (sanitized.memoryRuleLearned) {
+              updatedBrain = appendLearnedRulesToAiBrain(updatedBrain, [sanitized.memoryRuleLearned]);
+            }
+            aiBrainByMode.set(gameMode, updatedBrain);
+            saveAiMemory();
+
+            const insightObj: GlobalAiInsightCache = {
+              ok: true,
+              provider: 'XINGCHI_GPT61_SOL',
+              model: gptModelName,
+              period: targetPeriod,
+              ...sanitized,
+              tokensUsed: xcResult.tokensUsed,
+              latencyMs: Date.now() - startMs,
+            };
+            const updatedLocked = globalCoordinator.applyAiDecision({
+              mode: canonicalMode,
+              targetPeriod,
+              insight: insightObj,
+              isK3,
+            });
+            saveGlobalPredictionState();
+
+            return {
+              _httpStatus: 200,
+              body: {
+                ...insightObj,
+                globalLockedPrediction: updatedLocked,
+              },
+            };
+          }
+
+          aiBrainByMode.set(gameMode, updatedBrain);
+          saveAiMemory();
         }
 
-        aiBrainByMode.set(gameMode, updatedBrain);
-        saveAiMemory();
-      }
+        return {
+          _httpStatus: 200,
+          body: {
+            ok: false,
+            fallbackActive: true,
+            error: nvidiaLastErr
+              ? `NVIDIA NIM (${nvidiaModelName}): ${nvidiaLastErr}; 34-Algo Quant guarding round.`
+              : xingchiLastErr
+              ? `${gptModelName} failed (${xingchiLastErr}); 34-Algo Quant guarding round.`
+              : 'Add GEMINI_API_KEY or NVIDIA_API_KEY in Settings > Secrets.',
+            code: nvidiaLastErr ? 'NVIDIA_UPSTREAM_ERROR' : 'AI_KEYS_MISSING',
+            model: isNvidiaConfigured() ? nvidiaModelName : GEMINI_FREE_MODEL,
+          },
+        };
+      };
 
-      return res.status(200).json({
-        ok: false,
-        fallbackActive: true,
-        error: nvidiaLastErr
-          ? `NVIDIA NIM (${nvidiaModelName}): ${nvidiaLastErr}; 34-Algo Quant guarding round.`
-          : xingchiLastErr
-          ? `${gptModelName} failed (${xingchiLastErr}); 34-Algo Quant guarding round.`
-          : 'Add GEMINI_API_KEY or NVIDIA_API_KEY in Settings > Secrets.',
-        code: nvidiaLastErr ? 'NVIDIA_UPSTREAM_ERROR' : 'AI_KEYS_MISSING',
-        model: isNvidiaConfigured() ? nvidiaModelName : GEMINI_FREE_MODEL,
-      });
+      const flightPromise = executeAiCommander();
+      inFlightAiRequests.set(lockKey, flightPromise);
+      try {
+        const resultPayload = await flightPromise;
+        return res.status(resultPayload._httpStatus).json(resultPayload.body);
+      } finally {
+        if (inFlightAiRequests.get(lockKey) === flightPromise) {
+          inFlightAiRequests.delete(lockKey);
+        }
+      }
     } catch (err: any) {
       const rawMsg = String(err?.message || 'AI prediction failed');
       const isQuota = rawMsg.includes('429') || rawMsg.includes('RESOURCE_EXHAUSTED');
