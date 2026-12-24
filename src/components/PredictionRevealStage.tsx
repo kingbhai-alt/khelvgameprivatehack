@@ -5,6 +5,7 @@ import { PredictorTrendPatternResult } from '../logic/jujutsuEngine';
 import { PrivateNumberServerSignal } from '../logic/privateNumberServer';
 import { QuantumSuperEnsembleResult } from '../logic/quantumSuperEnsemble';
 import { AdaptivePatternSignal } from '../logic/adaptivePatternSync';
+import { BuiltInStrategiesAnalysis } from '../logic/builtInStrategiesEngine';
 import { GameBall3D } from './GameBall3D';
 
 interface PredictionRevealStageProps {
@@ -29,6 +30,7 @@ interface PredictionRevealStageProps {
   privateNumberServer?: PrivateNumberServerSignal | null;
   superEnsemble?: QuantumSuperEnsembleResult;
   adaptivePattern?: AdaptivePatternSignal | null;
+  builtInStrategies?: BuiltInStrategiesAnalysis;
 }
 
 export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
@@ -50,6 +52,7 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
   privateNumberServer = null,
   superEnsemble,
   adaptivePattern = null,
+  builtInStrategies,
 }) => {
   const isWaitingSync = prediction === '---';
   const displayLevel = currentLevel >= 2 ? 2 : 1;
@@ -58,6 +61,11 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
   const hw = backtestSummary?.highWinVerification;
   const isBig = prediction === 'BIG';
   const isCaution = Boolean(adaptivePattern?.shouldAdviseWait || conservativeMode);
+  const isHighWinBestPick = Boolean(
+    builtInStrategies &&
+      builtInStrategies.alignedCount >= 4 &&
+      builtInStrategies.consensusSize === prediction
+  );
 
   return (
     <motion.div
@@ -69,34 +77,38 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
         isWaitingSync
           ? 'bg-[#100D1B] border-[#A855F7]/25'
           : isBig
-          ? 'bg-gradient-to-br from-[#1C1030] via-[#130E22] to-[#0D0A16] border-[#C084FC]/35'
-          : 'bg-gradient-to-br from-[#121636] via-[#110F24] to-[#0D0A16] border-[#818CF8]/35'
+          ? 'bg-gradient-to-br from-[#1C1030] via-[#130E22] to-[#0D0A16] border-[#C084FC]/40 shadow-[0_0_30px_rgba(168,85,247,0.2)]'
+          : 'bg-gradient-to-br from-[#121636] via-[#110F24] to-[#0D0A16] border-[#818CF8]/40 shadow-[0_0_30px_rgba(99,102,241,0.2)]'
       }`}
     >
       {/* Subtle Ambient Corner Glow */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full blur-[70px] opacity-35 transition-colors duration-500 ${
+        className={`pointer-events-none absolute -top-16 -right-16 w-52 h-52 rounded-full blur-[70px] opacity-40 transition-colors duration-500 ${
           isBig ? 'bg-[#A855F7]' : 'bg-[#6366F1]'
         }`}
       />
 
-      {/* Top Row: Period + Level + Pattern Status */}
+      {/* Top Row: Period + Level + Best Pick / High-Win Status */}
       <div className="relative z-10 flex items-center justify-between gap-2 pb-3 mb-3.5 border-b border-white/[0.07]">
         <div className="flex items-center gap-2 min-w-0">
           <span
-            className={`w-2 h-2 rounded-full shrink-0 ${
+            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
               isWaitingSync
                 ? 'bg-[#A855F7] animate-pulse'
                 : isCaution
-                ? 'bg-[#F59E0B] shadow-[0_0_8px_#F59E0B]'
-                : 'bg-[#34D399] shadow-[0_0_8px_#34D399]'
+                ? 'bg-[#F59E0B] shadow-[0_0_10px_#F59E0B]'
+                : 'bg-[#34D399] shadow-[0_0_10px_#34D399] animate-pulse'
             }`}
           />
           <span className="font-mono-code text-xs font-bold text-[#E9D5FF] tabular-nums truncate">
             {period ? `#${period.slice(-5)}` : 'SYNCING'}
           </span>
-          {adaptivePattern && (
+          {isHighWinBestPick ? (
+            <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-[#10B981]/30 to-[#06B6D4]/30 border border-[#34D399]/60 font-mono-code text-[10px] font-extrabold text-[#6EE7B7] tracking-wider uppercase whitespace-nowrap shadow-[0_0_10px_rgba(16,185,129,0.3)]">
+              ★ BEST PICK HIGH WIN ({builtInStrategies?.alignedCount}/6)
+            </span>
+          ) : adaptivePattern ? (
             <span
               className={`font-mono-code text-[10px] font-bold uppercase tracking-wider truncate ${
                 isCaution ? 'text-[#FCD34D]' : 'text-[#C084FC]'
@@ -104,14 +116,14 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
             >
               &middot; {adaptivePattern.patternLabel}
             </span>
-          )}
+          ) : null}
         </div>
 
         <span
           className={`px-2.5 py-0.5 rounded-lg font-mono-code text-[10px] font-bold border whitespace-nowrap shrink-0 ${
             displayLevel === 2
-              ? 'bg-[#9333EA]/30 border-[#C084FC]/55 text-[#F3E8FF]'
-              : 'bg-[#10B981]/15 border-[#10B981]/40 text-[#6EE7B7]'
+              ? 'bg-[#9333EA]/30 border-[#C084FC]/55 text-[#F3E8FF] shadow-[0_0_8px_rgba(168,85,247,0.3)]'
+              : 'bg-[#10B981]/20 border-[#10B981]/50 text-[#6EE7B7] shadow-[0_0_8px_rgba(16,185,129,0.25)]'
           }`}
         >
           {displayLevel === 2 ? 'L2 FIX-WIN' : 'LEVEL 1'}

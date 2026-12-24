@@ -33,6 +33,7 @@ import { SelfLearningState } from '../logic/aiSelfLearningEngine';
 import { LicenseSession } from '../services/licenseService';
 import { evaluateAdaptivePatternSync } from '../logic/adaptivePatternSync';
 import { PredictionRevealStage } from './PredictionRevealStage';
+import { BuiltInStrategiesCard } from './BuiltInStrategiesCard';
 import { PatternMomentumWidget } from './PatternMomentumWidget';
 import { MarketVolatilityHeatmap } from './MarketVolatilityHeatmap';
 import { CelebrationPopup } from './CelebrationPopup';
@@ -663,6 +664,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   privateNumberServer={privateNumberServer}
                   superEnsemble={superEnsemble}
                   adaptivePattern={liveAdaptivePattern}
+                  builtInStrategies={builtInStrategies}
                 />
 
                 {/* Clean 4-Tile Live KPI Strip */}
@@ -738,13 +740,21 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   </div>
                 )}
 
+                {/* 6 BUILT-IN STRATEGIES COMMAND CARD */}
+                <BuiltInStrategiesCard
+                  compact
+                  config={builtInStrategyConfig || DEFAULT_BUILTIN_STRATEGY_CONFIG}
+                  analysis={builtInStrategies}
+                  onSaveAndApply={onSaveBuiltInStrategies || (() => {})}
+                />
+
                 {/* Quick Link to Strategies & Deep Lab */}
                 <button
                   type="button"
                   onClick={() => setActiveTab('pattern')}
                   className="w-full py-2.5 px-4 rounded-2xl bg-[#13101E]/75 hover:bg-[#1A1529] border border-[#A855F7]/20 text-xs font-mono-code text-[#A79EC2] hover:text-[#E9D5FF] flex items-center justify-between transition-colors cursor-pointer"
                 >
-                  <span>Strategies, 2M Engine &amp; 20K Backtest</span>
+                  <span>Advanced 2M Engine &amp; 20K Backtest Lab</span>
                   <span className="text-[#C084FC]">&rarr;</span>
                 </button>
               </div>
