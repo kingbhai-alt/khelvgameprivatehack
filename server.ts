@@ -39,8 +39,10 @@ import {
 } from './src/logic/aiBrainMemory.ts';
 import {
   doesHardwareTagMatch,
+  hashLicenseKeyForBurnList,
   isValidDeviceIdFormat,
   sanitizeLicenseInput,
+  verifyEncryptedLicenseKey,
   verifySignedLicenseKey,
 } from './src/logic/licenseVerify.ts';
 import {
@@ -61,6 +63,7 @@ const __dirname = path.dirname(__filename);
 
 const DATA_DIR = path.resolve(__dirname, 'data');
 const LICENSES_FILE = path.resolve(DATA_DIR, 'licenses.json');
+const BURNED_KEYS_FILE = path.resolve(DATA_DIR, 'burned_keys.json');
 const SIGNING_SECRET_FILE = path.resolve(DATA_DIR, '.signing_secret');
 
 let cachedSigningSecret: string | null = null;
@@ -153,43 +156,126 @@ interface LicenseRecord {
   firstActivatedAt: number | null;
   lastSeenAt: number | null;
   isRevoked: boolean;
+  expiredPermanently?: boolean;
+  burnedAt?: number | null;
+  revokedReason?: string | null;
 }
 
-// License Store (in-memory with disk persistence)
+// License Store + Permanent Burned/Expired Key Registry (in-memory with atomic disk persistence)
 let licenseDb: Map<string, LicenseRecord> = new Map();
+let burnedKeyHashes: Set<string> = new Set();
+
+function atomicWriteJson(filePath: string, data: unknown): void {
+  const tmpPath = `${filePath}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), { encoding: 'utf-8', mode: 0o600 });
+  fs.renameSync(tmpPath, filePath);
+}
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
   if (!fs.existsSync(LICENSES_FILE)) {
-    fs.writeFileSync(LICENSES_FILE, JSON.stringify([], null, 2), 'utf-8');
+    atomicWriteJson(LICENSES_FILE, []);
+  }
+  if (!fs.existsSync(BURNED_KEYS_FILE)) {
+    atomicWriteJson(BURNED_KEYS_FILE, []);
   }
 }
 
 function normalizeLicenseKey(keyString: string): string {
-  return keyString
-    .trim()
+  const trimmed = sanitizeLicenseInput(keyString);
+  if (/^BP1\./i.test(trimmed)) {
+    return trimmed.replace(/^bp1\./i, 'BP1.');
+  }
+  return trimmed
     .toUpperCase()
     .replace(/^(?:KHELV[\s_-]*(?:GAME[\s_-]*)?PENEL[\s_-]*|KHELV[\s_-]*|JUJUTSU[\s_-]*)+/i, '')
     .trim();
 }
 
+function loadBurnedKeys() {
+  ensureDataDir();
+  try {
+    const raw = fs.readFileSync(BURNED_KEYS_FILE, 'utf-8');
+    const list: string[] = JSON.parse(raw);
+    burnedKeyHashes = new Set(
+      Array.isArray(list) ? list.filter((h) => typeof h === 'string' && h.length === 64) : []
+    );
+  } catch (err) {
+    console.error('Failed to load burned keys:', err);
+  }
+}
+
+function saveBurnedKeys() {
+  try {
+    ensureDataDir();
+    atomicWriteJson(BURNED_KEYS_FILE, Array.from(burnedKeyHashes));
+  } catch (err) {
+    console.error('Failed to save burned keys:', err);
+  }
+}
+
+function isKeyBurned(rawKey?: string | null, coreKey?: string | null, keyId?: string | null): boolean {
+  if (rawKey && burnedKeyHashes.has(hashLicenseKeyForBurnList(rawKey))) return true;
+  if (coreKey && burnedKeyHashes.has(hashLicenseKeyForBurnList(coreKey))) return true;
+  if (keyId && burnedKeyHashes.has(hashLicenseKeyForBurnList(keyId))) return true;
+  return false;
+}
+
+function burnLicenseRecord(record: LicenseRecord, reason: 'EXPIRED_PERMANENTLY' | 'REVOKED_BY_ADMIN'): void {
+  const now = Date.now();
+  record.isRevoked = true;
+  record.expiredPermanently = reason === 'EXPIRED_PERMANENTLY' || Boolean(record.expiredPermanently);
+  record.burnedAt = record.burnedAt || now;
+  record.revokedReason = record.revokedReason || reason;
+
+  burnedKeyHashes.add(hashLicenseKeyForBurnList(record.licenseKey));
+  burnedKeyHashes.add(hashLicenseKeyForBurnList(normalizeLicenseKey(record.licenseKey)));
+  if (record.keyId) {
+    burnedKeyHashes.add(hashLicenseKeyForBurnList(record.keyId));
+  }
+
+  saveBurnedKeys();
+  saveLicenses();
+}
+
 function loadLicenses() {
   ensureDataDir();
+  loadBurnedKeys();
   try {
     const raw = fs.readFileSync(LICENSES_FILE, 'utf-8');
     const list: LicenseRecord[] = JSON.parse(raw);
     licenseDb.clear();
+    let burnedAny = false;
+    const now = Date.now();
     for (const item of list) {
-      const upperKey = String(item.licenseKey || '').trim().toUpperCase();
-      if (!upperKey) continue;
-      item.licenseKey = upperKey;
-      licenseDb.set(upperKey, item);
-      licenseDb.set(normalizeLicenseKey(upperKey), item);
+      const rawStored = sanitizeLicenseInput(String(item.licenseKey || ''));
+      if (!rawStored) continue;
+      const isEncryptedBp = /^BP1\./i.test(rawStored);
+      const canonicalKey = isEncryptedBp ? rawStored.replace(/^bp1\./i, 'BP1.') : rawStored.toUpperCase();
+      item.licenseKey = canonicalKey;
+
+      if (now >= item.expiresAt && !item.isRevoked) {
+        item.isRevoked = true;
+        item.expiredPermanently = true;
+        item.burnedAt = now;
+        item.revokedReason = 'EXPIRED_PERMANENTLY';
+        burnedKeyHashes.add(hashLicenseKeyForBurnList(canonicalKey));
+        burnedKeyHashes.add(hashLicenseKeyForBurnList(normalizeLicenseKey(canonicalKey)));
+        if (item.keyId) burnedKeyHashes.add(hashLicenseKeyForBurnList(item.keyId));
+        burnedAny = true;
+      }
+
+      licenseDb.set(canonicalKey, item);
+      licenseDb.set(normalizeLicenseKey(canonicalKey), item);
       if (item.keyId) {
         licenseDb.set(String(item.keyId).trim().toUpperCase(), item);
       }
+    }
+    if (burnedAny) {
+      saveBurnedKeys();
+      saveLicenses();
     }
   } catch (err) {
     console.error('Failed to load licenses:', err);
@@ -201,24 +287,102 @@ function saveLicenses() {
     ensureDataDir();
     // Unique records only
     const uniqueRecords = Array.from(new Set(licenseDb.values()));
-    fs.writeFileSync(LICENSES_FILE, JSON.stringify(uniqueRecords, null, 2), 'utf-8');
+    atomicWriteJson(LICENSES_FILE, uniqueRecords);
   } catch (err) {
     console.error('Failed to save licenses:', err);
   }
 }
 
-// License keys are generated exclusively by the external KHELV Admin Panel and verified/synced here.
-
-/**
- * Validates cryptographic signature of keys minted by the separate KHELV Admin Panel
- * (including compact Device-ID-bound KLP-... keys).
- */
-function verifyKeySignature(keyString: string, deviceId?: string) {
-  return verifySignedLicenseKey(keyString, getSigningSecret(), deviceId);
+// Periodically sweep and permanently burn any expired keys even when idle
+function sweepExpiredKeys() {
+  const now = Date.now();
+  const uniqueRecords = Array.from(new Set(licenseDb.values()));
+  let changed = false;
+  for (const rec of uniqueRecords) {
+    if (now >= rec.expiresAt && (!rec.isRevoked || !rec.expiredPermanently)) {
+      rec.isRevoked = true;
+      rec.expiredPermanently = true;
+      rec.burnedAt = rec.burnedAt || now;
+      rec.revokedReason = rec.revokedReason || 'EXPIRED_PERMANENTLY';
+      burnedKeyHashes.add(hashLicenseKeyForBurnList(rec.licenseKey));
+      burnedKeyHashes.add(hashLicenseKeyForBurnList(normalizeLicenseKey(rec.licenseKey)));
+      if (rec.keyId) burnedKeyHashes.add(hashLicenseKeyForBurnList(rec.keyId));
+      changed = true;
+    }
+  }
+  if (changed) {
+    saveBurnedKeys();
+    saveLicenses();
+  }
 }
 
-// Initialize licenses (no insecure auto-seeded demo keys — only Admin Panel / valid existing keys unlock)
+// License keys are generated exclusively by the external Key Generator / Admin Panel and verified/synced here.
+
+/**
+ * Validates AES-256-GCM encrypted BP1 tokens AND HMAC-SHA256 compact KLP keys
+ * minted using the shared LICENSE_SIGNING_SECRET.
+ */
+function verifyKeySignature(keyString: string, deviceId?: string) {
+  const clean = sanitizeLicenseInput(keyString);
+  if (/^BP1\./i.test(clean)) {
+    return verifyEncryptedLicenseKey(clean, getSigningSecret(), deviceId);
+  }
+  return verifySignedLicenseKey(clean, getSigningSecret(), deviceId);
+}
+
+// Server-side guard ensuring live prediction / AI endpoints cannot be accessed without an active, device-locked license
+function requireValidLicense(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const authHeader = String(req.headers.authorization || '');
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!token) {
+    return res.status(401).json({
+      ok: false,
+      valid: false,
+      error: 'KEY_REQUIRED',
+      message: 'Encrypted license key required to access BLACK PANTHER.',
+    });
+  }
+  const sessionPayload = verifyLicenseSessionToken(token);
+  if (!sessionPayload) {
+    return res.status(401).json({
+      ok: false,
+      valid: false,
+      error: 'KEY_EXPIRED',
+      message: 'License session invalid or expired. Unlock with a valid key.',
+    });
+  }
+  const record = licenseDb.get(String(sessionPayload.keyId).trim().toUpperCase());
+  if (!record || record.isRevoked || record.expiredPermanently || isKeyBurned(record.licenseKey, null, record.keyId)) {
+    return res.status(403).json({
+      ok: false,
+      valid: false,
+      error: 'KEY_PERMANENTLY_EXPIRED',
+      message: 'This license key has been permanently expired or revoked.',
+    });
+  }
+  if (Date.now() >= record.expiresAt) {
+    burnLicenseRecord(record, 'EXPIRED_PERMANENTLY');
+    return res.status(403).json({
+      ok: false,
+      valid: false,
+      error: 'KEY_EXPIRED',
+      message: 'This license key has expired and can never be reused.',
+    });
+  }
+  if (record.boundDeviceId && record.boundDeviceId.toUpperCase() !== sessionPayload.deviceId.toUpperCase()) {
+    return res.status(403).json({
+      ok: false,
+      valid: false,
+      error: 'DEVICE_LOCKED',
+      message: 'This license key is locked to a different hardware device.',
+    });
+  }
+  return next();
+}
+
+// Initialize licenses and start automatic permanent-expiry sweep
 loadLicenses();
+setInterval(sweepExpiredKeys, 30_000).unref();
 
 // SSRF-safe URL validation helpers for XingChi & Remote Admin Panel Sync
 function getValidatedXingChiEndpoint(): string {
@@ -352,6 +516,7 @@ async function checkRemoteAdminPanelKey(params: {
   targetDeviceId?: string | null;
   licenseKey?: string;
   message?: string;
+  syncAuthFailed?: boolean;
 }> {
   const origin = getValidatedAdminPanelSyncUrl();
   const syncToken = process.env.ADMIN_PANEL_SYNC_TOKEN?.trim() || process.env.LICENSE_ADMIN_SECRET?.trim();
@@ -368,6 +533,8 @@ async function checkRemoteAdminPanelKey(params: {
     hardwareSig: params.hardwareSig,
   };
 
+  let syncAuthFailed = false;
+
   for (const url of endpoints) {
     try {
       const resp = await fetch(url, {
@@ -380,15 +547,25 @@ async function checkRemoteAdminPanelKey(params: {
         },
         body: JSON.stringify(payload),
       });
+      if (resp.status === 401 || resp.status === 403) {
+        syncAuthFailed = true;
+        console.warn(`[LICENSE] Remote admin sync rejected auth (HTTP ${resp.status}) at ${new URL(url).pathname}`);
+        continue;
+      }
       if (!resp.ok) continue;
       const ctype = resp.headers.get('content-type') || '';
       if (!ctype.includes('application/json')) continue;
       const data = await resp.json();
+      const rawExp = typeof data.expiresAt === 'number' && data.expiresAt > 0
+        ? data.expiresAt < 10_000_000_000
+          ? data.expiresAt * 1000
+          : data.expiresAt
+        : undefined;
       return {
         checked: true,
         valid: Boolean(data.valid || data.active),
         revoked: Boolean(data.revoked),
-        expiresAt: typeof data.expiresAt === 'number' ? data.expiresAt : undefined,
+        expiresAt: rawExp,
         tier: data.tier,
         duration: data.duration,
         targetDeviceId: data.targetDeviceId ?? null,
@@ -399,7 +576,7 @@ async function checkRemoteAdminPanelKey(params: {
       // Try next endpoint
     }
   }
-  return { checked: false };
+  return { checked: false, syncAuthFailed };
 }
 
 async function startServer() {
@@ -450,10 +627,24 @@ async function startServer() {
         });
       }
 
-      const cleanKey = sanitizeLicenseInput(licenseKey).toUpperCase();
+      const rawSanitized = sanitizeLicenseInput(licenseKey);
+      const isEncryptedBp = /^BP1\./i.test(rawSanitized);
+      const cleanKey = isEncryptedBp
+        ? rawSanitized.replace(/^bp1\./i, 'BP1.')
+        : rawSanitized.toUpperCase();
       const coreKey = normalizeLicenseKey(cleanKey);
       const cleanDeviceId = sanitizeLicenseInput(deviceFingerprint).toUpperCase();
       const cleanHwSig = typeof hardwareSig === 'string' ? sanitizeLicenseInput(hardwareSig).toUpperCase() : '';
+
+      // Check 0: Permanent Burn / Expiry Blocklist (expired keys can NEVER log in again)
+      if (isKeyBurned(cleanKey, coreKey)) {
+        recordVerifyFailure(clientIp);
+        return res.status(403).json({
+          valid: false,
+          error: 'KEY_PERMANENTLY_EXPIRED',
+          message: 'EXPIRED PERMANENTLY: This license key has already expired or been revoked and can never be reused.',
+        });
+      }
 
       // Check 1: Real-Time Remote Admin Panel Sync Verification (optional if ADMIN_PANEL_URL is configured)
       const remoteCheck = await checkRemoteAdminPanelKey({
@@ -465,8 +656,8 @@ async function startServer() {
         recordVerifyFailure(clientIp);
         return res.status(403).json({
           valid: false,
-          error: 'KEY_INVALID',
-          message: remoteCheck.message || 'SECURITY ERROR: Key revoked by KHELV Admin Panel.',
+          error: 'KEY_PERMANENTLY_EXPIRED',
+          message: remoteCheck.message || 'SECURITY ERROR: Key revoked by Admin Panel.',
         });
       }
 
@@ -477,27 +668,32 @@ async function startServer() {
         const cryptoCheck = verifyKeySignature(cleanKey, cleanDeviceId);
         if (remoteCheck.checked && !remoteCheck.valid && !cryptoCheck.valid) {
           recordVerifyFailure(clientIp);
-          console.warn(`[LICENSE] Verify rejected (remote invalid & no local sig match) prefix=${cleanKey.split('-')[0]} parts=${cleanKey.split('-').length}`);
+          console.warn(
+            `[LICENSE] Verify rejected (remote invalid & sig mismatch) isBp1=${isEncryptedBp} parts=${isEncryptedBp ? cleanKey.split('.').length : cleanKey.split('-').length} reason=${cryptoCheck.failureReason || 'SIG_MISMATCH'} envSecret=${Boolean(process.env.LICENSE_SIGNING_SECRET?.trim())}`
+          );
           return res.status(403).json({
             valid: false,
             error: 'KEY_INVALID',
-            message: remoteCheck.message || 'SECURITY ERROR: Key rejected by KHELV Admin Panel.',
+            message: remoteCheck.message || 'SECURITY ERROR: Key rejected by BLACK PANTHER Key Vault.',
           });
         }
 
         if (!cryptoCheck.valid || !cryptoCheck.kid || !cryptoCheck.expiresAtMs) {
           if (remoteCheck.checked && remoteCheck.valid) {
             const enforcedTarget = remoteCheck.targetDeviceId?.trim().toUpperCase() || cleanDeviceId;
+            const remoteExpMs = remoteCheck.expiresAt
+              ? remoteCheck.expiresAt < 10_000_000_000
+                ? remoteCheck.expiresAt * 1000
+                : remoteCheck.expiresAt
+              : Date.now() + 7 * 86400 * 1000;
             record = {
               keyId: `SYNC-${crypto.createHash('sha256').update(cleanKey).digest('hex').slice(0, 8).toUpperCase()}`,
               licenseKey: cleanKey,
               tier: remoteCheck.tier || 'VIP',
               duration: remoteCheck.duration || '7D',
-              durationSeconds: remoteCheck.expiresAt
-                ? Math.max(60, Math.floor((remoteCheck.expiresAt - Date.now()) / 1000))
-                : 7 * 86400,
+              durationSeconds: Math.max(60, Math.floor((remoteExpMs - Date.now()) / 1000)),
               createdAt: Date.now(),
-              expiresAt: remoteCheck.expiresAt || Date.now() + 7 * 86400 * 1000,
+              expiresAt: remoteExpMs,
               boundDeviceId: enforcedTarget,
               boundHardwareSig: null,
               targetDeviceId: enforcedTarget,
@@ -510,11 +706,25 @@ async function startServer() {
             licenseDb.set(record.keyId, record);
           } else {
             recordVerifyFailure(clientIp);
-            console.warn(`[LICENSE] Verify rejected (not in licenseDb & signature invalid) prefix=${cleanKey.split('-')[0]} parts=${cleanKey.split('-').length}`);
+            const envSecretSet = Boolean(process.env.LICENSE_SIGNING_SECRET?.trim());
+            const bpParts = cleanKey.split('.').length;
+            console.warn(
+              `[LICENSE] Verify rejected (not in db & sig invalid) isBp1=${isEncryptedBp} parts=${isEncryptedBp ? bpParts : cleanKey.split('-').length} reason=${cryptoCheck.failureReason || 'SIG_MISMATCH'} envSecret=${envSecretSet} remoteChecked=${remoteCheck.checked} remoteSyncAuthFail=${Boolean(remoteCheck.syncAuthFailed)}`
+            );
+            let failMsg = 'ACCESS DENIED: Invalid key or key not signed with this app’s LICENSE_SIGNING_SECRET.';
+            if (isEncryptedBp && (cryptoCheck.failureReason === 'BAD_FORMAT' || cryptoCheck.failureReason === 'BAD_LENGTH')) {
+              failMsg = 'KEY FORMAT ERROR: BP1 encrypted key looks incomplete or corrupted. Re-copy the full key.';
+            } else if (isEncryptedBp && cryptoCheck.failureReason === 'DECRYPT_FAILED') {
+              failMsg = 'DECRYPTION FAILED: LICENSE_SIGNING_SECRET mismatch between Key Vault and BLACK PANTHER (or this key was generated before saving Secrets). Generate a new BP1 key after matching Secrets & re-publishing.';
+            } else if (isEncryptedBp && cryptoCheck.failureReason === 'BAD_PAYLOAD') {
+              failMsg = 'KEY PAYLOAD ERROR: BP1 token decrypted, but payload schema does not match BLACK PANTHER v1.';
+            } else if (remoteCheck.syncAuthFailed) {
+              failMsg = 'ACCESS DENIED: Key signature invalid and ADMIN_PANEL_SYNC_TOKEN mismatch detected.';
+            }
             return res.status(403).json({
               valid: false,
               error: 'KEY_INVALID',
-              message: 'ACCESS DENIED: Valid Admin Panel key for this Hardware Device ID is required.',
+              message: failMsg,
             });
           }
         } else {
@@ -551,22 +761,23 @@ async function startServer() {
 
       clearVerifyFailures(clientIp);
 
-      // Check 3: Revocation
-      if (record.isRevoked) {
+      // Check 3: Revocation / Permanent Burn
+      if (record.isRevoked || record.expiredPermanently || isKeyBurned(record.licenseKey, coreKey, record.keyId)) {
         return res.status(403).json({
           valid: false,
-          error: 'KEY_INVALID',
-          message: 'SECURITY NOTICE: This license key has been revoked by administration.',
+          error: 'KEY_PERMANENTLY_EXPIRED',
+          message: 'PERMANENTLY LOCKED: This license key has expired or been revoked and can never be reused.',
         });
       }
 
-      // Check 4: Expiration Check (Strict Time-Based Lock)
+      // Check 4: Expiration Check (Strict Time-Based Lock + Permanent Auto-Burn)
       const now = Date.now();
       if (now >= record.expiresAt) {
+        burnLicenseRecord(record, 'EXPIRED_PERMANENTLY');
         return res.status(403).json({
           valid: false,
           error: 'KEY_EXPIRED',
-          message: `EXPIRED: This key expired on ${new Date(record.expiresAt).toLocaleString()}. Expired keys can never be reused.`,
+          message: `EXPIRED PERMANENTLY: This key expired on ${new Date(record.expiresAt).toLocaleString()} and has been burned forever.`,
         });
       }
 
@@ -626,11 +837,11 @@ async function startServer() {
         });
       }
 
-      if (record.boundHardwareSig && cleanHwSig && record.boundHardwareSig !== cleanHwSig) {
+      if (record.boundHardwareSig && (!cleanHwSig || record.boundHardwareSig !== cleanHwSig)) {
         return res.status(403).json({
           valid: false,
           error: 'DEVICE_LOCKED',
-          message: 'HARDWARE ATTESTATION MISMATCH: Hardware signature changed. Access locked.',
+          message: 'HARDWARE ATTESTATION MISMATCH: This key is permanently locked to the original device hardware.',
         });
       }
 
@@ -695,10 +906,13 @@ async function startServer() {
       const cleanHwSig = typeof hardwareSig === 'string' ? hardwareSig.trim().toUpperCase() : '';
       const now = Date.now();
 
+      sweepExpiredKeys();
       const uniqueRecords = Array.from(new Set(licenseDb.values()));
       let matched = uniqueRecords.find(
         (r) =>
           !r.isRevoked &&
+          !r.expiredPermanently &&
+          !isKeyBurned(r.licenseKey, null, r.keyId) &&
           now < r.expiresAt &&
           (r.boundDeviceId?.toUpperCase() === cleanDeviceId ||
             r.targetDeviceId?.toUpperCase() === cleanDeviceId)
@@ -710,8 +924,16 @@ async function startServer() {
           hardwareSig: cleanHwSig,
         });
         if (remote.checked && remote.valid && !remote.revoked) {
-          const remoteKey = (remote.licenseKey || `SYNC-DEV-${cleanDeviceId.slice(-8)}`).trim().toUpperCase();
-          const expMs = remote.expiresAt && remote.expiresAt > now ? remote.expiresAt : now + 7 * 86400 * 1000;
+          const rawRemoteKey = sanitizeLicenseInput(remote.licenseKey || `SYNC-DEV-${cleanDeviceId.slice(-8)}`);
+          const remoteKey = /^BP1\./i.test(rawRemoteKey)
+            ? rawRemoteKey.replace(/^bp1\./i, 'BP1.')
+            : rawRemoteKey.toUpperCase();
+          const remoteExpRaw = remote.expiresAt && remote.expiresAt > 0
+            ? remote.expiresAt < 10_000_000_000
+              ? remote.expiresAt * 1000
+              : remote.expiresAt
+            : now + 7 * 86400 * 1000;
+          const expMs = remoteExpRaw > now ? remoteExpRaw : now + 7 * 86400 * 1000;
           matched = {
             keyId: `SYNC-${crypto.createHash('sha256').update(remoteKey).digest('hex').slice(0, 8).toUpperCase()}`,
             licenseKey: remoteKey,
@@ -743,6 +965,13 @@ async function startServer() {
         });
       }
 
+      if (matched.boundHardwareSig && (!cleanHwSig || matched.boundHardwareSig !== cleanHwSig)) {
+        return res.status(403).json({
+          valid: false,
+          error: 'DEVICE_LOCKED',
+          message: 'HARDWARE ATTESTATION MISMATCH: This device signature does not match the locked hardware.',
+        });
+      }
       if (!matched.firstActivatedAt) matched.firstActivatedAt = now;
       matched.lastSeenAt = now;
       if (!matched.boundHardwareSig && cleanHwSig) matched.boundHardwareSig = cleanHwSig;
@@ -784,15 +1013,30 @@ async function startServer() {
     }
   });
 
-  // Session Heartbeat Endpoint (enforces expiry + strict 1-Key-1-Device hardware binding continuously)
+  // Session Heartbeat Endpoint (enforces permanent expiry + strict 1-Key-1-Device hardware lock continuously)
   app.post('/api/license/check-session', (req, res) => {
+    const authHeader = String(req.headers.authorization || '');
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const tokenPayload = token ? verifyLicenseSessionToken(token) : null;
+    if (!tokenPayload) {
+      return res.json({ active: false, reason: 'INVALID_SESSION_TOKEN' });
+    }
+
     const { keyId, licenseKey, deviceId, hardwareSig } = req.body || {};
-    const cleanRawKey = typeof licenseKey === 'string' ? licenseKey.trim().toUpperCase() : '';
+    const rawKeyInput = typeof licenseKey === 'string' ? sanitizeLicenseInput(licenseKey) : '';
+    const cleanRawKey = /^BP1\./i.test(rawKeyInput)
+      ? rawKeyInput.replace(/^bp1\./i, 'BP1.')
+      : rawKeyInput.toUpperCase();
     const coreKey = cleanRawKey ? normalizeLicenseKey(cleanRawKey) : '';
-    const cleanDeviceId = typeof deviceId === 'string' ? deviceId.trim().toUpperCase() : '';
-    const cleanHwSig = typeof hardwareSig === 'string' ? hardwareSig.trim().toUpperCase() : '';
+    const cleanDeviceId = typeof deviceId === 'string' ? sanitizeLicenseInput(deviceId).toUpperCase() : '';
+    const cleanHwSig = typeof hardwareSig === 'string' ? sanitizeLicenseInput(hardwareSig).toUpperCase() : '';
+
+    if (tokenPayload.deviceId.toUpperCase() !== cleanDeviceId) {
+      return res.json({ active: false, reason: 'DEVICE_MISMATCH' });
+    }
 
     const record =
+      licenseDb.get(String(tokenPayload.keyId).trim().toUpperCase()) ||
       (cleanRawKey ? licenseDb.get(cleanRawKey) : undefined) ||
       (coreKey ? licenseDb.get(coreKey) : undefined) ||
       (keyId ? licenseDb.get(String(keyId).trim().toUpperCase()) : undefined);
@@ -800,11 +1044,12 @@ async function startServer() {
       return res.json({ active: false, reason: 'KEY_NOT_FOUND' });
     }
 
-    if (record.isRevoked) {
-      return res.json({ active: false, reason: 'KEY_REVOKED' });
+    if (record.isRevoked || record.expiredPermanently || isKeyBurned(record.licenseKey, coreKey, record.keyId)) {
+      return res.json({ active: false, reason: 'KEY_PERMANENTLY_EXPIRED' });
     }
 
     if (Date.now() >= record.expiresAt) {
+      burnLicenseRecord(record, 'EXPIRED_PERMANENTLY');
       return res.json({ active: false, reason: 'KEY_EXPIRED' });
     }
 
@@ -814,7 +1059,7 @@ async function startServer() {
     if (record.boundDeviceId && (!cleanDeviceId || record.boundDeviceId.toUpperCase() !== cleanDeviceId)) {
       return res.json({ active: false, reason: 'DEVICE_MISMATCH' });
     }
-    if (record.boundHardwareSig && cleanHwSig && record.boundHardwareSig !== cleanHwSig) {
+    if (record.boundHardwareSig && (!cleanHwSig || record.boundHardwareSig !== cleanHwSig)) {
       return res.json({ active: false, reason: 'DEVICE_MISMATCH' });
     }
 
@@ -923,10 +1168,24 @@ async function startServer() {
       return res.status(400).json({ ok: false, error: 'licenseKey is required' });
     }
 
-    const cleanKey = sanitizeLicenseInput(rawKey).toUpperCase();
+    const sanitizedRawKey = sanitizeLicenseInput(rawKey);
+    const cleanKey = /^BP1\./i.test(sanitizedRawKey)
+      ? sanitizedRawKey.replace(/^bp1\./i, 'BP1.')
+      : sanitizedRawKey.toUpperCase();
     const coreKey = normalizeLicenseKey(cleanKey);
+    const requestedKeyId = typeof keyId === 'string' && keyId.trim() ? keyId.trim().toUpperCase() : undefined;
+    if (isKeyBurned(cleanKey, coreKey, requestedKeyId)) {
+      return res.status(409).json({
+        ok: false,
+        error: 'KEY_PERMANENTLY_EXPIRED',
+        message: 'Expired or revoked keys are permanently burned and cannot be re-registered.',
+      });
+    }
     const now = Date.now();
-    let expMs = now + 7 * 86400 * 1000;
+    let expMs =
+      String(duration).toUpperCase() === 'LIFETIME'
+        ? now + 100 * 365 * 86400 * 1000
+        : now + 7 * 86400 * 1000;
     if (typeof expiresAt === 'number' && expiresAt > 0) {
       expMs = expiresAt < 10_000_000_000 ? expiresAt * 1000 : expiresAt;
     } else if (typeof expiresAt === 'string' && expiresAt.trim()) {
@@ -950,19 +1209,23 @@ async function startServer() {
         ? keyId.trim().toUpperCase()
         : `KLP-${crypto.createHash('sha256').update(cleanKey).digest('hex').slice(0, 8).toUpperCase()}`;
 
+    const existing = licenseDb.get(cleanKey) || licenseDb.get(coreKey) || licenseDb.get(finalKeyId);
+    const preservedBoundDevice = cleanTarget ?? existing?.boundDeviceId ?? null;
+    const preservedTargetDevice = cleanTarget ?? existing?.targetDeviceId ?? null;
+
     const record: LicenseRecord = {
       keyId: finalKeyId,
       licenseKey: cleanKey,
       tier,
       duration,
       durationSeconds: Math.max(60, Math.floor((expMs - now) / 1000)),
-      createdAt: now,
+      createdAt: existing?.createdAt || now,
       expiresAt: expMs,
-      boundDeviceId: cleanTarget,
-      boundHardwareSig: null,
-      targetDeviceId: cleanTarget,
-      firstActivatedAt: null,
-      lastSeenAt: null,
+      boundDeviceId: preservedBoundDevice,
+      boundHardwareSig: existing?.boundHardwareSig || null,
+      targetDeviceId: preservedTargetDevice,
+      firstActivatedAt: existing?.firstActivatedAt || null,
+      lastSeenAt: existing?.lastSeenAt || null,
       isRevoked: false,
     };
 
@@ -984,7 +1247,10 @@ async function startServer() {
     }
     const rawKey = req.body?.licenseKey || req.body?.key;
     const keyId = req.body?.keyId;
-    const cleanKey = typeof rawKey === 'string' ? rawKey.trim().toUpperCase() : '';
+    const rawSanitized = typeof rawKey === 'string' ? sanitizeLicenseInput(rawKey) : '';
+    const cleanKey = /^BP1\./i.test(rawSanitized)
+      ? rawSanitized.replace(/^bp1\./i, 'BP1.')
+      : rawSanitized.toUpperCase();
     const coreKey = cleanKey ? normalizeLicenseKey(cleanKey) : '';
     const record =
       (cleanKey ? licenseDb.get(cleanKey) : undefined) ||
@@ -993,9 +1259,8 @@ async function startServer() {
     if (!record) {
       return res.status(404).json({ ok: false, error: 'Key not found' });
     }
-    record.isRevoked = true;
-    saveLicenses();
-    return res.json({ ok: true, keyId: record.keyId, revoked: true });
+    burnLicenseRecord(record, 'REVOKED_BY_ADMIN');
+    return res.json({ ok: true, keyId: record.keyId, revoked: true, burned: true });
   });
 
   app.post('/api/sync/unbind-device', (req, res) => {
@@ -1004,14 +1269,24 @@ async function startServer() {
     }
     const rawKey = req.body?.licenseKey || req.body?.key;
     const keyId = req.body?.keyId;
-    const cleanKey = typeof rawKey === 'string' ? rawKey.trim().toUpperCase() : '';
-    const coreKey = cleanKey ? normalizeLicenseKey(cleanKey) : '';
+    const cleanKey = typeof rawKey === 'string' ? sanitizeLicenseInput(rawKey) : '';
+    const canonicalKey = /^BP1\./i.test(cleanKey)
+      ? cleanKey.replace(/^bp1\./i, 'BP1.')
+      : cleanKey.toUpperCase();
+    const coreKey = canonicalKey ? normalizeLicenseKey(canonicalKey) : '';
     const record =
-      (cleanKey ? licenseDb.get(cleanKey) : undefined) ||
+      (canonicalKey ? licenseDb.get(canonicalKey) : undefined) ||
       (coreKey ? licenseDb.get(coreKey) : undefined) ||
       (keyId ? licenseDb.get(String(keyId).trim().toUpperCase()) : undefined);
     if (!record) {
       return res.status(404).json({ ok: false, error: 'Key not found' });
+    }
+    if (record.isRevoked || record.expiredPermanently || isKeyBurned(record.licenseKey, coreKey, record.keyId)) {
+      return res.status(409).json({
+        ok: false,
+        error: 'KEY_PERMANENTLY_EXPIRED',
+        message: 'Cannot unbind an expired or revoked key.',
+      });
     }
     record.boundDeviceId = null;
     record.boundHardwareSig = null;
@@ -1024,6 +1299,7 @@ async function startServer() {
     if (!isAuthorizedAdminSync(req)) {
       return res.status(401).json({ ok: false, error: 'Unauthorized sync request' });
     }
+    sweepExpiredKeys();
     const uniqueRecords = Array.from(new Set(licenseDb.values())).map((r) => ({
       keyId: r.keyId,
       licenseKey: r.licenseKey,
@@ -1033,6 +1309,8 @@ async function startServer() {
       boundDeviceId: r.boundDeviceId,
       targetDeviceId: r.targetDeviceId,
       isRevoked: r.isRevoked,
+      expiredPermanently: Boolean(r.expiredPermanently),
+      revokedReason: r.revokedReason || null,
       lastSeenAt: r.lastSeenAt,
     }));
     return res.json({ ok: true, keys: uniqueRecords });
@@ -1352,7 +1630,7 @@ async function startServer() {
   });
 
   // Dedicated BIG / SMALL + Private Number Server Endpoint (Walk-Forward 9X Digit & Pair Consensus)
-  app.get('/api/private-number-server', (req, res) => {
+  app.get('/api/private-number-server', requireValidLicense, (req, res) => {
     try {
       const qType = String(req.query.type || '1M').trim();
       let cacheKey = 'WinGo_1M';
@@ -2296,12 +2574,12 @@ async function startServer() {
     });
   }
 
-  app.get('/api/ai/status', (req, res) => {
+  app.get('/api/ai/status', requireValidLicense, (req, res) => {
     const mode = String(req.query.mode || '1M');
     return res.json(buildAiStatusSnapshot(mode));
   });
 
-  app.post('/api/ai/train', async (req, res) => {
+  app.post('/api/ai/train', requireValidLicense, async (req, res) => {
     try {
       const gameMode = String(req.body?.gameMode || '1M');
       const draws = Array.isArray(req.body?.draws) ? req.body.draws : undefined;
@@ -2563,7 +2841,7 @@ async function startServer() {
   }
 
   // Canonical Global Prediction Lock Endpoints (Single Source of Truth across ALL browsers)
-  app.get('/api/global-prediction', async (req, res) => {
+  app.get('/api/global-prediction', requireValidLicense, async (req, res) => {
     try {
       const qType = String(req.query.type || '1M');
       const { logicalMode, isK3, list } = await refreshModeDraws(qType);
@@ -2596,7 +2874,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/global-prediction/refresh', async (req, res) => {
+  app.post('/api/global-prediction/refresh', requireValidLicense, async (req, res) => {
     try {
       const body = req.body || {};
       const qType = String(body.gameMode || body.type || '1M');
@@ -2633,7 +2911,7 @@ async function startServer() {
     }
   });
 
-  app.get('/api/global-strategy-settings', (_req, res) => {
+  app.get('/api/global-strategy-settings', requireValidLicense, (_req, res) => {
     return res.json({
       ok: true,
       config: globalCoordinator.getStrategyConfig(),
@@ -2641,7 +2919,7 @@ async function startServer() {
     });
   });
 
-  app.post('/api/global-strategy-settings', async (req, res) => {
+  app.post('/api/global-strategy-settings', requireValidLicense, async (req, res) => {
     try {
       const body = req.body || {};
       const partial = body.config && typeof body.config === 'object' ? body.config : body;
@@ -2681,7 +2959,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/ai/learn', (req, res) => {
+  app.post('/api/ai/learn', requireValidLicense, (req, res) => {
     try {
       const {
         gameMode,
@@ -2862,7 +3140,7 @@ async function startServer() {
 
   const inFlightAiRequests = new Map<string, Promise<any>>();
 
-  app.post('/api/ai/predict', async (req, res) => {
+  app.post('/api/ai/predict', requireValidLicense, async (req, res) => {
     const startMs = Date.now();
     try {
       const body = req.body || {};

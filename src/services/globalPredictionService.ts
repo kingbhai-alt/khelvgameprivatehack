@@ -5,6 +5,7 @@ import {
   GlobalLockedPrediction,
   SettledGlobalRoundInfo,
 } from '../logic/globalPredictionEngine';
+import { getLicenseAuthHeaders } from './licenseService';
 
 export interface GlobalPredictionResponse {
   ok: boolean;
@@ -34,6 +35,7 @@ export async function fetchGlobalPrediction(
     const timeoutId = setTimeout(() => controller.abort(), 5000);
     const resp = await fetch(`/api/global-prediction?type=${encodeURIComponent(mode)}`, {
       cache: 'no-store',
+      headers: getLicenseAuthHeaders(),
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
@@ -54,7 +56,7 @@ export async function refreshGlobalPrediction(
     const timeoutId = setTimeout(() => controller.abort(), 5000);
     const resp = await fetch('/api/global-prediction/refresh', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getLicenseAuthHeaders() },
       signal: controller.signal,
       body: JSON.stringify({
         gameMode: mode,
@@ -76,6 +78,7 @@ export async function fetchGlobalStrategySettings(): Promise<GlobalStrategySetti
     const timeoutId = setTimeout(() => controller.abort(), 3500);
     const resp = await fetch('/api/global-strategy-settings', {
       cache: 'no-store',
+      headers: getLicenseAuthHeaders(),
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
@@ -96,7 +99,7 @@ export async function saveGlobalStrategySettings(
     const timeoutId = setTimeout(() => controller.abort(), 5000);
     const resp = await fetch('/api/global-strategy-settings', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getLicenseAuthHeaders() },
       signal: controller.signal,
       body: JSON.stringify({
         config,

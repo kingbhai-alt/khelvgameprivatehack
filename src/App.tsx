@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { JujutsuTerminal } from './components/JujutsuTerminal';
+import { KeyGateModal } from './components/KeyGateModal';
 import { ModeSelectionModal } from './components/ModeSelectionModal';
-import { HackerBootSequence } from './components/HackerBootSequence';
 import {
   fetchLiveDrawHistory,
   mergeWith500Dataset,
@@ -32,7 +32,11 @@ import {
 } from './logic/builtInStrategiesEngine';
 import { MegaQuantum2MResult } from './logic/megaQuantum2MEngine';
 import { BacktestSummary } from './logic/backtestEngine';
-import { clearSession } from './services/licenseService';
+import {
+  clearSession,
+  checkSessionHeartbeat,
+  LicenseSession,
+} from './services/licenseService';
 import {
   fetchDatabaseDraws,
   fetchDatabasePredictionLogs,
@@ -72,19 +76,11 @@ import { GlobalLockedPrediction } from './logic/globalPredictionEngine';
 export default function App() {
   const idTokenRef = useRef<string | null>(null);
 
-  // 🚀 0. 10-second hyper-premium hacker/decoding intro before Login (skips only on ?autostart=1)
-  const [introCompleted, setIntroCompleted] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      const params = new URLSearchParams(window.location.search);
-      return params.get('autostart') === '1';
-    } catch {
-      return false;
-    }
-  });
-
-  // 🎮 1. Mode Selection State: Direct Open Access (Key gate disabled)
-  const [selectedMode, setSelectedMode] = useState<WinGoMode | null>(null);
+  // 🔐 Strict Encrypted Key Gate: Zero access to BLACK PANTHER without a verified, device-locked key
+  const [licenseSession, setLicenseSession] = useState<LicenseSession | null>(null);
+  const [gateError, setGateError] = useState<string>('');
+  const [showModeLaunch, setShowModeLaunch] = useState<boolean>(false);
+  const [selectedMode, setSelectedMode] = useState<WinGoMode>('30S');
   const [initialWorkspaceTab, setInitialWorkspaceTab] = useState<'hack' | 'pattern' | 'my'>('hack');
 
   // 📊 3. Live Statistics: Starts strictly at 0 on start/restart
@@ -252,15 +248,65 @@ export default function App() {
     };
   }, []);
 
-  // Direct open access mode: no key lock / heartbeat restriction active
-
-  const handleReturnToModeSelect = () => {
-    currentLossLevelRef.current = 1;
-    consecutiveLossesRef.current = 0;
-    setPredictionDecodeKey('');
-    setCelebrationResult(null);
-    setSelectedMode(null);
+  // 1-second strict expiry enforcement + 15-second server heartbeat verification
+  const handleLockPanel = (reason?: string) => {
+    clearSession();
+    setLicenseSession(null);
+    setShowModeLaunch(false);
     setHistory([]);
+    setCelebrationResult(null);
+    setPredictionDecodeKey('');
+    lastProcessedIssueRef.current = '';
+    lastPredictedIssueRef.current = '';
+    predictionHistoryMap.current.clear();
+    if (reason) {
+      setGateError(reason);
+    } else {
+      setGateError('');
+    }
+  };
+
+  useEffect(() => {
+    if (!licenseSession) return;
+
+    const expiryTimer = setInterval(() => {
+      if (Date.now() >= licenseSession.expiresAt) {
+        handleLockPanel(
+          'KEY EXPIRED PERMANENTLY: Your license time has ended. This key is now burned and cannot be used again.'
+        );
+      }
+    }, 1000);
+
+    const heartbeatTimer = setInterval(() => {
+      checkSessionHeartbeat(licenseSession).then((res) => {
+        if (!res.active) {
+          const msg =
+            res.reason === 'DEVICE_MISMATCH'
+              ? 'DEVICE LOCK VIOLATION: Hardware mismatch detected. Session terminated.'
+              : res.reason === 'KEY_PERMANENTLY_EXPIRED' || res.reason === 'KEY_EXPIRED'
+              ? 'KEY EXPIRED PERMANENTLY: This license key is no longer valid and can never be reused.'
+              : 'SESSION LOCKED: License verification failed or was revoked.';
+          handleLockPanel(msg);
+        }
+      });
+    }, 15_000);
+
+    return () => {
+      clearInterval(expiryTimer);
+      clearInterval(heartbeatTimer);
+    };
+  }, [licenseSession]);
+
+  const handleKeyUnlocked = (session: LicenseSession) => {
+    setGateError('');
+    setLicenseSession(session);
+    setShowModeLaunch(true);
+    lastProcessedIssueRef.current = '';
+    lastPredictedIssueRef.current = '';
+    predictionHistoryMap.current.clear();
+    const loadedAi = loadSelfLearningState(selectedMode);
+    selfLearningStateRef.current = loadedAi;
+    setSelfLearningState(loadedAi);
   };
 
   // When user switches mode, clear history and fetch ONLY that mode's live data
@@ -268,6 +314,7 @@ export default function App() {
     if (targetTab) {
       setInitialWorkspaceTab(targetTab);
     }
+    setShowModeLaunch(false);
     currentLossLevelRef.current = 1;
     consecutiveLossesRef.current = 0;
     setPredictionDecodeKey('');
@@ -699,9 +746,9 @@ export default function App() {
     return () => clearInterval(interval);
   }, [selectedMode]);
 
-  // Main Prediction & Draw Fetching Loop (Active as soon as mode is selected)
+  // Main Prediction & Draw Fetching Loop (Active ONLY after encrypted key unlock & mode selection)
   useEffect(() => {
-    if (!selectedMode) return;
+    if (!licenseSession || showModeLaunch || !selectedMode) return;
 
     let isMounted = true;
     let pollTimeout: any = null;
@@ -1475,7 +1522,7 @@ export default function App() {
       isMounted = false;
       if (pollTimeout) clearTimeout(pollTimeout);
     };
-  }, [selectedMode]);
+  }, [selectedMode, licenseSession?.keyId, showModeLaunch]);
 
   const runGeminiQuery = (
     payload: GeminiPredictionPayload,
@@ -1551,12 +1598,9 @@ export default function App() {
             fallbackConf < 91 &&
             payload.backtestSummary?.entrySignal !== 'SURESHOT_LOCK';
           const shouldAdoptAi =
-            isNvidiaCommander ||
-            isGpt61Commander ||
             aiAgreed ||
-            (lvlNow >= 2 && (insight.confidence ?? 0) >= 92) ||
-            (quantConsensusWeak && (insight.confidence ?? 0) >= 93) ||
-            (isGeminiCommander && (insight.confidence ?? 0) >= 94);
+            (lvlNow >= 2 && (insight.confidence ?? 0) >= 94) ||
+            (quantConsensusWeak && (insight.confidence ?? 0) >= 93);
 
           if (shouldAdoptAi) {
             const fusedConf = Math.max(fallbackConf, insight.confidence ?? fallbackConf);
@@ -1655,25 +1699,17 @@ export default function App() {
 
   return (
     <div className="relative w-full min-h-[100dvh] overflow-x-clip bp-canvas text-[#F5F3FF] select-none">
-      {/* 🚀 STEP 0: BLACK PANTHER QUANTUM BOOT SEQUENCE */}
-      {!introCompleted && (
-        <HackerBootSequence
-          durationMs={2400}
-          onComplete={() => setIntroCompleted(true)}
-        />
-      )}
-
-      {/* 🐆 STEP 1: BLACK PANTHER WEBSITE OVERVIEW & WINGO MODULE HUB */}
-      {introCompleted && !selectedMode && (
+      {/* 🔐 STRICT ENCRYPTED KEY GATE: App cannot open without a valid, device-locked key */}
+      {!licenseSession ? (
+        <KeyGateModal onUnlocked={handleKeyUnlocked} initialError={gateError} />
+      ) : showModeLaunch ? (
         <ModeSelectionModal
-          onSelectMode={(mode, tab) => {
-            handleSwitchMode(mode, tab || 'hack');
-          }}
+          licenseSession={licenseSession}
+          currentMode={selectedMode}
+          onSelectMode={(mode, targetTab) => handleSwitchMode(mode, targetTab)}
+          onLockPanel={() => handleLockPanel()}
         />
-      )}
-
-      {/* 💻 STEP 2: BLACK PANTHER COMMAND DESK */}
-      {introCompleted && selectedMode && (
+      ) : (
         <div className="relative z-10 w-full min-h-[100dvh] flex flex-col">
           <JujutsuTerminal
             stats={stats}
@@ -1696,7 +1732,6 @@ export default function App() {
             gameMode={selectedMode}
             initialTab={initialWorkspaceTab}
             onSwitchMode={handleSwitchMode}
-            onOpenModeSelect={handleReturnToModeSelect}
             isApiLive={isApiLive}
             remainingSeconds={remainingSeconds}
             totalRoundSeconds={totalRoundSeconds}
@@ -1714,6 +1749,9 @@ export default function App() {
             onDismissCelebration={() => setCelebrationResult(null)}
             recoveryMode={recoveryMode}
             onToggleRecoveryMode={handleToggleRecoveryMode}
+            licenseSession={licenseSession}
+            onLockPanel={() => handleLockPanel()}
+            onOpenModeSelect={() => setShowModeLaunch(true)}
           />
         </div>
       )}

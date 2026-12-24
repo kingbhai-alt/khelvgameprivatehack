@@ -8,6 +8,7 @@ import { PrivateNumberServerSignal } from '../logic/privateNumberServer';
 import { QuantumSuperEnsembleResult } from '../logic/quantumSuperEnsemble';
 import { BuiltInStrategiesAnalysis } from '../logic/builtInStrategiesEngine';
 import { MegaQuantum2MResult } from '../logic/megaQuantum2MEngine';
+import { getLicenseAuthHeaders } from './licenseService';
 
 export type { PrivateNumberServerSignal };
 
@@ -247,7 +248,7 @@ export async function requestGeminiLivePrediction(
   try {
     const res = await fetch('/api/ai/predict', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getLicenseAuthHeaders() },
       body: JSON.stringify(payload),
     });
 
@@ -333,7 +334,7 @@ export async function sendSelfLearningFeedbackToServer(feedback: {
   try {
     const res = await fetch('/api/ai/learn', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getLicenseAuthHeaders() },
       body: JSON.stringify(feedback),
     });
     if (!res.ok) return null;
@@ -350,7 +351,9 @@ export async function fetchServerAiStatus(
   gameMode: string
 ): Promise<ServerAiStatus | null> {
   try {
-    const res = await fetch(`/api/ai/status?mode=${encodeURIComponent(gameMode)}`);
+    const res = await fetch(`/api/ai/status?mode=${encodeURIComponent(gameMode)}`, {
+      headers: getLicenseAuthHeaders(),
+    });
     if (!res.ok) return null;
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) return null;
@@ -373,7 +376,7 @@ export async function triggerDeepAiTraining(
       : undefined;
     const res = await fetch('/api/ai/train', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getLicenseAuthHeaders() },
       body: JSON.stringify({ gameMode, draws: compactDraws }),
     });
     if (!res.ok) return null;
@@ -395,7 +398,9 @@ export async function fetchPrivateNumberServerSignal(
     const qs = new URLSearchParams({ type: gameMode });
     if (targetPeriod) qs.set('period', targetPeriod);
     if (dir) qs.set('dir', dir);
-    const res = await fetch(`/api/private-number-server?${qs.toString()}`);
+    const res = await fetch(`/api/private-number-server?${qs.toString()}`, {
+      headers: getLicenseAuthHeaders(),
+    });
     if (!res.ok) return null;
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) return null;

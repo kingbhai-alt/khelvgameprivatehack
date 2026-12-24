@@ -4,13 +4,13 @@
 
 @layer base {
   :root {
-    --bg-canvas: #09080E;
-    --bg-surface: #13101E;
-    --bg-elevated: #1A1529;
-    --ink: #F5F3FF;
-    --ink-muted: #A79EC2;
-    --border-subtle: rgba(168, 85, 247, 0.22);
-    --border-bright: rgba(192, 132, 252, 0.45);
+    --bg-canvas: #06050B;
+    --bg-surface: #0F0C1A;
+    --bg-elevated: #161126;
+    --ink: #F8F6FF;
+    --ink-muted: #9C92B8;
+    --border-subtle: rgba(192, 132, 252, 0.16);
+    --border-bright: rgba(192, 132, 252, 0.42);
     --purple-primary: #9333EA;
     --purple-electric: #A855F7;
     --purple-lilac: #C084FC;
@@ -22,12 +22,13 @@
 
   body {
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: #09080E;
+    background-color: #06050B;
     background-image:
-      radial-gradient(ellipse 75% 50% at 50% -12%, rgba(147, 51, 234, 0.16), transparent 65%),
-      radial-gradient(rgba(168, 85, 247, 0.14) 1px, transparent 1px);
-    background-size: 100% 100%, 24px 24px;
-    color: #F5F3FF;
+      radial-gradient(ellipse 68% 45% at 50% -10%, rgba(147, 51, 234, 0.22), transparent 65%),
+      radial-gradient(ellipse 45% 35% at 88% 12%, rgba(16, 185, 129, 0.08), transparent 60%),
+      radial-gradient(rgba(192, 132, 252, 0.08) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 28px 28px;
+    color: #F8F6FF;
     overflow-x: hidden;
     overflow-y: auto;
     user-select: none;
@@ -47,70 +48,101 @@
   font-family: "JetBrains Mono", monospace;
 }
 
-/* BLACK PANTHER Obsidian & Royal Purple Surface Tokens */
+/* Hyper-Premium Obsidian & Luminous Violet Surface System */
 .bp-canvas,
 .nb-canvas {
-  background-color: #09080E;
+  background-color: #06050B;
   background-image:
-    radial-gradient(ellipse 75% 50% at 50% -12%, rgba(147, 51, 234, 0.16), transparent 65%),
-    radial-gradient(rgba(168, 85, 247, 0.13) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px;
+    radial-gradient(ellipse 68% 45% at 50% -10%, rgba(147, 51, 234, 0.22), transparent 65%),
+    radial-gradient(ellipse 42% 32% at 90% 10%, rgba(16, 185, 129, 0.08), transparent 60%),
+    radial-gradient(rgba(192, 132, 252, 0.075) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+}
+
+.hp-panel {
+  background: linear-gradient(160deg, rgba(20, 15, 34, 0.92) 0%, rgba(12, 9, 21, 0.94) 100%);
+  border: 1px solid rgba(192, 132, 252, 0.16);
+  box-shadow: 0 14px 38px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(14px);
+}
+
+.hp-panel-glow {
+  background: linear-gradient(155deg, rgba(25, 18, 44, 0.95) 0%, rgba(13, 10, 24, 0.96) 100%);
+  border: 1px solid rgba(192, 132, 252, 0.28);
+  box-shadow:
+    0 20px 50px -18px rgba(107, 33, 168, 0.35),
+    inset 0 1px 0 rgba(233, 213, 255, 0.09);
+  backdrop-filter: blur(16px);
+}
+
+@keyframes hpAuroraShift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.55; }
+  50% { transform: translate3d(0, 12px, 0) scale(1.06); opacity: 0.8; }
+}
+
+.hp-aurora-orb {
+  animation: hpAuroraShift 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-aurora-orb { animation: none !important; }
 }
 
 .bp-card,
 .nb-card,
 .glass-panel,
 .frost-card {
-  background-color: #13101E;
-  border: 1px solid rgba(168, 85, 247, 0.22);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
-  color: #F5F3FF;
+  background-color: #110E1C;
+  border: 1px solid rgba(192, 132, 252, 0.18);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.72);
+  color: #F8F6FF;
 }
 
 .bp-card-sm,
 .nb-card-sm {
-  background-color: #151123;
-  border: 1px solid rgba(168, 85, 247, 0.2);
-  box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.55);
-  color: #F5F3FF;
+  background-color: #141022;
+  border: 1px solid rgba(192, 132, 252, 0.16);
+  box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.6);
+  color: #F8F6FF;
 }
 
 .bp-card-elevated,
 .glass-panel-elevated,
 .frost-card-elevated {
-  background-color: #1A1529;
+  background-color: #18132A;
   border: 1px solid rgba(192, 132, 252, 0.34);
-  box-shadow: 0 16px 38px -12px rgba(88, 28, 135, 0.32);
-  color: #F5F3FF;
+  box-shadow: 0 16px 40px -12px rgba(88, 28, 135, 0.38);
+  color: #F8F6FF;
 }
 
 .nb-card-dark {
-  background-color: #0D0A16;
-  border: 1px solid rgba(168, 85, 247, 0.28);
-  color: #F5F3FF;
+  background-color: #0B0814;
+  border: 1px solid rgba(192, 132, 252, 0.24);
+  color: #F8F6FF;
 }
 
 .glass-inset {
-  background-color: #0D0A16;
-  border: 1px solid rgba(168, 85, 247, 0.18);
+  background-color: #0B0814;
+  border: 1px solid rgba(192, 132, 252, 0.14);
 }
 
 .bp-btn,
 .nb-btn {
-  border: 1px solid rgba(192, 132, 252, 0.32);
-  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  border: 1px solid rgba(192, 132, 252, 0.28);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .bp-btn:hover:not(:disabled),
 .nb-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  border-color: rgba(192, 132, 252, 0.6);
-  box-shadow: 0 8px 22px -8px rgba(147, 51, 234, 0.45);
+  border-color: rgba(192, 132, 252, 0.56);
+  box-shadow: 0 10px 26px -10px rgba(147, 51, 234, 0.48);
 }
 
 .bp-btn:active:not(:disabled),
 .nb-btn:active:not(:disabled) {
-  transform: translateY(0px);
+  transform: translateY(0px) scale(0.99);
 }
 
 .nb-pill {

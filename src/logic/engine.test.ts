@@ -45,8 +45,11 @@ import { LIVE_BATCH_20261206_30S } from '../data/liveBatch20261206_30S';
 import { LIVE_BATCH_20261206_NIGHT_30S } from '../data/liveBatch20261206Night_30S';
 import {
   doesHardwareTagMatch,
+  hashLicenseKeyForBurnList,
   isValidDeviceIdFormat,
   mintCompactDeviceBoundKey,
+  mintEncryptedLicenseKey,
+  verifyEncryptedLicenseKey,
   verifySignedLicenseKey,
 } from './licenseVerify';
 import { evaluateTwelveCoreEngine } from './twelveCoreEngine';
@@ -1665,6 +1668,144 @@ test('MegaQuantum2MEngine evaluates 2,097,150 Pattern Lattice (L1-20), 2,040,000
   assert.ok(g1.locked.megaEngine);
   assert.equal(g1.locked.megaEngine!.finalSize, g2.locked.megaEngine!.finalSize);
   assert.equal(g1.locked.megaEngine!.singleDigit9X, g2.locked.megaEngine!.singleDigit9X);
+});
+
+test('mintEncryptedLicenseKey & verifyEncryptedLicenseKey enforce AES-256-GCM BP1 encryption, device lock, tamper resistance, and burn-list hashing', () => {
+  const secret = 'bp-ultra-secret-test-key-2026';
+  const wrongSecret = 'different-secret-key';
+  const devA = 'DEV-9A4B-7C2E-1F8D-3A11';
+  const devB = 'DEV-1111-2222-3333-4444';
+  const nowMs = Date.now();
+
+  // 1. Floating BP1 key (locks to first login device on server)
+  const floating = mintEncryptedLicenseKey({
+    signingSecret: secret,
+    tier: 'VIP',
+    duration: '6H',
+    kid: 'A1B2C3D4',
+    nowMs,
+  });
+  assert.ok(floating.licenseKey.startsWith('BP1.'));
+  assert.equal(floating.licenseKey.split('.').length, 4);
+  assert.equal(floating.keyId, 'BPK-A1B2C3D4');
+
+  const okFloat = verifyEncryptedLicenseKey(floating.licenseKey, secret);
+  assert.equal(okFloat.valid, true);
+  assert.equal(okFloat.tier, 'VIP');
+  assert.equal(okFloat.duration, '6H');
+  assert.equal(okFloat.kid, 'BPK-A1B2C3D4');
+  assert.equal(okFloat.expiresAtMs, nowMs + 6 * 3600 * 1000);
+  assert.equal(okFloat.deviceBound, false);
+  assert.equal(okFloat.hwTag, undefined);
+
+  // 2. Pre-locked BP1 key for specific device
+  const locked = mintEncryptedLicenseKey({
+    signingSecret: secret,
+    tier: 'ADMIN',
+    duration: '30D',
+    targetDeviceId: devA,
+    kid: 'FF00AA11',
+    nowMs,
+  });
+  const checkDevA = verifyEncryptedLicenseKey(locked.licenseKey, secret, devA);
+  assert.equal(checkDevA.valid, true);
+  assert.equal(checkDevA.deviceBound, true);
+  assert.ok(checkDevA.hwTag);
+  assert.equal(doesHardwareTagMatch(devA, checkDevA.hwTag!), true);
+  assert.equal(doesHardwareTagMatch(devB, checkDevA.hwTag!), false);
+
+  // 3. Wrong secret MUST fail decryption with DECRYPT_FAILED reason
+  const wrongSecretRes = verifyEncryptedLicenseKey(floating.licenseKey, wrongSecret);
+  assert.equal(wrongSecretRes.valid, false);
+  assert.equal(wrongSecretRes.failureReason, 'DECRYPT_FAILED');
+  assert.equal(verifyEncryptedLicenseKey(locked.licenseKey, wrongSecret, devA).valid, false);
+
+  // 4. Quoted / line-wrapped BP1 paste artifacts still verify cleanly; truncated tokens return BAD_FORMAT
+  const wrappedKey = `"${floating.licenseKey.slice(0, 12)}\n ${floating.licenseKey.slice(12)}"`;
+  assert.equal(verifyEncryptedLicenseKey(wrappedKey, secret, devA).valid, true);
+  assert.equal(verifyEncryptedLicenseKey('BP1.ONLY_TWO_PARTS', secret).failureReason, 'BAD_FORMAT');
+
+  // 5. Tampered ciphertext or auth tag MUST fail GCM authentication
+  const segs = floating.licenseKey.split('.');
+  const flippedChar = segs[2][0] === 'A' ? 'B' : 'A';
+  const tamperedCipher = `${segs[0]}.${segs[1]}.${flippedChar}${segs[2].slice(1)}.${segs[3]}`;
+  assert.equal(verifyEncryptedLicenseKey(tamperedCipher, secret).valid, false);
+
+  const flippedTagChar = segs[3][0] === 'A' ? 'B' : 'A';
+  const tamperedTag = `${segs[0]}.${segs[1]}.${segs[2]}.${flippedTagChar}${segs[3].slice(1)}`;
+  assert.equal(verifyEncryptedLicenseKey(tamperedTag, secret).valid, false);
+
+  // 6. Case-preserving burn-list SHA-256 hash
+  const hash1 = hashLicenseKeyForBurnList(floating.licenseKey);
+  const hash2 = hashLicenseKeyForBurnList(floating.licenseKey.replace(/^BP1\./, 'bp1.'));
+  assert.equal(hash1.length, 64);
+  assert.equal(hash1, hash2);
+  assert.notEqual(hash1, hashLicenseKeyForBurnList(locked.licenseKey));
+});
+
+test('verifySignedLicenseKey accepts Admin Panel pipe-separated KLP `${body}|${deviceId}` formula', async () => {
+  const nodeCrypto = await import('node:crypto');
+  const secret = 'test-shared-secret-value-for-unit-test-only-0123456789';
+  const devA = 'DEV-26D2-8AB7-826D-D9B1';
+  const devB = 'DEV-9999-8888-7777-6666';
+  const exp36 = (Math.floor(Date.now() / 1000) + 30 * 86400).toString(36).toUpperCase();
+
+  const timedBody = `KLP-A30D-${exp36}-3FF5`;
+  const timedSig = nodeCrypto
+    .createHmac('sha256', secret)
+    .update(`${timedBody}|${devA}`)
+    .digest('hex')
+    .slice(0, 8)
+    .toUpperCase();
+  const timedKey = `${timedBody}-${timedSig}`;
+
+  const okTimed = verifySignedLicenseKey(timedKey, secret, devA);
+  assert.equal(okTimed.valid, true);
+  assert.equal(okTimed.tier, 'ADMIN');
+  assert.equal(okTimed.duration, '30D');
+  assert.equal(okTimed.deviceBound, true);
+  assert.equal(verifySignedLicenseKey(timedKey, secret, devB).valid, false);
+
+  const lfBody = 'KLP-ALF-7A1B';
+  const lfSig = nodeCrypto
+    .createHmac('sha256', secret)
+    .update(`${lfBody}|${devA}`)
+    .digest('hex')
+    .slice(0, 8)
+    .toUpperCase();
+  const lfKey = `${lfBody}-${lfSig}`;
+
+  const okLf = verifySignedLicenseKey(lfKey, secret, devA);
+  assert.equal(okLf.valid, true);
+  assert.equal(okLf.tier, 'ADMIN');
+  assert.equal(okLf.duration, 'LIFETIME');
+  assert.equal(okLf.deviceBound, true);
+  assert.equal(verifySignedLicenseKey(lfKey, secret, devB).valid, false);
+});
+
+test('evaluateAdaptivePatternSync detects ZIG-ZAG, DRAGON 3x+ lock, and CHOPPY_WAIT caution deterministically', async () => {
+  const { evaluateAdaptivePatternSync } = await import('./adaptivePatternSync');
+
+  // 1. Alternating zig-zag pattern should strongly favor fade (BIG after SMALL)
+  const zigzag: Array<'BIG' | 'SMALL'> = Array.from({ length: 48 }, (_, i) =>
+    i % 2 === 0 ? 'SMALL' : 'BIG'
+  );
+  const zz = evaluateAdaptivePatternSync(zigzag, { preserveDragon3: true, consecutiveLosses: 0 });
+  assert.equal(zz.side, 'BIG');
+  assert.equal(zz.patternLabel, 'ZIG-ZAG');
+  assert.ok(zz.driverWinRates.fade >= 90);
+
+  // 2. Active 3x+ Dragon lock rides the active side
+  const dragon: Array<'BIG' | 'SMALL'> = ['BIG', 'BIG', 'BIG', 'SMALL', 'BIG', ...zigzag];
+  const dr = evaluateAdaptivePatternSync(dragon, { preserveDragon3: true, consecutiveLosses: 0 });
+  assert.equal(dr.side, 'BIG');
+  assert.equal(dr.dominantDriver, 'DRAGON_LOCK');
+  assert.ok(dr.patternLabel.startsWith('DRAGON '));
+
+  // 3. After 2+ consecutive losses, caution wait flag MUST arm
+  const caution = evaluateAdaptivePatternSync(zigzag, { preserveDragon3: true, consecutiveLosses: 2 });
+  assert.equal(caution.shouldAdviseWait, true);
+  assert.equal(caution.signalQuality, 'CHOPPY_WAIT');
 });
 
 

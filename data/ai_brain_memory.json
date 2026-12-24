@@ -1434,55 +1434,55 @@
         }
       ]
     },
-    "totalTrades": 205,
-    "wins": 104,
-    "losses": 101,
-    "jackpots": 21,
-    "l1Wins": 57,
-    "l2Wins": 26,
+    "totalTrades": 224,
+    "wins": 115,
+    "losses": 109,
+    "jackpots": 22,
+    "l1Wins": 63,
+    "l2Wins": 31,
     "l3Wins": 11,
     "l4Wins": 5,
     "l5Wins": 5,
     "lossesOverL3": 21,
     "gpt61Wins": 3,
     "gpt61Total": 5,
-    "geminiWins": 63,
-    "geminiTotal": 112,
+    "geminiWins": 68,
+    "geminiTotal": 120,
     "byRegime": {
       "CHOPPY_MIXED": {
-        "wins": 27,
+        "wins": 32,
         "jackpots": 5,
-        "losses": 33,
-        "total": 60,
-        "winRatePct": 45
+        "losses": 35,
+        "total": 67,
+        "winRatePct": 47.8
       },
       "ZIGZAG_4+": {
-        "wins": 19,
+        "wins": 22,
         "jackpots": 4,
-        "losses": 13,
-        "total": 32,
-        "winRatePct": 59.4
+        "losses": 16,
+        "total": 38,
+        "winRatePct": 57.9
       },
       "MIRROR_PALINDROME": {
-        "wins": 11,
-        "jackpots": 2,
+        "wins": 14,
+        "jackpots": 3,
         "losses": 15,
-        "total": 26,
-        "winRatePct": 42.3
+        "total": 29,
+        "winRatePct": 48.3
       },
       "DRAGON_3+": {
         "wins": 28,
         "jackpots": 5,
-        "losses": 21,
-        "total": 49,
-        "winRatePct": 57.1
+        "losses": 22,
+        "total": 50,
+        "winRatePct": 56
       },
       "ONE_CUT_AFTER_DRAGON": {
         "wins": 9,
         "jackpots": 2,
-        "losses": 9,
-        "total": 18,
-        "winRatePct": 50
+        "losses": 11,
+        "total": 20,
+        "winRatePct": 45
       },
       "PAIR_2_2": {
         "wins": 10,
@@ -1493,6 +1493,17 @@
       }
     },
     "learnedRules": [
+      "DRAGON_3+ L2 guard: L2 MISS on DRAGON_3+: AI called SMALL, actual BIG(7) -> Adjust DRAGON_3+ weight",
+      "In CHOPPY_MIXED with STAIRCASE tendencies, ignore counter-trend small-root signals if 12-core consensus exceeds 75% bias for BIG.",
+      "Always align with 12-core consensus in ZIGZAG_4+ regimes when local Chi-Square Z-scores are neutral, strictly avoiding opposite-dragon entries.",
+      "Always align with 1x active streak if 12-core drift momentum confirms positive regression, ignoring weak counter-trend root signals.",
+      "At L2 in MIRROR_PALINDROME ZIGZAG with 1x SMALL, follow 5-bust 12-core BIG consensus and 25/34 algo SURESHOT_LOCK.",
+      "STRICT_ZERO_OPPOSITE_DRAGON: When streak is 1x BIG, prioritize 12-core convergence over root calculations to maintain 1-2 level drift stability.",
+      "STRICT_ZERO_OPPOSITE_DRAGON: Never fade a 2+ streak regardless of 1-cut signals from short-term Chi-Square fluctuations.",
+      "When 12-core consensus aligns with a 1x active streak, prioritize the streak's continuity to minimize L2 transition risks.",
+      "Always align with the active 1x streak when the 12-core momentum convergence confirms the trend bias; never bet against the dragon.",
+      "In CHOPPY_MIXED after 1x SMALL forming BBSBBS, trust 6-bust 12-core BIG consensus and 27/34 algo edge over counter-bias SMALL.",
+      "Always prioritize 12-core SMALL convergence over secondary trend bias in MIRROR_PALINDROME regimes when the current streak is only 2x BIG.",
       "ONE_CUT_AFTER_DRAGON L2 guard: L2 MISS on ONE_CUT_AFTER_DRAGON: AI called BIG, actual SMALL(3) -> Adjust ONE_CUT_AFTER_DRAGON weight",
       "Never oppose active Dragon streak of 2+ when 12-core consensus aligns to Small, especially during staircase transitions.",
       "STRICT_ZERO_OPPOSITE_DRAGON: Always follow the active 2+ streak with 12-core consensus, ignore secondary root indicators that oppose streak.",
@@ -1505,20 +1516,378 @@
       "Rule 6 reversed: 1x SMALL streak + 12-core SMALL consensus -> predict SMALL, not BIG. Override SMALL drift only when 12-core consensus is BIG. Anti-Stuck L2 Zero-Bust Breaker 95% U2=90% confirmed.",
       "STRICT ZERO OPPOSITE-DRAGON: Active 1x SMALL streak with 12-core SMALL consensus = mandatory SMALL prediction. Never bet opposite active Dragon streak. 1x SMALL continuation probab",
       "Rule 6 reversed: 1x SMALL streak + 12-core SMALL consensus -> predict SMALL, not BIG. Override SMALL drift only when 12-core consensus is BIG. Anti-Stuck L2 Zero-Bust Breaker 95% U",
-      "During 1-Cut_After_Dragon with active 1x BIG streak and 12-Core BIG consensus (7B/5S), always predict BIG. Override SMALL drift from recent losses. Zero-Bust L2 recovery prioritize.",
-      "During 1-Cut_After_Dragon with active 1x BIG streak and 12-Core BIG consensus (7B/5S), always predict BIG. Override SMALL drift from recent losses. Zero-Bust L2 recovery prioritize",
-      "During 1-Cut_After_Dragon with active 1x BIG streak and 12-Core BIG consensus (7B/5S), always predict BIG. Override SMALL drift from recent losses. Zero-Bust L2 recovery prioritize",
-      "During active 3+ streaks, ignore all secondary drift to prevent Zero-Bust leakage.",
-      "During 9x dragon streaks, prioritize primary streak momentum over all quantum drift divergence for max win probability.",
-      "During active streaks >= 3, override all conflicting secondary drift metrics to maintain Dragon Momentum alignment and ensure Zero-Bust recovery safety.",
-      "During 3+ active streaks, prioritize Dragon Momentum consensus over all secondary quantum drift noise to maintain zero-bust threshold.",
-      "During CHOPPY_MIXED with 170K Ensemble divergence, strictly follow the Ensemble BIG bias if Quantum Drift magnitude > 0.05.",
-      "When 12-Core momentum and ZIGZAG_4+ matrix converge on BIG, ignore localized SMALL-streak noise and execute primary signal.",
-      "During CHOPPY_MIXED with a 12-Core consensus of 80%+, prioritize the 12-Core L2-FIX momentum signal over secondary Quant noise.",
-      "During 1-cut regimes, if 12-Core and Quantum Drift converge on BIG, ignore minor streak noise and force high-confidence alignment.",
-      "STRICT_ZERO_OPPOSITE_DRAGON: Never fade a 3x active streak; prioritize 12-Core consensus alignment for recovery."
+      "During 1-Cut_After_Dragon with active 1x BIG streak and 12-Core BIG consensus (7B/5S), always predict BIG. Override SMALL drift from recent losses. Zero-Bust L2 recovery prioritize."
     ],
     "recentTrades": [
+      {
+        "period": "20261224100051897",
+        "gameMode": "30S",
+        "level": 2,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          0,
+          1
+        ],
+        "predictedDigit": 1,
+        "actualNumber": 3,
+        "actualSize": "SMALL",
+        "outcome": "WIN",
+        "modelUsed": "google/gemma-3-12b-it",
+        "confidence": 90,
+        "lesson": "L2 WIN on CHOPPY_MIXED: AI SMALL matched SMALL(3)",
+        "timestamp": 1798127310120
+      },
+      {
+        "period": "20261224100051896",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "ZIGZAG_4+",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          5,
+          7
+        ],
+        "predictedDigit": 5,
+        "actualNumber": 2,
+        "actualSize": "SMALL",
+        "outcome": "LOSS",
+        "modelUsed": "google/gemma-3-12b-it",
+        "confidence": 90,
+        "lesson": "L1 MISS on ZIGZAG_4+: AI called BIG, actual SMALL(2) -> Adjust ZIGZAG_4+ weight",
+        "timestamp": 1798127278791
+      },
+      {
+        "period": "20261224100051895",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "ZIGZAG_4+",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          0,
+          1
+        ],
+        "predictedDigit": 0,
+        "actualNumber": 2,
+        "actualSize": "SMALL",
+        "outcome": "WIN",
+        "modelUsed": "google/gemma-3-12b-it",
+        "confidence": 90,
+        "lesson": "L1 WIN on ZIGZAG_4+: AI SMALL matched SMALL(2)",
+        "timestamp": 1798127250623
+      },
+      {
+        "period": "20261224100051894",
+        "gameMode": "30S",
+        "level": 2,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          7,
+          8
+        ],
+        "predictedDigit": 8,
+        "actualNumber": 6,
+        "actualSize": "BIG",
+        "outcome": "WIN",
+        "modelUsed": "google/gemma-3-12b-it",
+        "confidence": 90,
+        "lesson": "L2 WIN on CHOPPY_MIXED: AI BIG matched BIG(6)",
+        "timestamp": 1798127218244
+      },
+      {
+        "period": "20261224100051893",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "ONE_CUT_AFTER_DRAGON",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          8,
+          9
+        ],
+        "predictedDigit": 8,
+        "actualNumber": 4,
+        "actualSize": "SMALL",
+        "outcome": "LOSS",
+        "modelUsed": "google/gemma-3-12b-it",
+        "confidence": 90,
+        "lesson": "L1 MISS on ONE_CUT_AFTER_DRAGON: AI called BIG, actual SMALL(4) -> Adjust ONE_CUT_AFTER_DRAGON weight",
+        "timestamp": 1798127189519
+      },
+      {
+        "period": "20261224100051892",
+        "gameMode": "30S",
+        "level": 2,
+        "regime": "DRAGON_3+",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          1,
+          3
+        ],
+        "predictedDigit": 1,
+        "actualNumber": 7,
+        "actualSize": "BIG",
+        "outcome": "LOSS",
+        "modelUsed": "google/gemma-3-12b-it",
+        "confidence": 90,
+        "lesson": "L2 MISS on DRAGON_3+: AI called SMALL, actual BIG(7) -> Adjust DRAGON_3+ weight",
+        "timestamp": 1798127160404
+      },
+      {
+        "period": "20261224100051891",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          5,
+          6
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 4,
+        "actualSize": "SMALL",
+        "outcome": "LOSS",
+        "modelUsed": "nvidia/nemotron-3.5-bolt-e4b",
+        "confidence": 90,
+        "lesson": "L1 MISS on CHOPPY_MIXED: AI called BIG, actual SMALL(4) -> Adjust CHOPPY_MIXED weight",
+        "timestamp": 1798127131393
+      },
+      {
+        "period": "20261224100051890",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "ZIGZAG_4+",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          1,
+          2
+        ],
+        "predictedDigit": 2,
+        "actualNumber": 1,
+        "actualSize": "SMALL",
+        "outcome": "WIN",
+        "modelUsed": "google/gemma-3-12b-it",
+        "confidence": 90,
+        "lesson": "L1 WIN on ZIGZAG_4+: AI SMALL matched SMALL(1)",
+        "timestamp": 1798127099456
+      },
+      {
+        "period": "20261224100051889",
+        "gameMode": "30S",
+        "level": 2,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          0,
+          3
+        ],
+        "predictedDigit": 3,
+        "actualNumber": 2,
+        "actualSize": "SMALL",
+        "outcome": "WIN",
+        "modelUsed": "google/gemma-3-12b-it",
+        "confidence": 90,
+        "lesson": "L2 WIN on CHOPPY_MIXED: AI SMALL matched SMALL(2)",
+        "timestamp": 1798127070167
+      },
+      {
+        "period": "20261224100051888",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "ONE_CUT_AFTER_DRAGON",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          1,
+          4
+        ],
+        "predictedDigit": 4,
+        "actualNumber": 7,
+        "actualSize": "BIG",
+        "outcome": "LOSS",
+        "modelUsed": "google/gemma-3-12b-it",
+        "confidence": 90,
+        "lesson": "L1 MISS on ONE_CUT_AFTER_DRAGON: AI called SMALL, actual BIG(7) -> Adjust ONE_CUT_AFTER_DRAGON weight",
+        "timestamp": 1798127038852
+      },
+      {
+        "period": "20261224100051748",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "ZIGZAG_4+",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          6,
+          8
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 2,
+        "actualSize": "SMALL",
+        "outcome": "LOSS",
+        "modelUsed": "gemini-3.1-flash-lite",
+        "confidence": 99,
+        "lesson": "L1 MISS on ZIGZAG_4+: AI called BIG, actual SMALL(2) -> Adjust ZIGZAG_4+ weight",
+        "memoryRuleLearned": "Always align with 12-core consensus in ZIGZAG_4+ regimes when local Chi-Square Z-scores are neutral, strictly avoiding opposite-dragon entries.",
+        "timestamp": 1798122842080
+      },
+      {
+        "period": "20261224100051747",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "ZIGZAG_4+",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          1,
+          3
+        ],
+        "predictedDigit": 1,
+        "actualNumber": 4,
+        "actualSize": "SMALL",
+        "outcome": "WIN",
+        "modelUsed": "gemini-3.1-flash-lite",
+        "confidence": 96,
+        "lesson": "L1 WIN on ZIGZAG_4+: AI SMALL matched SMALL(4)",
+        "memoryRuleLearned": "Always align with 1x active streak if 12-core drift momentum confirms positive regression, ignoring weak counter-trend root signals.",
+        "timestamp": 1798122810490
+      },
+      {
+        "period": "20261224100051746",
+        "gameMode": "30S",
+        "level": 2,
+        "regime": "MIRROR_PALINDROME",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          6,
+          7
+        ],
+        "predictedDigit": 7,
+        "actualNumber": 6,
+        "actualSize": "BIG",
+        "outcome": "WIN",
+        "modelUsed": "gemini-4-hydrogen",
+        "confidence": 97,
+        "lesson": "L2 WIN on MIRROR_PALINDROME: AI BIG matched BIG(6)",
+        "memoryRuleLearned": "At L2 in MIRROR_PALINDROME ZIGZAG with 1x SMALL, follow 5-bust 12-core BIG consensus and 25/34 algo SURESHOT_LOCK.",
+        "timestamp": 1798122780891
+      },
+      {
+        "period": "20261224100051745",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          6,
+          8
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 4,
+        "actualSize": "SMALL",
+        "outcome": "LOSS",
+        "modelUsed": "gemini-3.1-flash-lite",
+        "confidence": 96,
+        "lesson": "L1 MISS on CHOPPY_MIXED: AI called BIG, actual SMALL(4) -> Adjust CHOPPY_MIXED weight",
+        "memoryRuleLearned": "STRICT_ZERO_OPPOSITE_DRAGON: When streak is 1x BIG, prioritize 12-core convergence over root calculations to maintain 1-2 level drift stability.",
+        "timestamp": 1798122751120
+      },
+      {
+        "period": "20261224100051744",
+        "gameMode": "30S",
+        "level": 2,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          6,
+          9
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 7,
+        "actualSize": "BIG",
+        "outcome": "WIN",
+        "modelUsed": "gemini-3.1-flash-lite",
+        "confidence": 96,
+        "lesson": "L2 WIN on CHOPPY_MIXED: AI BIG matched BIG(7)",
+        "memoryRuleLearned": "STRICT_ZERO_OPPOSITE_DRAGON: Never fade a 2+ streak regardless of 1-cut signals from short-term Chi-Square fluctuations.",
+        "timestamp": 1798122721383
+      },
+      {
+        "period": "20261224100051743",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "ZIGZAG_4+",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          6,
+          9
+        ],
+        "predictedDigit": 9,
+        "actualNumber": 3,
+        "actualSize": "SMALL",
+        "outcome": "LOSS",
+        "modelUsed": "gemini-3.1-flash-lite",
+        "confidence": 96,
+        "lesson": "L1 MISS on ZIGZAG_4+: AI called BIG, actual SMALL(3) -> Adjust ZIGZAG_4+ weight",
+        "memoryRuleLearned": "When 12-core consensus aligns with a 1x active streak, prioritize the streak's continuity to minimize L2 transition risks.",
+        "timestamp": 1798122691556
+      },
+      {
+        "period": "20261224100051742",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "MIRROR_PALINDROME",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          1,
+          3
+        ],
+        "predictedDigit": 1,
+        "actualNumber": 2,
+        "actualSize": "SMALL",
+        "outcome": "WIN",
+        "modelUsed": "gemini-3.1-flash-lite",
+        "confidence": 99,
+        "lesson": "L1 WIN on MIRROR_PALINDROME: AI SMALL matched SMALL(2)",
+        "memoryRuleLearned": "Always align with the active 1x streak when the 12-core momentum convergence confirms the trend bias; never bet against the dragon.",
+        "timestamp": 1798122659247
+      },
+      {
+        "period": "20261224100051741",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "CHOPPY_MIXED",
+        "predictedSize": "BIG",
+        "predictedPair": [
+          6,
+          8
+        ],
+        "predictedDigit": 6,
+        "actualNumber": 8,
+        "actualSize": "BIG",
+        "outcome": "WIN",
+        "modelUsed": "google/gemma-3-12b-it",
+        "confidence": 99,
+        "lesson": "L1 WIN on CHOPPY_MIXED: AI BIG matched BIG(8)",
+        "timestamp": 1798122629988
+      },
+      {
+        "period": "20261224100051740",
+        "gameMode": "30S",
+        "level": 1,
+        "regime": "MIRROR_PALINDROME",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          1,
+          3
+        ],
+        "predictedDigit": 1,
+        "actualNumber": 1,
+        "actualSize": "SMALL",
+        "outcome": "JACKPOT",
+        "modelUsed": "gemini-3.1-flash-lite",
+        "confidence": 96,
+        "lesson": "L1 WIN on MIRROR_PALINDROME: AI SMALL matched SMALL(1)",
+        "memoryRuleLearned": "Always prioritize 12-core SMALL convergence over secondary trend bias in MIRROR_PALINDROME regimes when the current streak is only 2x BIG.",
+        "timestamp": 1798122602191
+      },
       {
         "period": "20261215100051653",
         "gameMode": "30S",
@@ -5439,22 +5808,22 @@
     "gpt61LastError": "HTTP 403: XingChi blocks web servers/SDKs (only permits desktop coding tools: Codex, OpenCode, Cursor, Claude Code). Fallback AI active.",
     "gpt61LastCallAt": 1796375852111,
     "gpt61LastSuccessAt": null,
-    "geminiCallsAttempted": 76,
-    "geminiCallsSucceeded": 73,
-    "geminiLastModel": "gemini-3.1-flash-lite",
-    "geminiLastLatencyMs": 1808,
-    "geminiLastError": null,
-    "geminiLastCallAt": 1797339323200,
-    "geminiLastSuccessAt": 1797339323200,
-    "nvidiaTotal": 56,
-    "nvidiaWins": 23,
-    "nvidiaCallsAttempted": 132,
+    "geminiCallsAttempted": 87,
+    "geminiCallsSucceeded": 82,
+    "geminiLastModel": "gemini-4-hydrogen",
+    "geminiLastLatencyMs": 1054,
+    "geminiLastError": "{\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}}",
+    "geminiLastCallAt": 1798127219796,
+    "geminiLastSuccessAt": 1798122843419,
+    "nvidiaTotal": 67,
+    "nvidiaWins": 29,
+    "nvidiaCallsAttempted": 137,
     "nvidiaCallsSucceeded": 64,
     "nvidiaTokensUsed": 319401,
-    "nvidiaLastLatencyMs": 98,
+    "nvidiaLastLatencyMs": 5003,
     "nvidiaLastHttpStatus": null,
-    "nvidiaLastError": null,
-    "nvidiaLastCallAt": 1797339299162,
+    "nvidiaLastError": "The operation was aborted due to timeout [nvidia/nemotron-3.5-bolt-e4b(err:5003ms)]",
+    "nvidiaLastCallAt": 1798127136787,
     "nvidiaLastSuccessAt": 1797339272805
   },
   "TRX_1M": {

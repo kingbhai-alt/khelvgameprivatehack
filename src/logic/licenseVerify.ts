@@ -8,6 +8,7 @@ export interface VerifiedKeyPayload {
   expiresAtMs?: number;
   hwTag?: string;
   deviceBound?: boolean;
+  failureReason?: 'EMPTY' | 'BAD_FORMAT' | 'BAD_LENGTH' | 'DECRYPT_FAILED' | 'BAD_PAYLOAD';
 }
 
 const SUPPORTED_KEY_PREFIXES = new Set([
@@ -40,10 +41,16 @@ const COMPACT_DURATION_MAP: Record<string, string> = {
 };
 
 export function sanitizeLicenseInput(raw: string): string {
-  return String(raw || '')
+  const cleaned = String(raw || '')
     .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '')
     .replace(/[‐‑‒–—―−]/g, '-')
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, '')
     .trim();
+  if (/^BP1\./i.test(cleaned)) {
+    return cleaned.replace(/\s+/g, '').replace(/^bp1\./i, 'BP1.');
+  }
+  return cleaned;
 }
 
 export function isValidDeviceIdFormat(deviceId: string): boolean {
@@ -246,18 +253,26 @@ export function verifySignedLicenseKey(
           if (normDevice) {
             for (const pfx of pfxList) {
               if (isCompactLifetime) {
+                compactPayloads.push({ payload: `${pfx}-${tdCode}-${kid}|${normDevice}`, deviceBound: true });
+                compactPayloads.push({ payload: `${pfx}:${tdCode}:${kid}|${normDevice}`, deviceBound: true });
                 compactPayloads.push({ payload: `${pfx}:${tdCode}:${kid}:${normDevice}`, deviceBound: true });
                 compactPayloads.push({ payload: `${pfx}-${tdCode}-${kid}-${normDevice}`, deviceBound: true });
                 compactPayloads.push({ payload: `${pfx}:${tdCode}:LIFETIME:${kid}:${normDevice}`, deviceBound: true });
                 if (deviceHwTag8) {
+                  compactPayloads.push({ payload: `${pfx}-${tdCode}-${kid}|${deviceHwTag8}`, deviceBound: true });
+                  compactPayloads.push({ payload: `${pfx}-${tdCode}-${kid}|${deviceHwTag6}`, deviceBound: true });
                   compactPayloads.push({ payload: `${pfx}:${tdCode}:${kid}:${deviceHwTag8}`, deviceBound: true });
                   compactPayloads.push({ payload: `${pfx}:${tdCode}:${kid}:${deviceHwTag6}`, deviceBound: true });
                 }
               } else {
                 for (const ev of expList) {
+                  compactPayloads.push({ payload: `${pfx}-${tdCode}-${ev}-${kid}|${normDevice}`, deviceBound: true });
+                  compactPayloads.push({ payload: `${pfx}:${tdCode}:${ev}:${kid}|${normDevice}`, deviceBound: true });
                   compactPayloads.push({ payload: `${pfx}:${tdCode}:${ev}:${kid}:${normDevice}`, deviceBound: true });
                   compactPayloads.push({ payload: `${pfx}-${tdCode}-${ev}-${kid}-${normDevice}`, deviceBound: true });
                   if (deviceHwTag8) {
+                    compactPayloads.push({ payload: `${pfx}-${tdCode}-${ev}-${kid}|${deviceHwTag8}`, deviceBound: true });
+                    compactPayloads.push({ payload: `${pfx}-${tdCode}-${ev}-${kid}|${deviceHwTag6}`, deviceBound: true });
                     compactPayloads.push({ payload: `${pfx}:${tdCode}:${ev}:${kid}:${deviceHwTag8}`, deviceBound: true });
                     compactPayloads.push({ payload: `${pfx}:${tdCode}:${ev}:${kid}:${deviceHwTag6}`, deviceBound: true });
                   }
@@ -472,3 +487,178 @@ export function verifySignedLicenseKey(
     deviceBound: matchedItem.deviceBound,
   };
 }
+
+/**
+ * Deterministic SHA-256 digest of a normalized license key for permanent burn-list storage
+ * (prevents storing plaintext expired/revoked keys inside the burn registry).
+ */
+export function hashLicenseKeyForBurnList(keyString: string): string {
+  const norm = sanitizeLicenseInput(keyString)
+    .replace(/^(?:KHELV[\s_-]*(?:GAME[\s_-]*)?PENEL[\s_-]*|KHELV[\s_-]*|JUJUTSU[\s_-]*)+/i, '')
+    .trim();
+  const isEncryptedBp = norm.startsWith('BP1.') || norm.toUpperCase().startsWith('BP1.');
+  const canonical = isEncryptedBp ? norm.replace(/^bp1\./i, 'BP1.') : norm.toUpperCase();
+  return crypto.createHash('sha256').update(`BP-BURN:${canonical}`).digest('hex');
+}
+
+function deriveAesKey(signingSecret: string): Buffer {
+  return crypto
+    .createHash('sha256')
+    .update(`${signingSecret}:BLACK_PANTHER_AES256GCM_V1`)
+    .digest();
+}
+
+export function getDurationMs(duration: '1H' | '6H' | '12H' | '1D' | '7D' | '30D' | 'LIFETIME'): number {
+  switch (duration) {
+    case '1H':
+      return 3600 * 1000;
+    case '6H':
+      return 6 * 3600 * 1000;
+    case '12H':
+      return 12 * 3600 * 1000;
+    case '1D':
+      return 86400 * 1000;
+    case '7D':
+      return 7 * 86400 * 1000;
+    case '30D':
+      return 30 * 86400 * 1000;
+    case 'LIFETIME':
+      return 100 * 365 * 86400 * 1000;
+  }
+}
+
+/**
+ * Mints a genuinely encrypted AES-256-GCM license token:
+ *   BP1.<iv_b64url>.<ciphertext_b64url>.<tag_b64url>
+ * Payload is opaque (tier, duration, expiry, and optional target device ID are all encrypted & authenticated).
+ */
+export function mintEncryptedLicenseKey(params: {
+  signingSecret: string;
+  tier: 'VIP' | 'PREMIUM' | 'ENTERPRISE' | 'ADMIN' | 'USER';
+  duration: '1H' | '6H' | '12H' | '1D' | '7D' | '30D' | 'LIFETIME';
+  targetDeviceId?: string | null;
+  kid?: string;
+  nowMs?: number;
+}): {
+  licenseKey: string;
+  keyId: string;
+  expiresAtMs: number;
+} {
+  const nowMs = params.nowMs ?? Date.now();
+  const expiresAtMs = nowMs + getDurationMs(params.duration);
+  const rawKid = (params.kid || crypto.randomBytes(4).toString('hex')).toUpperCase().slice(0, 8);
+  const keyId = rawKid.startsWith('BPK-') ? rawKid : `BPK-${rawKid}`;
+
+  let cleanTargetDev: string | null = null;
+  if (params.targetDeviceId && params.targetDeviceId.trim()) {
+    const normDev = sanitizeLicenseInput(params.targetDeviceId).toUpperCase();
+    if (!isValidDeviceIdFormat(normDev)) {
+      throw new Error('Invalid Device ID format. Expected DEV-XXXX-XXXX-XXXX-XXXX.');
+    }
+    cleanTargetDev = normDev;
+  }
+
+  const payload = JSON.stringify({
+    v: 1,
+    k: keyId,
+    t: params.tier,
+    d: params.duration,
+    e: expiresAtMs,
+    dev: cleanTargetDev,
+    b: cleanTargetDev ? 1 : 0,
+  });
+
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', deriveAesKey(params.signingSecret), iv);
+  const ciphertext = Buffer.concat([cipher.update(payload, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+
+  return {
+    licenseKey: `BP1.${iv.toString('base64url')}.${ciphertext.toString('base64url')}.${tag.toString('base64url')}`,
+    keyId,
+    expiresAtMs,
+  };
+}
+
+/**
+ * Decrypts and authenticates a BP1.<iv>.<ciphertext>.<tag> AES-256-GCM key.
+ */
+export function verifyEncryptedLicenseKey(
+  keyString: string,
+  signingSecret: string,
+  targetDeviceId?: string
+): VerifiedKeyPayload {
+  const clean = sanitizeLicenseInput(keyString);
+  if (!clean || !signingSecret) return { valid: false, failureReason: 'EMPTY' };
+  if (!/^BP1\./i.test(clean)) return { valid: false, failureReason: 'BAD_FORMAT' };
+
+  const parts = clean.split('.');
+  if (parts.length !== 4) return { valid: false, failureReason: 'BAD_FORMAT' };
+
+  try {
+    const iv = Buffer.from(parts[1], 'base64url');
+    const ciphertext = Buffer.from(parts[2], 'base64url');
+    const tag = Buffer.from(parts[3], 'base64url');
+    if (iv.length !== 12 || tag.length !== 16 || ciphertext.length === 0) {
+      return { valid: false, failureReason: 'BAD_LENGTH' };
+    }
+
+    const decipher = crypto.createDecipheriv('aes-256-gcm', deriveAesKey(signingSecret), iv);
+    decipher.setAuthTag(tag);
+    const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+    const parsed = JSON.parse(decrypted) as {
+      v?: number;
+      k?: string;
+      t?: string;
+      d?: string;
+      e?: number;
+      dev?: string | null;
+      b?: number;
+    };
+
+    if (!parsed || parsed.v !== 1 || !parsed.k || typeof parsed.e !== 'number') {
+      return { valid: false, failureReason: 'BAD_PAYLOAD' };
+    }
+
+    const normalizedExpMs = parsed.e < 10_000_000_000 ? parsed.e * 1000 : parsed.e;
+
+    const normTier = (
+      parsed.t && ALLOWED_TIERS.has(parsed.t.toUpperCase()) ? parsed.t.toUpperCase() : 'VIP'
+    ) as VerifiedKeyPayload['tier'];
+    const normDev = targetDeviceId ? sanitizeLicenseInput(targetDeviceId).toUpperCase() : '';
+    const prelockedDev =
+      parsed.dev && typeof parsed.dev === 'string' && parsed.dev.trim()
+        ? sanitizeLicenseInput(parsed.dev).toUpperCase()
+        : null;
+
+    // If pre-locked to a specific device, compute hwTag so caller enforces strict mismatch error
+    const hwTag = prelockedDev
+      ? crypto.createHash('sha256').update(prelockedDev).digest('hex').slice(0, 8).toUpperCase()
+      : undefined;
+
+    if (prelockedDev && normDev && prelockedDev !== normDev) {
+      return {
+        valid: true,
+        tier: normTier,
+        duration: parsed.d || '7D',
+        kid: parsed.k.toUpperCase(),
+        expiresAtMs: normalizedExpMs,
+        hwTag,
+        deviceBound: true,
+      };
+    }
+
+    return {
+      valid: true,
+      tier: normTier,
+      duration: parsed.d || '7D',
+      kid: parsed.k.toUpperCase(),
+      expiresAtMs: normalizedExpMs,
+      hwTag,
+      deviceBound: Boolean(prelockedDev || parsed.b === 1),
+    };
+  } catch {
+    return { valid: false, failureReason: 'DECRYPT_FAILED' };
+  }
+}
+

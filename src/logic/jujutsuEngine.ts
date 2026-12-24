@@ -39,6 +39,10 @@ import {
   PrivateNumberServerSignal,
 } from './privateNumberServer';
 import {
+  AdaptivePatternSignal,
+  evaluateAdaptivePatternSync,
+} from './adaptivePatternSync';
+import {
   evaluateQuantumSuperEnsemble,
   QuantumSuperEnsembleResult,
 } from './quantumSuperEnsemble';
@@ -173,6 +177,7 @@ export interface JujutsuPrediction {
   recoveryModeActive?: boolean;
   highWinVerification?: HighWinVerificationReport;
   twelveCore?: TwelveCoreAnalysis;
+  adaptivePattern?: AdaptivePatternSignal;
   privateNumberServer?: PrivateNumberServerSignal;
   superEnsemble?: QuantumSuperEnsembleResult;
   builtInStrategies?: BuiltInStrategiesAnalysis;
@@ -1874,6 +1879,12 @@ export function jujutsu_high_winning_predictor(
   let powerDigit: number = singleJackpotDigit;
   let powerConfidence: number = baseFinalConfidence;
 
+  // Adaptive Pattern-Sync eliminates phase-lag & balances CHOP_FADE / MR-12 / MR-50 / MOMENTUM
+  const adaptivePattern = evaluateAdaptivePatternSync(sizes, {
+    preserveDragon3: true,
+    consecutiveLosses,
+  });
+
   if (dtrAnalysis.streakLength >= 3) {
     powerPrediction = sizes[0] || finalPrediction;
     powerPair =
@@ -1891,8 +1902,31 @@ export function jujutsu_high_winning_predictor(
       : powerPair[0];
   } else if (
     !trendPattern.conservativeMode &&
+    adaptivePattern.signalQuality === 'STRONG' &&
+    consensusMarginRatio < 0.28
+  ) {
+    // Prefer fast zero-lag rolling-accuracy consensus when noisy multi-layer clusters split
+    powerPrediction = adaptivePattern.side;
+    const syncedPns = computePrivateNumberServerSignal({
+      period: String(period_number),
+      numsDesc: rawInts,
+      sizesDesc: sizes,
+      mode: isK3 ? 'K3_1M' : '1M',
+      isK3,
+      forcedDirection: powerPrediction,
+    });
+    powerPair = syncedPns.pair;
+    powerDigit = powerPair.includes(syncedPns.singleDigit9X)
+      ? syncedPns.singleDigit9X
+      : powerPair[0];
+    powerConfidence = trendPattern.conservativeMode
+      ? Math.min(trendPattern.intensityCap, baseFinalConfidence)
+      : Math.max(baseFinalConfidence, Math.min(97, 88 + Math.round(Math.abs(adaptivePattern.edgePct))));
+  } else if (
+    !trendPattern.conservativeMode &&
     megaEngine.alignedAlgosCount >= 12 &&
     superEnsemble.finalSize === megaEngine.finalSize &&
+    megaEngine.finalSize === adaptivePattern.side &&
     Math.abs(megaEngine.bigPosteriorPct - megaEngine.smallPosteriorPct) >= 16
   ) {
     powerPrediction = megaEngine.finalSize;
@@ -1902,6 +1936,7 @@ export function jujutsu_high_winning_predictor(
   } else if (
     !trendPattern.conservativeMode &&
     superEnsemble.alignedPillars >= 5 &&
+    superEnsemble.finalSize === adaptivePattern.side &&
     Math.abs(superEnsemble.bigPosteriorPct - superEnsemble.smallPosteriorPct) >= 24
   ) {
     powerPrediction = superEnsemble.finalSize;
@@ -1921,6 +1956,21 @@ export function jujutsu_high_winning_predictor(
     powerConfidence = trendPattern.conservativeMode
       ? Math.min(trendPattern.intensityCap, Math.max(baseFinalConfidence, superEnsemble.confidencePct))
       : Math.max(baseFinalConfidence, superEnsemble.confidencePct);
+  } else {
+    // Default non-dragon tiebreak to zero-lag Adaptive Pattern-Sync instead of blind legacy drift
+    powerPrediction = adaptivePattern.side;
+    const syncedPns = computePrivateNumberServerSignal({
+      period: String(period_number),
+      numsDesc: rawInts,
+      sizesDesc: sizes,
+      mode: isK3 ? 'K3_1M' : '1M',
+      isK3,
+      forcedDirection: powerPrediction,
+    });
+    powerPair = syncedPns.pair;
+    powerDigit = powerPair.includes(syncedPns.singleDigit9X)
+      ? syncedPns.singleDigit9X
+      : powerPair[0];
   }
 
   return {
@@ -1930,7 +1980,7 @@ export function jujutsu_high_winning_predictor(
     singleJackpotConfidence,
     predictedNumbers: powerPair,
     confidence: powerConfidence,
-    rule: `${rule} | ${superEnsemble.entryBadge} (${superEnsemble.alignedPillars}/6) | ${builtInStrategies.enabledCount}/6 BI | 2.09M+2.04M (${megaEngine.alignedAlgosCount}/16)`,
+    rule: `${rule} | ${adaptivePattern.reason} | ${superEnsemble.entryBadge} (${superEnsemble.alignedPillars}/6) | ${builtInStrategies.enabledCount}/6 BI | 2.09M+2.04M (${megaEngine.alignedAlgosCount}/16)`,
     clusterVotes: votes,
     consensusRate,
     currentLevel,
@@ -1945,6 +1995,7 @@ export function jujutsu_high_winning_predictor(
     recoveryModeActive: effectiveRecovery,
     highWinVerification: backtestSummary.highWinVerification,
     twelveCore,
+    adaptivePattern,
     privateNumberServer,
     superEnsemble,
     builtInStrategies,

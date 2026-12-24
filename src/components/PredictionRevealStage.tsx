@@ -1,8 +1,10 @@
 import React from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { BacktestSummary } from '../logic/backtestEngine';
 import { PredictorTrendPatternResult } from '../logic/jujutsuEngine';
 import { PrivateNumberServerSignal } from '../logic/privateNumberServer';
 import { QuantumSuperEnsembleResult } from '../logic/quantumSuperEnsemble';
+import { AdaptivePatternSignal } from '../logic/adaptivePatternSync';
 import { GameBall3D } from './GameBall3D';
 
 interface PredictionRevealStageProps {
@@ -26,9 +28,11 @@ interface PredictionRevealStageProps {
   activeAiModelLabel?: string;
   privateNumberServer?: PrivateNumberServerSignal | null;
   superEnsemble?: QuantumSuperEnsembleResult;
+  adaptivePattern?: AdaptivePatternSignal | null;
 }
 
 export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
+  period,
   prediction,
   singleDigit,
   numPair,
@@ -43,299 +47,263 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
   trendPattern,
   conservativeMode = false,
   showDetailedTelemetry = true,
-  activeAiModelLabel,
   privateNumberServer = null,
   superEnsemble,
+  adaptivePattern = null,
 }) => {
   const isWaitingSync = prediction === '---';
   const displayLevel = currentLevel >= 2 ? 2 : 1;
   const mult = displayLevel === 2 ? 2.1 : 1.0;
   const recommendedStake = Math.round(baseStake * mult);
   const hw = backtestSummary?.highWinVerification;
+  const isBig = prediction === 'BIG';
+  const isCaution = Boolean(adaptivePattern?.shouldAdviseWait || conservativeMode);
 
   return (
-    <div
+    <motion.div
       data-testid="prediction-hero-card"
-      className="relative rounded-2xl bg-[#13101E] border border-[#A855F7]/30 p-4 sm:p-5 overflow-hidden text-[#F5F3FF]"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      className={`relative rounded-3xl border p-4 sm:p-5 overflow-hidden text-[#F5F3FF] shadow-[0_20px_60px_-24px_rgba(0,0,0,0.85)] ${
+        isWaitingSync
+          ? 'bg-[#100D1B] border-[#A855F7]/25'
+          : isBig
+          ? 'bg-gradient-to-br from-[#1C1030] via-[#130E22] to-[#0D0A16] border-[#C084FC]/35'
+          : 'bg-gradient-to-br from-[#121636] via-[#110F24] to-[#0D0A16] border-[#818CF8]/35'
+      }`}
     >
-      {/* Header Row */}
-      <div className="space-y-2 pb-3 mb-3.5 border-b border-[#A855F7]/20">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-sm sm:text-base font-bold tracking-wide text-[#F5F3FF] uppercase whitespace-nowrap">
-            {isWaitingSync ? 'SYNCING LIVE STREAM' : 'HIGH-WIN SIGNAL CALL'}
-          </h2>
+      {/* Subtle Ambient Corner Glow */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full blur-[70px] opacity-35 transition-colors duration-500 ${
+          isBig ? 'bg-[#A855F7]' : 'bg-[#6366F1]'
+        }`}
+      />
 
+      {/* Top Row: Period + Level + Pattern Status */}
+      <div className="relative z-10 flex items-center justify-between gap-2 pb-3 mb-3.5 border-b border-white/[0.07]">
+        <div className="flex items-center gap-2 min-w-0">
           <span
-            className={`px-2.5 py-0.5 rounded-md font-mono-code text-[11px] font-bold border whitespace-nowrap shrink-0 ${
-              displayLevel === 2
-                ? 'bg-[#9333EA]/30 border-[#C084FC]/60 text-[#E9D5FF]'
-                : 'bg-[#10B981]/20 border-[#10B981]/45 text-[#6EE7B7]'
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              isWaitingSync
+                ? 'bg-[#A855F7] animate-pulse'
+                : isCaution
+                ? 'bg-[#F59E0B] shadow-[0_0_8px_#F59E0B]'
+                : 'bg-[#34D399] shadow-[0_0_8px_#34D399]'
             }`}
-          >
-            {displayLevel === 2 ? 'L2 FIX-WIN' : 'L1 · 1-2 LVL'}
+          />
+          <span className="font-mono-code text-xs font-bold text-[#E9D5FF] tabular-nums truncate">
+            {period ? `#${period.slice(-5)}` : 'SYNCING'}
           </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-mono-code text-[#A79EC2]">
-          <span className="text-[#C084FC] font-semibold whitespace-nowrap">
-            {activeAiModelLabel || (isK3 ? 'K3 LIVE' : isTrx ? 'TRX LIVE' : 'BLACK PANTHER CORE')}
-          </span>
-          {(recoveryMode || backtestSummary?.recoveryModeActive || rule?.includes('RECOVERY MODE')) && (
-            <span data-testid="prediction-recovery-badge" className="text-[#FDA4AF] font-semibold whitespace-nowrap">
-              · RECOVERY SHIFT
-            </span>
-          )}
-          {(conservativeMode || rule?.includes('CONSERVATIVE SHIELD')) && (
-            <span data-testid="prediction-conservative-badge" className="text-[#FCD34D] font-semibold whitespace-nowrap">
-              · CONSERVATIVE SHIELD
-            </span>
-          )}
-          {trendPattern && trendPattern.pattern !== 'NEUTRAL' && (
-            <span className="text-[#E9D5FF] whitespace-nowrap">· {trendPattern.pattern}</span>
-          )}
-          {hw && (
+          {adaptivePattern && (
             <span
-              data-testid="high-win-verified-badge"
-              className={`font-bold whitespace-nowrap ${
-                hw.verifiedTier === 'HIGH_WIN_LOCK'
-                  ? 'text-[#34D399]'
-                  : hw.verifiedTier === 'VERIFIED_EDGE'
-                  ? 'text-[#C084FC]'
-                  : 'text-[#FCD34D]'
+              className={`font-mono-code text-[10px] font-bold uppercase tracking-wider truncate ${
+                isCaution ? 'text-[#FCD34D]' : 'text-[#C084FC]'
               }`}
             >
-              · HIGH-WIN {hw.highWinConsensusPct}%
+              &middot; {adaptivePattern.patternLabel}
             </span>
           )}
         </div>
+
+        <span
+          className={`px-2.5 py-0.5 rounded-lg font-mono-code text-[10px] font-bold border whitespace-nowrap shrink-0 ${
+            displayLevel === 2
+              ? 'bg-[#9333EA]/30 border-[#C084FC]/55 text-[#F3E8FF]'
+              : 'bg-[#10B981]/15 border-[#10B981]/40 text-[#6EE7B7]'
+          }`}
+        >
+          {displayLevel === 2 ? 'L2 FIX-WIN' : 'LEVEL 1'}
+        </span>
       </div>
 
-      {/* Signal Display */}
+      {/* Main Signal Stage */}
       {isWaitingSync ? (
         <div
           data-testid="prediction-decoding-stage"
-          className="rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 p-4 text-center space-y-3"
+          className="relative z-10 rounded-2xl bg-[#09080E]/60 border border-[#A855F7]/20 py-10 px-4 text-center space-y-2"
         >
-          <div className="text-xs font-mono-code text-[#C084FC] font-semibold tracking-wider uppercase">
-            Running 20,779+ Round Causal Pre-Backtest...
+          <div className="font-display text-lg font-bold tracking-wider text-[#E9D5FF] animate-pulse">
+            SYNCING LIVE DRAW...
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-[#13101E] border border-[#A855F7]/20 p-3">
-              <div className="text-[10px] font-mono-code text-[#A79EC2]">TARGET SIZE</div>
-              <div className="font-display text-2xl font-bold text-[#F5F3FF] tracking-widest mt-1">
-                ---
-              </div>
-            </div>
-            <div className="rounded-xl bg-[#13101E] border border-[#A855F7]/20 p-3">
-              <div className="text-[10px] font-mono-code text-[#C084FC]">9X SINGLE DIGIT</div>
-              <div className="font-mono-code text-2xl font-bold tracking-widest mt-1 text-[#E9D5FF]">
-                [-]
-              </div>
-            </div>
+          <div className="text-[11px] font-mono-code text-[#A79EC2]">
+            Calibrating adaptive pattern engine
           </div>
         </div>
       ) : (
-        <div data-testid="prediction-revealed-stage" className="space-y-3">
+        <div data-testid="prediction-revealed-stage" className="relative z-10 space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            {/* Panel 1: BIG (Royal Purple) / SMALL (Deep Indigo Violet) */}
-            <div
-              className={`rounded-xl border p-3.5 text-center flex flex-col justify-between min-h-[132px] ${
-                prediction === 'BIG'
-                  ? 'bg-gradient-to-br from-[#7E22CE]/35 via-[#581C87]/25 to-[#13101E] border-[#C084FC]/50'
-                  : 'bg-gradient-to-br from-[#312E81]/45 via-[#1E1B4B]/35 to-[#13101E] border-[#818CF8]/45'
-              }`}
-            >
-              <div className="flex items-center justify-between text-[10px] font-mono-code text-[#E9D5FF]">
-                <span>{isK3 ? 'K3 SUM' : isTrx ? 'TRX SIZE' : 'PRED SIZE'}</span>
-                <span className="text-[#C084FC] tabular-nums">
-                  {isK3
-                    ? prediction === 'BIG'
-                      ? '11–18'
-                      : '3–10'
-                    : prediction === 'BIG'
-                    ? '5,6,7,8,9'
-                    : '0,1,2,3,4'}
-                </span>
-              </div>
-
-              <div
-                data-testid="prediction-size-value"
-                className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight my-1.5 text-white"
+            {/* BIG / SMALL Call */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`${period}-${prediction}`}
+                initial={{ opacity: 0, scale: 0.94, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                className={`rounded-2xl border p-3.5 text-center flex flex-col justify-between min-h-[126px] ${
+                  isBig
+                    ? 'bg-gradient-to-br from-[#9333EA]/35 via-[#581C87]/25 to-[#0D0A16]/80 border-[#C084FC]/50'
+                    : 'bg-gradient-to-br from-[#4338CA]/35 via-[#1E1B4B]/25 to-[#0D0A16]/80 border-[#818CF8]/50'
+                }`}
               >
-                {prediction}
-              </div>
+                <div className="flex items-center justify-between text-[10px] font-mono-code text-[#E9D5FF]/85">
+                  <span>{isK3 ? 'K3' : isTrx ? 'TRX' : 'CALL'}</span>
+                  <span className="tabular-nums opacity-80">
+                    {isK3 ? (isBig ? '11–18' : '3–10') : isBig ? '5–9' : '0–4'}
+                  </span>
+                </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] font-mono-code text-[#E9D5FF] tabular-nums">
-                <span>Conf {confidence}%</span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="text-[#A79EC2]">Pair</span>
+                <div
+                  data-testid="prediction-size-value"
+                  className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight my-1 text-white drop-shadow-[0_4px_18px_rgba(168,85,247,0.45)]"
+                >
+                  {prediction}
+                </div>
+
+                <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono-code text-[#E9D5FF] tabular-nums">
+                  <span className="opacity-75">Pair</span>
                   <GameBall3D value={numPair[0]} size="xs" isK3={isK3} />
                   <GameBall3D value={numPair[1]} size="xs" isK3={isK3} />
-                </span>
-              </div>
-            </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
 
-            {/* Panel 2: SINGLE JACKPOT DIGIT (9X) */}
-            <div className="relative rounded-xl bg-[#0D0A16] border border-[#A855F7]/30 p-3.5 text-center flex flex-col justify-between min-h-[132px]">
-              <div className="flex items-center justify-between text-[10px] font-mono-code">
-                <span className="text-[#C084FC] font-bold uppercase">SINGLE JACKPOT</span>
-                <span className="text-[#E9D5FF] font-bold">9X</span>
-              </div>
-
-              <div
-                data-testid="prediction-single-digit"
-                className="flex items-center justify-center gap-2.5 my-1"
+            {/* Single Jackpot 9X Digit */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`${period}-${singleDigit}`}
+                initial={{ opacity: 0, scale: 0.94, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 28, delay: 0.04 }}
+                className="rounded-2xl bg-[#09080E]/75 border border-[#A855F7]/25 p-3.5 text-center flex flex-col justify-between min-h-[126px]"
               >
-                <GameBall3D value={singleDigit} size="xl" isK3={isK3} jackpotGlow />
-                <span className="font-mono-code text-xl sm:text-2xl font-extrabold text-[#E9D5FF] tabular-nums">
-                  [{singleDigit}]
-                </span>
-              </div>
+                <div className="flex items-center justify-between text-[10px] font-mono-code">
+                  <span className="text-[#C084FC] font-bold">9X DIGIT</span>
+                  <span className="text-[#34D399] font-bold tabular-nums">
+                    ₹{recommendedStake}
+                  </span>
+                </div>
 
-              <div className="text-[10px] font-mono-code text-[#A79EC2] tabular-nums">
-                L{displayLevel} Stake ({mult}x): <strong className="text-[#34D399]">₹{recommendedStake}</strong>
-              </div>
-            </div>
+                <div
+                  data-testid="prediction-single-digit"
+                  className="flex items-center justify-center gap-2 my-0.5"
+                >
+                  <GameBall3D value={singleDigit} size="xl" isK3={isK3} jackpotGlow />
+                  <span className="font-mono-code text-xl sm:text-2xl font-extrabold text-[#F5F3FF] tabular-nums">
+                    {singleDigit}
+                  </span>
+                </div>
+
+                <div className="text-[10px] font-mono-code text-[#A79EC2] tabular-nums">
+                  {adaptivePattern
+                    ? `Agree ${adaptivePattern.agreementPct}%`
+                    : `Conf ${confidence}%`}
+                  {recoveryMode ? ' · REC' : ''}
+                </div>
+              </motion.div>
+            </AnimatePresence>
           </div>
 
-          {/* Private Number Server Consensus */}
-          {privateNumberServer && (
-            <div
-              data-testid="private-number-server-card"
-              className="px-3 py-2 rounded-xl bg-[#1A1529] border border-[#A855F7]/25 flex flex-wrap items-center justify-between gap-2 font-mono-code text-[10px] tabular-nums"
-            >
-              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                <span className="text-[#C084FC] font-bold shrink-0">PRIVATE SERVER ·</span>
-                <span className="text-[#F5F3FF] font-semibold whitespace-nowrap">
-                  {privateNumberServer.serverSize} · Pair [{privateNumberServer.pair[0]},{privateNumberServer.pair[1]}] · 9X [{privateNumberServer.singleDigit9X}]
-                </span>
-              </div>
-              <span className="text-[#E9D5FF] font-bold shrink-0 whitespace-nowrap">
-                {privateNumberServer.sizeConfidencePct}% / {privateNumberServer.digitConfidencePct}% 9X
+          {/* Honest Caution / Wait Strip when Market is Choppy or After 2+ Losses */}
+          <AnimatePresence>
+            {isCaution && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden"
+              >
+                <div className="px-3 py-2 rounded-xl bg-[#F59E0B]/12 border border-[#F59E0B]/35 text-[11px] font-mono-code text-[#FCD34D] flex items-center justify-between gap-2">
+                  <span>
+                    {conservativeMode
+                      ? 'Shield Active: Market choppy — skip or bet minimum'
+                      : 'Choppy Pattern: Low edge — wait 1–2 rounds advised'}
+                  </span>
+                  <span className="font-bold shrink-0">WAIT</span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Compact Footer Strip on Command Desk (zero noise) */}
+          {!showDetailedTelemetry && (
+            <div className="pt-1 flex items-center justify-between gap-2 text-[10px] font-mono-code text-[#A79EC2] tabular-nums">
+              <span className="truncate">
+                {adaptivePattern
+                  ? `Driver: ${adaptivePattern.dominantDriver.replace(/_/g, ' ')}`
+                  : trendPattern?.pattern || 'LIVE ADAPTIVE'}
+              </span>
+              <span className="font-bold text-[#34D399] shrink-0">
+                1-2 LVL {backtestSummary?.bestUnder2FixRate ?? '--'}%
               </span>
             </div>
           )}
 
-          {/* 6-Pillar Quantum Super-Ensemble & Dirichlet 9X Strip */}
-          {superEnsemble && (
-            <div
-              data-testid="super-ensemble-power-card"
-              className="px-3 py-2 rounded-xl bg-[#0D0A16] border border-[#10B981]/30 space-y-1.5 font-mono-code text-[10px] tabular-nums"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                  <span
-                    className={`px-1.5 py-0.5 rounded font-bold border ${
-                      superEnsemble.grade === 'S+' || superEnsemble.grade === 'S'
-                        ? 'bg-[#10B981]/20 border-[#10B981]/50 text-[#34D399]'
-                        : 'bg-[#9333EA]/25 border-[#C084FC]/45 text-[#E9D5FF]'
-                    }`}
-                  >
-                    {superEnsemble.entryBadge}
+          {/* Full Diagnostic Telemetry — ONLY shown inside Pattern & 20K Lab tab */}
+          {showDetailedTelemetry && (
+            <div className="space-y-2 pt-1 font-mono-code text-[10px] tabular-nums">
+              {privateNumberServer && (
+                <div
+                  data-testid="private-number-server-card"
+                  className="px-3 py-2 rounded-xl bg-[#1A1529] border border-[#A855F7]/25 flex flex-wrap items-center justify-between gap-2"
+                >
+                  <span className="text-[#F5F3FF] font-semibold">
+                    <span className="text-[#C084FC] font-bold">PRIVATE SERVER · </span>
+                    {privateNumberServer.serverSize} · [{privateNumberServer.pair[0]},{privateNumberServer.pair[1]}] · 9X [{privateNumberServer.singleDigit9X}]
                   </span>
-                  <span className="text-[#F5F3FF] font-bold">
-                    {superEnsemble.alignedPillars}/{superEnsemble.totalPillars} PILLARS &rarr; {superEnsemble.finalSize}
+                  <span className="text-[#E9D5FF] font-bold">
+                    {privateNumberServer.sizeConfidencePct}% / {privateNumberServer.digitConfidencePct}% 9X
                   </span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[#34D399] font-bold">
-                    1-2 LVL: {superEnsemble.causalU2RatePct}%
-                  </span>
-                  <span className="text-[#C084FC] font-bold">
-                    Edge +{superEnsemble.kellyEdgePct}%
-                  </span>
-                </div>
-              </div>
-
-              {superEnsemble.dirichletDigits.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] text-[#A79EC2]">
-                  <span className="text-[#C084FC] font-semibold">Dirichlet 9X Top-3:</span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {superEnsemble.dirichletDigits.slice(0, 3).map((d, i) => (
-                      <span
-                        key={d.digit}
-                        className={`px-1.5 py-0.5 rounded border ${
-                          i === 0
-                            ? 'bg-[#9333EA]/25 border-[#C084FC]/50 text-[#F5F3FF] font-bold'
-                            : 'bg-[#13101E] border-[#A855F7]/20 text-[#E9D5FF]'
-                        }`}
-                      >
-                        [{d.digit}] {d.posteriorPct}%
-                      </span>
-                    ))}
-                  </div>
                 </div>
               )}
-            </div>
-          )}
 
-          {/* Pre-Prediction 20K+ Full-History Backtest & High-Win Verification Bar */}
-          {backtestSummary && !showDetailedTelemetry && (
-            <div className="px-3 py-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/25 flex flex-wrap items-center justify-between gap-2 font-mono-code text-[10px] tabular-nums">
-              <span className="text-[#A79EC2]">
-                Backtested{' '}
-                <strong className="text-[#F5F3FF]">
-                  {backtestSummary.datasetSize.toLocaleString()} Rds
-                </strong>
-                {hw ? ` · ${hw.qualifiedStrategiesCount}/${hw.strategiesEvaluated} Qualified` : ''}
-              </span>
-              <div className="flex items-center gap-3">
-                <span className="text-[#34D399] font-bold">
-                  1-2 LVL {backtestSummary.bestUnder2FixRate}%
-                </span>
-                <span className="text-[#C084FC] font-bold">
-                  {backtestSummary.entrySignal === 'SURESHOT_LOCK'
-                    ? 'HIGH-WIN LOCK'
-                    : backtestSummary.entrySignal === 'STRONG_ENTRY'
-                    ? 'STRONG EDGE'
-                    : 'SPLIT GUARD'}
-                </span>
-              </div>
-            </div>
-          )}
+              {superEnsemble && (
+                <div
+                  data-testid="super-ensemble-power-card"
+                  className="px-3 py-2 rounded-xl bg-[#0D0A16] border border-[#10B981]/30 space-y-1.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-[#F5F3FF] font-bold">
+                      {superEnsemble.entryBadge} · {superEnsemble.alignedPillars}/{superEnsemble.totalPillars} Pillars &rarr; {superEnsemble.finalSize}
+                    </span>
+                    <span className="text-[#34D399] font-bold">
+                      1-2 LVL: {superEnsemble.causalU2RatePct}%
+                    </span>
+                  </div>
+                  {superEnsemble.dirichletDigits.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[#A79EC2]">
+                      <span className="text-[#C084FC] font-semibold">9X Top-3:</span>
+                      {superEnsemble.dirichletDigits.slice(0, 3).map((d) => (
+                        <span key={d.digit} className="px-1.5 py-0.5 rounded bg-[#13101E] border border-[#A855F7]/25 text-[#F5F3FF]">
+                          [{d.digit}] {d.posteriorPct}%
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
-          {backtestSummary && showDetailedTelemetry && (
-            <div className="space-y-2 font-mono-code text-[10px] tabular-nums">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/25 text-[#A79EC2]">
-                <span>
-                  Pool: <strong className="text-[#F5F3FF]">{backtestSummary.datasetSize.toLocaleString()} Rds</strong>
-                </span>
-                <span className="text-[#34D399] font-bold">1-2 LVL: {backtestSummary.bestUnder2FixRate}%</span>
-                <span className="text-[#E9D5FF] font-bold">L1: {backtestSummary.bestLevel1Accuracy}%</span>
-                <span className="text-[#C084FC] font-bold">
-                  L2 REC: {backtestSummary.strategyRankings[0]?.l2RecoveryRate ?? backtestSummary.bestUnder2FixRate}%
-                </span>
-              </div>
-
-              <div className="px-3 py-2 rounded-xl bg-[#1A1529] border border-[#A855F7]/25 flex items-center justify-between gap-2 text-[#E9D5FF]">
-                <span className="font-semibold truncate">
-                  {backtestSummary.entrySignal === 'SURESHOT_LOCK'
-                    ? 'SURESHOT LOCK'
-                    : backtestSummary.entrySignal === 'STRONG_ENTRY'
-                    ? 'STRONG ENTRY'
-                    : 'SPLIT WINDOW'}
-                  <span className="text-[#A79EC2] font-normal ml-1.5">· {backtestSummary.entryReason}</span>
-                </span>
-                <span className="shrink-0 font-bold text-[#C084FC]">
-                  {backtestSummary.executionTimeMs}ms
-                </span>
-              </div>
+              {backtestSummary && (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/25 text-[#A79EC2]">
+                  <span>
+                    Pool: <strong className="text-[#F5F3FF]">{backtestSummary.datasetSize.toLocaleString()} Rds</strong>
+                  </span>
+                  <span className="text-[#34D399] font-bold">1-2 LVL: {backtestSummary.bestUnder2FixRate}%</span>
+                  <span className="text-[#E9D5FF] font-bold">L1: {backtestSummary.bestLevel1Accuracy}%</span>
+                </div>
+              )}
 
               {hw && (
                 <div
                   data-testid="high-win-audit-strip"
-                  className="px-3 py-2 rounded-xl bg-[#0D0A16] border border-[#10B981]/30 flex flex-wrap items-center justify-between gap-2 text-[10px]"
+                  className="px-3 py-2 rounded-xl bg-[#0D0A16] border border-[#10B981]/30 flex flex-wrap items-center justify-between gap-2"
                 >
                   <span className="text-[#A79EC2]">
-                    Full Scan:{' '}
-                    <strong className="text-[#F5F3FF]">
-                      {hw.fullHistoryRoundsAnalyzed.toLocaleString()} Rds
-                    </strong>{' '}
-                    ·{' '}
-                    <strong className="text-[#34D399]">
-                      {hw.qualifiedStrategiesCount}/{hw.strategiesEvaluated} Qualified
-                    </strong>
-                    {hw.prunedStrategiesCount > 0 ? ` (${hw.prunedStrategiesCount} Pruned)` : ''}
+                    Scan <strong className="text-[#F5F3FF]">{hw.fullHistoryRoundsAnalyzed.toLocaleString()} Rds</strong> ·{' '}
+                    <strong className="text-[#34D399]">{hw.qualifiedStrategiesCount}/{hw.strategiesEvaluated} Qualified</strong>
                   </span>
                   <span className="font-bold text-[#34D399]">
                     {hw.verifiedTier.replace(/_/g, ' ')} · {hw.highWinConsensusPct}%
@@ -352,6 +320,6 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
           )}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };

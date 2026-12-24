@@ -10,8 +10,11 @@
     "boundDeviceId": "DEV-SUNIL-MOBILE-01",
     "firstActivatedAt": 1791981634132,
     "lastSeenAt": 1791981634132,
-    "isRevoked": false,
-    "boundDeviceLabel": "Android"
+    "isRevoked": true,
+    "boundDeviceLabel": "Android",
+    "expiredPermanently": true,
+    "burnedAt": 1798126194381,
+    "revokedReason": "EXPIRED_PERMANENTLY"
   },
   {
     "keyId": "JJS-E1E4C16F",
@@ -24,8 +27,11 @@
     "boundDeviceId": "DEV-AAAA-BBBB-CCCC-DDDD",
     "firstActivatedAt": 1791979147472,
     "lastSeenAt": 1791979147472,
-    "isRevoked": false,
-    "boundDeviceLabel": "Android Mobile (Samsung Galaxy)"
+    "isRevoked": true,
+    "boundDeviceLabel": "Android Mobile (Samsung Galaxy)",
+    "expiredPermanently": true,
+    "burnedAt": 1798126194381,
+    "revokedReason": "EXPIRED_PERMANENTLY"
   },
   {
     "keyId": "JJS-2D157AFA",
@@ -38,7 +44,10 @@
     "boundDeviceId": null,
     "firstActivatedAt": null,
     "lastSeenAt": null,
-    "isRevoked": false
+    "isRevoked": true,
+    "expiredPermanently": true,
+    "burnedAt": 1798126194381,
+    "revokedReason": "EXPIRED_PERMANENTLY"
   },
   {
     "keyId": "JJS-539CEA58",
@@ -79,8 +88,11 @@
     "boundDeviceId": "DEV-C257-0462-7DAA-2CF7",
     "firstActivatedAt": 1791981453280,
     "lastSeenAt": 1791981634017,
-    "isRevoked": false,
-    "boundDeviceLabel": "Android Mobile (Mobile) - Chrome"
+    "isRevoked": true,
+    "boundDeviceLabel": "Android Mobile (Mobile) - Chrome",
+    "expiredPermanently": true,
+    "burnedAt": 1798126194381,
+    "revokedReason": "EXPIRED_PERMANENTLY"
   },
   {
     "keyId": "JJS-AD876D93",
@@ -123,6 +135,24 @@
     "targetDeviceId": "DEV-AAAA-BBBB-CCCC-DDDD",
     "firstActivatedAt": null,
     "lastSeenAt": null,
+    "isRevoked": true,
+    "expiredPermanently": true,
+    "burnedAt": 1798126194381,
+    "revokedReason": "EXPIRED_PERMANENTLY"
+  },
+  {
+    "keyId": "KLP-3FF5",
+    "licenseKey": "KLP-A30D-TS3MT5-3FF5-081E0F57",
+    "tier": "ADMIN",
+    "duration": "30D",
+    "durationSeconds": 2591567,
+    "createdAt": 1798126313643,
+    "expiresAt": 1800717881000,
+    "boundDeviceId": "DEV-26D2-8AB7-826D-D9B1",
+    "boundHardwareSig": null,
+    "targetDeviceId": "DEV-26D2-8AB7-826D-D9B1",
+    "firstActivatedAt": 1798126313643,
+    "lastSeenAt": 1798126655009,
     "isRevoked": false
   }
 ]

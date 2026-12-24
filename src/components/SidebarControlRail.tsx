@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { WinGoMode } from '../services/lotteryService';
 import { GeminiLiveInsight, ServerAiStatus } from '../services/aiService';
 import { PredictorTrendPatternResult } from '../logic/jujutsuEngine';
@@ -201,8 +202,8 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
       </div>
 
       {/* Primary Workspace Navigation */}
-      <nav aria-label={isDrawer ? 'Mobile workspace sections' : 'Primary workspace sections'} className="space-y-1.5">
-        <div className="text-[10px] font-mono-code uppercase tracking-wider text-[#A79EC2] px-1">
+      <nav aria-label={isDrawer ? 'Mobile workspace sections' : 'Primary workspace sections'} className="space-y-1">
+        <div className="text-[10px] font-mono-code uppercase tracking-wider text-[#9C92B8] px-1 mb-1.5">
           Workspace
         </div>
         {[
@@ -220,14 +221,21 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
                 onSelectTab(item.id);
                 onCloseDrawer?.();
               }}
-              className={`w-full text-left px-3 py-2 rounded-xl font-display font-semibold text-xs flex items-center justify-between transition-colors cursor-pointer border whitespace-nowrap ${
-                isActive
-                  ? 'bg-[#9333EA] text-white border-[#C084FC]/60'
-                  : 'bg-[#13101E] text-[#A79EC2] border-[#A855F7]/15 hover:border-[#A855F7]/40 hover:text-[#F5F3FF]'
+              className={`relative w-full text-left px-3 py-2.5 rounded-xl font-display font-semibold text-xs flex items-center justify-between transition-colors cursor-pointer whitespace-nowrap ${
+                isActive ? 'text-white' : 'text-[#A69BC4] hover:text-white'
               }`}
             >
-              <span>{item.label}</span>
-              <span className="font-mono-code text-[10px]">{isActive ? 'ACTIVE' : '->'}</span>
+              {isActive && (
+                <motion.span
+                  layoutId={isDrawer ? 'drawer-nav-pill' : 'sidebar-nav-pill'}
+                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                  className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#7E22CE] via-[#9333EA] to-[#6D28D9] border border-[#C084FC]/50 shadow-[0_8px_24px_-10px_rgba(147,51,234,0.75)]"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
+              <span className="relative z-10 font-mono-code text-[10px] opacity-85">
+                {isActive ? 'ON' : '›'}
+              </span>
             </button>
           );
         })}
@@ -444,7 +452,7 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
                 }}
                 className="px-2.5 py-1 rounded-lg bg-[#1A1529] hover:bg-[#231C36] border border-[#A855F7]/35 font-semibold text-[10px] text-[#E9D5FF] cursor-pointer shrink-0 whitespace-nowrap"
               >
-                Overview
+                Modes
               </button>
             )}
           </div>

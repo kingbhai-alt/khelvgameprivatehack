@@ -499,13 +499,12 @@ export class GlobalPredictionCoordinator {
       locked.confidence < 91 &&
       locked.backtestSummary?.entrySignal !== 'SURESHOT_LOCK';
 
+    // Prevent blind LLM overrides from fighting real statistical calibration;
+    // adopt AI direction only when aligned, on weak/split windows with high confidence, or high-conf L2 recovery.
     const shouldAdoptAi =
-      isNvidiaCommander ||
-      isGpt61Commander ||
       aiAgreed ||
-      (locked.currentLevel >= 2 && (insight.confidence ?? 0) >= 92) ||
-      (quantConsensusWeak && (insight.confidence ?? 0) >= 93) ||
-      (isGeminiCommander && (insight.confidence ?? 0) >= 94);
+      (locked.currentLevel >= 2 && (insight.confidence ?? 0) >= 94) ||
+      (quantConsensusWeak && (insight.confidence ?? 0) >= 93);
 
     if (!shouldAdoptAi) {
       return { ...locked, aiInsight: insight };

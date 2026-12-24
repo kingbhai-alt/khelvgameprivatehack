@@ -32,16 +32,29 @@ export function setMemoryAuthToken(token: string | null): void {
   inMemoryAuthToken = token;
 }
 
+export function getLicenseAuthHeaders(): Record<string, string> {
+  return inMemoryAuthToken ? { Authorization: `Bearer ${inMemoryAuthToken}` } : {};
+}
+
 export interface VerificationResponse {
   valid: boolean;
-  error?: 'KEY_INVALID' | 'KEY_EXPIRED' | 'DEVICE_LOCKED' | 'RATE_LIMITED' | 'NETWORK_ERROR';
+  error?:
+    | 'KEY_INVALID'
+    | 'KEY_EXPIRED'
+    | 'KEY_PERMANENTLY_EXPIRED'
+    | 'DEVICE_LOCKED'
+    | 'RATE_LIMITED'
+    | 'NETWORK_ERROR';
   message: string;
   session?: LicenseSession;
 }
 
 export function normalizeLicenseKey(keyString: string): string {
-  return keyString
-    .trim()
+  const trimmed = keyString.trim();
+  if (/^BP1\./i.test(trimmed)) {
+    return trimmed.replace(/^bp1\./i, 'BP1.');
+  }
+  return trimmed
     .toUpperCase()
     .replace(/^(?:KHELV[\s_-]*GAME[\s_-]*PENEL[\s_-]*|KHELV[\s_-]*PENEL[\s_-]*|KHELV[\s_-]*)+/i, '')
     .trim();
@@ -79,10 +92,16 @@ export function clearSession(): void {
 }
 
 function cleanLicenseInputText(raw: string): string {
-  return raw
+  const cleaned = raw
     .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '')
     .replace(/[‐‑‒–—―−]/g, '-')
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, '')
     .trim();
+  if (/^BP1\./i.test(cleaned)) {
+    return cleaned.replace(/\s+/g, '').replace(/^bp1\./i, 'BP1.');
+  }
+  return cleaned;
 }
 
 async function fetchJsonWithRetry(url: string, body: Record<string, unknown>): Promise<{

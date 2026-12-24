@@ -31,9 +31,8 @@ import { BrandLogo } from './BrandLogo';
 import { GeminiLiveInsight, ServerAiStatus } from '../services/aiService';
 import { SelfLearningState } from '../logic/aiSelfLearningEngine';
 import { LicenseSession } from '../services/licenseService';
+import { evaluateAdaptivePatternSync } from '../logic/adaptivePatternSync';
 import { PredictionRevealStage } from './PredictionRevealStage';
-import { BuiltInStrategiesCard } from './BuiltInStrategiesCard';
-import { MegaQuantum2MCard } from './MegaQuantum2MCard';
 import { PatternMomentumWidget } from './PatternMomentumWidget';
 import { MarketVolatilityHeatmap } from './MarketVolatilityHeatmap';
 import { CelebrationPopup } from './CelebrationPopup';
@@ -144,6 +143,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
   const [showModeDropdown, setShowModeDropdown] = useState(false);
   const [historyFilter, setHistoryFilter] = useState<'ALL' | 'WIN' | 'JACKPOT' | 'LOSS' | 'L2L3'>('ALL');
   const [historySearch, setHistorySearch] = useState('');
+  const [showHistoryTools, setShowHistoryTools] = useState(false);
   const [signalMode, setSignalMode] = useState<'UNLIMITED' | 'SURESHOT_FILTER'>('UNLIMITED');
   const [baseUnitStake, setBaseUnitStake] = useState<number>(100);
   const [isMutedState, setIsMutedState] = useState<boolean>(() => getMuted());
@@ -369,6 +369,25 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
 
   const poolTotal = backtestSummary?.datasetSize ?? drawItems.length;
 
+  const liveAdaptivePattern = useMemo(() => {
+    const sizes = drawItems.slice(0, 80).map((it) => get_big_small(Number(it.number) || 0, isK3));
+    return evaluateAdaptivePatternSync(sizes, {
+      preserveDragon3: true,
+      consecutiveLosses: stats.streak < 0 ? Math.abs(stats.streak) : 0,
+    });
+  }, [drawItems, isK3, stats.streak]);
+
+  const recentRoadBeads = useMemo(() => {
+    return drawItems
+      .slice(0, 14)
+      .reverse()
+      .map((it) => ({
+        issue: it.issueNumber,
+        num: Number(it.number) || 0,
+        size: get_big_small(Number(it.number) || 0, isK3),
+      }));
+  }, [drawItems, isK3]);
+
   return (
     <div className="w-full max-w-[1440px] mx-auto min-h-[100dvh] lg:grid lg:grid-cols-[292px_minmax(0,1fr)] text-[#F5F3FF] select-none pb-20 lg:pb-0">
       {/* OUTCOME OVERLAY */}
@@ -499,7 +518,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                 onClick={onOpenModeSelect}
                 className="text-[#A79EC2] hover:text-[#E9D5FF] transition-colors cursor-pointer whitespace-nowrap"
               >
-                Overview
+                Modes
               </button>
             ) : (
               <span>Workspace</span>
@@ -599,7 +618,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   onClick={onOpenModeSelect}
                   className="min-h-[36px] text-[10px] text-[#E9D5FF] font-mono-code font-bold px-2.5 py-1 rounded-xl bg-[#1A1529] border border-[#A855F7]/30 cursor-pointer whitespace-nowrap"
                 >
-                  HUB
+                  MODES
                 </button>
               )}
             </div>
@@ -620,24 +639,8 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
           <main className="flex-1 p-3 sm:p-5 space-y-4">
             {/* 2-COLUMN COMMAND GRID */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-              {/* LEFT COLUMN: Prediction Hero + 3x2 Session Metrics Grid */}
+              {/* LEFT COLUMN: Clean Hero + Live Pattern Road + 4-Tile KPI Strip */}
               <div className="lg:col-span-5 space-y-3.5">
-                {signalMode === 'SURESHOT_FILTER' &&
-                  backtestSummary &&
-                  backtestSummary.entrySignal === 'WAIT_OPTIONAL' &&
-                  stats.currentLevel === 1 && (
-                    <div className="p-2.5 rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#FCD34D] text-xs font-mono-code font-semibold flex items-center justify-between gap-2">
-                      <span>Split 50/50 Window — Optional Wait advised (Sureshot Lock active)</span>
-                      <button
-                        type="button"
-                        onClick={() => setSignalMode('UNLIMITED')}
-                        className="underline font-bold ml-2 shrink-0 cursor-pointer text-[#FDE68A]"
-                      >
-                        Override
-                      </button>
-                    </div>
-                  )}
-
                 <PredictionRevealStage
                   period={currentPrediction.period}
                   prediction={currentPrediction.prediction}
@@ -659,38 +662,35 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   activeAiModelLabel={activeCommanderTag}
                   privateNumberServer={privateNumberServer}
                   superEnsemble={superEnsemble}
+                  adaptivePattern={liveAdaptivePattern}
                 />
 
-                {/* 3x2 Session Metrics Grid */}
-                <div className="grid grid-cols-3 gap-2 text-center font-mono-code tabular-nums">
-                  <div className="p-2.5 rounded-xl bg-[#13101E] border border-[#10B981]/30">
-                    <div className="text-[10px] text-[#A79EC2] uppercase font-sans font-bold">Wins</div>
-                    <div className="text-base font-extrabold text-[#34D399]">{stats.wins}</div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-[#13101E] border border-[#F43F5E]/30">
-                    <div className="text-[10px] text-[#A79EC2] uppercase font-sans font-bold">Losses</div>
-                    <div className="text-base font-extrabold text-[#FDA4AF]">{stats.losses}</div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-[#13101E] border border-[#A855F7]/25">
-                    <div className="text-[10px] text-[#A79EC2] uppercase font-sans font-bold">Win Rate</div>
-                    <div className="text-base font-extrabold text-[#E9D5FF]">{stats.winRate.toFixed(1)}%</div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-[#13101E] border border-[#F59E0B]/30">
-                    <div className="text-[10px] text-[#A79EC2] uppercase font-sans font-bold">9X Hits</div>
-                    <div className="text-base font-extrabold text-[#FCD34D]">{stats.singleJackpotHits || 0}</div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-[#13101E] border border-[#A855F7]/25">
-                    <div className="text-[10px] text-[#A79EC2] uppercase font-sans font-bold">
-                      L1 / L2 · Bust
-                    </div>
-                    <div className="text-xs font-extrabold text-[#F5F3FF] mt-1">
-                      {stats.level1Wins} / {stats.level2Wins} · {twoLevelStats.twoLevelBusts}B
+                {/* Clean 4-Tile Live KPI Strip */}
+                <div className="grid grid-cols-4 gap-2 text-center font-mono-code tabular-nums">
+                  <div className="py-2.5 px-1.5 rounded-2xl bg-[#13101E]/90 border border-[#A855F7]/20">
+                    <div className="text-[9px] text-[#A79EC2] uppercase font-sans font-semibold">Win Rate</div>
+                    <div className="text-sm sm:text-base font-extrabold text-[#E9D5FF] mt-0.5">
+                      {stats.winRate.toFixed(0)}%
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-[#13101E] border border-[#A855F7]/25">
-                    <div className="text-[10px] text-[#A79EC2] uppercase font-sans font-bold">Est P/L</div>
+                  <div className="py-2.5 px-1.5 rounded-2xl bg-[#13101E]/90 border border-[#A855F7]/20">
+                    <div className="text-[9px] text-[#A79EC2] uppercase font-sans font-semibold">W / L</div>
+                    <div className="text-sm sm:text-base font-extrabold mt-0.5">
+                      <span className="text-[#34D399]">{stats.wins}</span>
+                      <span className="text-[#6B6287] text-xs mx-0.5">/</span>
+                      <span className="text-[#FDA4AF]">{stats.losses}</span>
+                    </div>
+                  </div>
+                  <div className="py-2.5 px-1.5 rounded-2xl bg-[#13101E]/90 border border-[#A855F7]/20">
+                    <div className="text-[9px] text-[#A79EC2] uppercase font-sans font-semibold">L1 / L2</div>
+                    <div className="text-sm sm:text-base font-extrabold text-[#F5F3FF] mt-0.5">
+                      {stats.level1Wins}/{stats.level2Wins}
+                    </div>
+                  </div>
+                  <div className="py-2.5 px-1.5 rounded-2xl bg-[#13101E]/90 border border-[#A855F7]/20">
+                    <div className="text-[9px] text-[#A79EC2] uppercase font-sans font-semibold">P/L</div>
                     <div
-                      className={`text-sm font-extrabold mt-0.5 ${
+                      className={`text-xs sm:text-sm font-extrabold mt-1 truncate ${
                         sessionNetPnl >= 0 ? 'text-[#34D399]' : 'text-[#FDA4AF]'
                       }`}
                     >
@@ -699,16 +699,54 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   </div>
                 </div>
 
-                {onSaveBuiltInStrategies && (
-                  <BuiltInStrategiesCard
-                    config={builtInStrategyConfig}
-                    analysis={builtInStrategies}
-                    onSaveAndApply={onSaveBuiltInStrategies}
-                    compact
-                  />
+                {/* Live B/S Pattern Road Bead Strip */}
+                {recentRoadBeads.length > 0 && (
+                  <div className="rounded-2xl bg-[#13101E]/90 border border-[#A855F7]/20 p-3 space-y-2">
+                    <div className="flex items-center justify-between text-[10px] font-mono-code">
+                      <span className="text-[#A79EC2] uppercase tracking-wider font-semibold">
+                        Live Pattern Road
+                      </span>
+                      <span
+                        className={`font-bold ${
+                          liveAdaptivePattern.shouldAdviseWait ? 'text-[#FCD34D]' : 'text-[#C084FC]'
+                        }`}
+                      >
+                        {liveAdaptivePattern.patternLabel}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-1 overflow-x-auto pb-0.5">
+                      {recentRoadBeads.map((bead, idx) => {
+                        const isLatest = idx === recentRoadBeads.length - 1;
+                        return (
+                          <motion.div
+                            key={`${bead.issue}-${idx}`}
+                            initial={{ scale: 0.7, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ duration: 0.18, delay: idx * 0.015 }}
+                            title={`#${bead.issue.slice(-5)}: ${bead.num} (${bead.size})`}
+                            className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center font-mono-code text-[10px] font-extrabold border transition-transform ${
+                              bead.size === 'BIG'
+                                ? 'bg-[#9333EA]/35 border-[#C084FC]/60 text-[#F3E8FF]'
+                                : 'bg-[#312E81]/50 border-[#818CF8]/55 text-[#E0E7FF]'
+                            } ${isLatest ? 'ring-2 ring-[#C084FC]/70 scale-105' : ''}`}
+                          >
+                            {bead.size === 'BIG' ? 'B' : 'S'}
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
 
-                {megaEngine && <MegaQuantum2MCard megaEngine={megaEngine} compact />}
+                {/* Quick Link to Strategies & Deep Lab */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('pattern')}
+                  className="w-full py-2.5 px-4 rounded-2xl bg-[#13101E]/75 hover:bg-[#1A1529] border border-[#A855F7]/20 text-xs font-mono-code text-[#A79EC2] hover:text-[#E9D5FF] flex items-center justify-between transition-colors cursor-pointer"
+                >
+                  <span>Strategies, 2M Engine &amp; 20K Backtest</span>
+                  <span className="text-[#C084FC]">&rarr;</span>
+                </button>
               </div>
 
               {/* RIGHT COLUMN: Live Prediction History Card */}
@@ -739,176 +777,133 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   data-testid="live-prediction-history-card"
                   className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-3.5 sm:p-5 flex flex-col text-[#F5F3FF]"
                 >
-                  {/* Header Row */}
-                  <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5">
-                      <h2 className="font-display font-bold text-sm sm:text-base text-[#F5F3FF] tracking-wide uppercase">
-                        LIVE PREDICTION HISTORY
+                  {/* Clean Header Row */}
+                  <div className="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-white/[0.07]">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <h2 className="font-display font-bold text-sm text-[#F5F3FF] tracking-wide uppercase whitespace-nowrap">
+                        Live History
                       </h2>
-                      <div className="flex items-center gap-2 text-[11px] font-mono-code font-bold tabular-nums whitespace-nowrap">
-                        <span className="text-[#34D399]">
-                          1-2 LVL {twelveCore?.twoLevelFixRatePct ?? sessionUnder2Pct}%
-                        </span>
-                        {twelveCore && (
-                          <span className="text-[#C084FC]">
-                            &middot; {Math.max(twelveCore.bigVotes, twelveCore.smallVotes)}/12 {twelveCore.consensusDirection}
-                          </span>
-                        )}
-                      </div>
+                      <span className="font-mono-code text-[10px] text-[#34D399] font-bold tabular-nums whitespace-nowrap">
+                        {stats.wins}W &middot; {stats.losses}L
+                      </span>
                     </div>
 
-                    {/* Segmented Toggle: AI LOG | DRAWS */}
-                    <div className="inline-flex items-center p-0.5 rounded-lg bg-[#0D0A16] border border-[#A855F7]/25">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="relative inline-flex items-center p-0.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/25">
+                        {(['AI_LOG', 'DRAWS'] as const).map((tab) => {
+                          const isActive = historyViewTab === tab;
+                          return (
+                            <button
+                              key={tab}
+                              type="button"
+                              data-testid={tab === 'AI_LOG' ? 'history-toggle-ai-log' : 'history-toggle-draws'}
+                              onClick={() => {
+                                sfx.click();
+                                setHistoryViewTab(tab);
+                              }}
+                              className={`relative px-2.5 py-1 rounded-lg text-[10px] font-display font-bold uppercase tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
+                                isActive ? 'text-white' : 'text-[#A79EC2] hover:text-[#F5F3FF]'
+                              }`}
+                            >
+                              {isActive && (
+                                <motion.span
+                                  layoutId="history-seg-pill"
+                                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                                  className="absolute inset-0 rounded-lg bg-[#9333EA]"
+                                />
+                              )}
+                              <span className="relative z-10">{tab === 'AI_LOG' ? 'Calls' : 'Draws'}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
                       <button
                         type="button"
-                        data-testid="history-toggle-ai-log"
-                        onClick={() => {
-                          sfx.click();
-                          setHistoryViewTab('AI_LOG');
-                        }}
-                        className={`px-3 py-1 rounded-md text-[11px] font-display font-bold uppercase tracking-wide transition-colors cursor-pointer ${
-                          historyViewTab === 'AI_LOG'
-                            ? 'bg-[#9333EA] text-white'
-                            : 'text-[#A79EC2] hover:text-[#F5F3FF]'
+                        onClick={() => setShowHistoryTools((v) => !v)}
+                        aria-label="Toggle filters and controls"
+                        className={`px-2.5 py-1.5 rounded-xl border text-[10px] font-mono-code font-bold cursor-pointer transition-colors ${
+                          showHistoryTools
+                            ? 'bg-[#9333EA]/25 border-[#C084FC]/50 text-[#E9D5FF]'
+                            : 'bg-[#0D0A16] border-[#A855F7]/20 text-[#A79EC2] hover:text-white'
                         }`}
                       >
-                        AI LOG
-                      </button>
-                      <button
-                        type="button"
-                        data-testid="history-toggle-draws"
-                        onClick={() => {
-                          sfx.click();
-                          setHistoryViewTab('DRAWS');
-                        }}
-                        className={`px-3 py-1 rounded-md text-[11px] font-display font-bold uppercase tracking-wide transition-colors cursor-pointer ${
-                          historyViewTab === 'DRAWS'
-                            ? 'bg-[#9333EA] text-white'
-                            : 'text-[#A79EC2] hover:text-[#F5F3FF]'
-                        }`}
-                      >
-                        DRAWS
+                        {showHistoryTools ? 'Hide' : 'Tools'}
                       </button>
                     </div>
                   </div>
 
-                  {/* Action Strip: Base Stake + Export CSV + Reset */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[#A855F7]/15 font-mono-code text-[10px]">
-                    <span className="text-[#A79EC2]">
-                      Tap any settled round to inspect Win / Loss / 9X popup
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <label className="flex items-center gap-1 bg-[#0D0A16] border border-[#A855F7]/25 rounded-lg px-2 py-1 text-[#E9D5FF] font-semibold">
-                        <span>Base ₹</span>
-                        <input
-                          type="number"
-                          min={10}
-                          step={10}
-                          value={baseUnitStake}
-                          onChange={(e) => setBaseUnitStake(Math.max(10, Number(e.target.value) || 100))}
-                          className="w-11 bg-transparent text-[#F5F3FF] font-bold outline-none tabular-nums"
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={handleExportCsv}
-                        disabled={filteredHistory.length === 0}
-                        className="min-h-[30px] px-2.5 py-1 rounded-lg bg-[#1A1529] hover:bg-[#231C36] border border-[#A855F7]/30 text-[#E9D5FF] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  {/* Collapsible Tools & Filters (keeps mobile & desktop razor-clean) */}
+                  <AnimatePresence>
+                    {showHistoryTools && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden"
                       >
-                        Export CSV
-                      </button>
-                      {onResetStats && (
-                        <button
-                          type="button"
-                          onClick={onResetStats}
-                          className="min-h-[30px] px-2.5 py-1 rounded-lg bg-[#0D0A16] hover:bg-[#F43F5E]/15 border border-[#A855F7]/20 hover:border-[#F43F5E]/40 text-[#A79EC2] hover:text-[#FDA4AF] font-semibold cursor-pointer"
-                        >
-                          Reset
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                        <div className="space-y-2 pb-3 mb-2 border-b border-white/[0.07] font-mono-code text-[10px]">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label className="flex items-center gap-1 bg-[#0D0A16] border border-[#A855F7]/25 rounded-lg px-2 py-1 text-[#E9D5FF] font-semibold">
+                              <span>Stake ₹</span>
+                              <input
+                                type="number"
+                                min={10}
+                                step={10}
+                                value={baseUnitStake}
+                                onChange={(e) => setBaseUnitStake(Math.max(10, Number(e.target.value) || 100))}
+                                className="w-12 bg-transparent text-[#F5F3FF] font-bold outline-none tabular-nums"
+                              />
+                            </label>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={handleExportCsv}
+                                disabled={filteredHistory.length === 0}
+                                className="min-h-[28px] px-2.5 py-1 rounded-lg bg-[#1A1529] hover:bg-[#231C36] border border-[#A855F7]/30 text-[#E9D5FF] font-semibold cursor-pointer disabled:opacity-40"
+                              >
+                                CSV
+                              </button>
+                              {onResetStats && (
+                                <button
+                                  type="button"
+                                  onClick={onResetStats}
+                                  className="min-h-[28px] px-2.5 py-1 rounded-lg bg-[#0D0A16] hover:bg-[#F43F5E]/15 border border-[#A855F7]/20 text-[#FDA4AF] font-semibold cursor-pointer"
+                                >
+                                  Reset
+                                </button>
+                              )}
+                            </div>
+                          </div>
 
-                  {/* Recent 10 Outcome Strip */}
-                  {historyViewTab === 'AI_LOG' && historyWithPnl.length > 0 && (
-                    <div className="flex items-center gap-1.5 mb-3 overflow-x-auto pb-1 font-mono-code text-[10px] tabular-nums">
-                      <span className="text-[#A79EC2] font-bold shrink-0">L10:</span>
-                      {historyWithPnl.slice(0, 10).map((r, i) => {
-                        const isJp = r.outcome === 'JACKPOT' || r.isSingleHit;
-                        const isW = r.outcome === 'WIN' || isJp;
-                        return (
-                          <button
-                            key={`chip-${r.period}-${i}`}
-                            type="button"
-                            onClick={() => setSelectedHistoryPopup(r)}
-                            className={`px-2 py-0.5 rounded-md font-bold border shrink-0 cursor-pointer ${
-                              isJp
-                                ? 'bg-[#F59E0B]/20 border-[#F59E0B]/45 text-[#FCD34D]'
-                                : isW
-                                ? 'bg-[#10B981]/20 border-[#10B981]/45 text-[#6EE7B7]'
-                                : 'bg-[#F43F5E]/20 border-[#F43F5E]/45 text-[#FDA4AF]'
-                            }`}
-                          >
-                            {isJp ? '★9X' : isW ? `W·L${r.level || 1}` : 'LOSS'}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Search + Filter Toolbar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                    {historyViewTab === 'AI_LOG' ? (
-                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono-code font-semibold">
-                        {(['ALL', 'WIN', 'JACKPOT', 'LOSS', 'L2L3'] as const).map((f) => (
-                          <button
-                            key={f}
-                            type="button"
-                            onClick={() => setHistoryFilter(f)}
-                            className={`min-h-[30px] px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap border ${
-                              historyFilter === f
-                                ? 'bg-[#9333EA] border-[#C084FC] text-white'
-                                : 'bg-[#0D0A16] border-[#A855F7]/20 text-[#A79EC2] hover:text-[#F5F3FF]'
-                            }`}
-                          >
-                            {f === 'ALL'
-                              ? `All (${history.length})`
-                              : f === 'WIN'
-                              ? `Wins (${stats.wins})`
-                              : f === 'JACKPOT'
-                              ? `9X (${stats.jackpots})`
-                              : f === 'LOSS'
-                              ? `Loss (${stats.losses})`
-                              : 'L2 Fix'}
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-[11px] font-mono-code font-bold text-[#E9D5FF]">
-                        Showing Latest {filteredOfficialDraws.length} Official {formatModeTitle(gameMode)} Draws
-                      </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {historyViewTab === 'AI_LOG' &&
+                              (['ALL', 'WIN', 'JACKPOT', 'LOSS', 'L2L3'] as const).map((f) => (
+                                <button
+                                  key={f}
+                                  type="button"
+                                  onClick={() => setHistoryFilter(f)}
+                                  className={`px-2 py-1 rounded-lg border cursor-pointer whitespace-nowrap ${
+                                    historyFilter === f
+                                      ? 'bg-[#9333EA] border-[#C084FC] text-white'
+                                      : 'bg-[#0D0A16] border-[#A855F7]/20 text-[#A79EC2]'
+                                  }`}
+                                >
+                                  {f === 'ALL' ? 'All' : f === 'WIN' ? 'Wins' : f === 'JACKPOT' ? '9X' : f === 'LOSS' ? 'Loss' : 'L2'}
+                                </button>
+                              ))}
+                            <input
+                              type="text"
+                              value={historySearch}
+                              onChange={(e) => setHistorySearch(e.target.value)}
+                              placeholder="Search period..."
+                              className="flex-1 min-w-[120px] px-2.5 py-1 rounded-lg bg-[#0D0A16] border border-[#A855F7]/25 outline-none text-[#F5F3FF] placeholder-[#6B6287]"
+                            />
+                          </div>
+                        </div>
+                      </motion.div>
                     )}
-
-                    <div className="relative sm:w-52">
-                      <input
-                        type="text"
-                        value={historySearch}
-                        onChange={(e) => setHistorySearch(e.target.value)}
-                        placeholder="Search period or digit..."
-                        className="w-full min-h-[32px] px-3 pr-7 py-1 rounded-lg bg-[#0D0A16] border border-[#A855F7]/25 focus:border-[#C084FC] outline-none text-xs font-mono-code text-[#F5F3FF] placeholder-[#6B6287]"
-                      />
-                      {historySearch && (
-                        <button
-                          type="button"
-                          onClick={() => setHistorySearch('')}
-                          aria-label="Clear search"
-                          className="absolute right-2 top-1/2 -translate-y-1/2 text-[#A79EC2] hover:text-white text-xs font-mono-code font-bold cursor-pointer"
-                        >
-                          &times;
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                  </AnimatePresence>
 
                   {/* 4-Column Header */}
                   <div className="grid grid-cols-4 text-[10px] font-mono-code font-bold uppercase tracking-wider text-[#A79EC2] px-2 py-2 border-b border-[#A855F7]/20">
