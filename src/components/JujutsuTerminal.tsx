@@ -1148,7 +1148,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   ['Backtest Ensemble', '34 Backtest + 16 Quant Mega Algos'],
                   ['Pattern Matrix', '2,097,150 Lattice (L1-20) + 4,080 Matrix + 26 Live Patterns'],
                   ['Differentiated Calcs', '2,040,000 Active (12 Families) + 170K Legacy Consensus'],
-                  ['Access Mode', licenseSession ? `${licenseSession.tier} · ${licenseSession.deviceId}` : 'BLACK PANTHER · Open Access Live Sync'],
+                  ['Access Mode', licenseSession ? (licenseSession.keyId === 'MASTER-KEY' ? 'MASTER KEY · UNLIMITED' : `${licenseSession.tier} · ${licenseSession.deviceId}`) : 'BLACK PANTHER · Open Access Live Sync'],
                   ['Private Number Server', 'Walk-Forward 9X Digit & Pair Consensus'],
                 ].map(([k, v]) => (
                   <div
@@ -1166,7 +1166,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   onClick={onLockPanel}
                   className="mt-3 w-full min-h-[38px] py-2 rounded-xl bg-[#F43F5E]/15 hover:bg-[#F43F5E]/25 border border-[#F43F5E]/40 text-[#FDA4AF] text-xs font-display font-bold uppercase cursor-pointer"
                 >
-                  Lock Panel &amp; Switch Device Key
+                  Lock Panel
                 </button>
               )}
             </div>

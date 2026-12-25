@@ -100,6 +100,10 @@ function timingSafeStringMatch(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function getMasterAccessKey(): string {
+  return process.env.MASTER_ACCESS_KEY?.trim() || 'ajayking';
+}
+
 function issueLicenseSessionToken(payload: {
   keyId: string;
   deviceId: string;
@@ -348,8 +352,11 @@ function requireValidLicense(req: express.Request, res: express.Response, next: 
       ok: false,
       valid: false,
       error: 'KEY_EXPIRED',
-      message: 'License session invalid or expired. Unlock with a valid key.',
+      message: 'Session invalid or expired. Unlock with the Master Key.',
     });
+  }
+  if (sessionPayload.keyId === 'MASTER-KEY' && sessionPayload.isAdmin === true) {
+    return next();
   }
   const record = licenseDb.get(String(sessionPayload.keyId).trim().toUpperCase());
   if (!record || record.isRevoked || record.expiredPermanently || isKeyBurned(record.licenseKey, null, record.keyId)) {
@@ -615,272 +622,58 @@ async function startServer() {
         return res.status(400).json({
           valid: false,
           error: 'KEY_INVALID',
-          message: 'Key is required.',
+          message: 'Master Key is required.',
         });
       }
 
-      if (!deviceFingerprint || typeof deviceFingerprint !== 'string') {
-        return res.status(400).json({
-          valid: false,
-          error: 'DEVICE_LOCKED',
-          message: 'Hardware Device ID could not be detected.',
-        });
-      }
-
-      const rawSanitized = sanitizeLicenseInput(licenseKey);
-      const isEncryptedBp = /^BP1\./i.test(rawSanitized);
-      const cleanKey = isEncryptedBp
-        ? rawSanitized.replace(/^bp1\./i, 'BP1.')
-        : rawSanitized.toUpperCase();
-      const coreKey = normalizeLicenseKey(cleanKey);
-      const cleanDeviceId = sanitizeLicenseInput(deviceFingerprint).toUpperCase();
-      const cleanHwSig = typeof hardwareSig === 'string' ? sanitizeLicenseInput(hardwareSig).toUpperCase() : '';
-
-      // Check 0: Permanent Burn / Expiry Blocklist (expired keys can NEVER log in again)
-      if (isKeyBurned(cleanKey, coreKey)) {
+      const candidateMaster = licenseKey.trim();
+      if (!timingSafeStringMatch(candidateMaster, getMasterAccessKey())) {
         recordVerifyFailure(clientIp);
         return res.status(403).json({
           valid: false,
-          error: 'KEY_PERMANENTLY_EXPIRED',
-          message: 'EXPIRED PERMANENTLY: This license key has already expired or been revoked and can never be reused.',
+          error: 'KEY_INVALID',
+          message: 'Invalid Master Key. Please enter the correct Master Key.',
         });
-      }
-
-      // Check 1: Real-Time Remote Admin Panel Sync Verification (optional if ADMIN_PANEL_URL is configured)
-      const remoteCheck = await checkRemoteAdminPanelKey({
-        licenseKey: cleanKey,
-        deviceId: cleanDeviceId,
-        hardwareSig: cleanHwSig,
-      });
-      if (remoteCheck.checked && remoteCheck.revoked) {
-        recordVerifyFailure(clientIp);
-        return res.status(403).json({
-          valid: false,
-          error: 'KEY_PERMANENTLY_EXPIRED',
-          message: remoteCheck.message || 'SECURITY ERROR: Key revoked by Admin Panel.',
-        });
-      }
-
-      // Check 2: Check in License Database or Verify Cryptographic Admin Panel Signature (strictly tied to Device ID)
-      let record = licenseDb.get(cleanKey) || licenseDb.get(coreKey);
-
-      if (!record) {
-        const cryptoCheck = verifyKeySignature(cleanKey, cleanDeviceId);
-        if (remoteCheck.checked && !remoteCheck.valid && !cryptoCheck.valid) {
-          recordVerifyFailure(clientIp);
-          console.warn(
-            `[LICENSE] Verify rejected (remote invalid & sig mismatch) isBp1=${isEncryptedBp} parts=${isEncryptedBp ? cleanKey.split('.').length : cleanKey.split('-').length} reason=${cryptoCheck.failureReason || 'SIG_MISMATCH'} envSecret=${Boolean(process.env.LICENSE_SIGNING_SECRET?.trim())}`
-          );
-          return res.status(403).json({
-            valid: false,
-            error: 'KEY_INVALID',
-            message: remoteCheck.message || 'SECURITY ERROR: Key rejected by BLACK PANTHER Key Vault.',
-          });
-        }
-
-        if (!cryptoCheck.valid || !cryptoCheck.kid || !cryptoCheck.expiresAtMs) {
-          if (remoteCheck.checked && remoteCheck.valid) {
-            const enforcedTarget = remoteCheck.targetDeviceId?.trim().toUpperCase() || cleanDeviceId;
-            const remoteExpMs = remoteCheck.expiresAt
-              ? remoteCheck.expiresAt < 10_000_000_000
-                ? remoteCheck.expiresAt * 1000
-                : remoteCheck.expiresAt
-              : Date.now() + 7 * 86400 * 1000;
-            record = {
-              keyId: `SYNC-${crypto.createHash('sha256').update(cleanKey).digest('hex').slice(0, 8).toUpperCase()}`,
-              licenseKey: cleanKey,
-              tier: remoteCheck.tier || 'VIP',
-              duration: remoteCheck.duration || '7D',
-              durationSeconds: Math.max(60, Math.floor((remoteExpMs - Date.now()) / 1000)),
-              createdAt: Date.now(),
-              expiresAt: remoteExpMs,
-              boundDeviceId: enforcedTarget,
-              boundHardwareSig: null,
-              targetDeviceId: enforcedTarget,
-              firstActivatedAt: null,
-              lastSeenAt: null,
-              isRevoked: false,
-            };
-            licenseDb.set(cleanKey, record);
-            licenseDb.set(coreKey, record);
-            licenseDb.set(record.keyId, record);
-          } else {
-            recordVerifyFailure(clientIp);
-            const envSecretSet = Boolean(process.env.LICENSE_SIGNING_SECRET?.trim());
-            const bpParts = cleanKey.split('.').length;
-            console.warn(
-              `[LICENSE] Verify rejected (not in db & sig invalid) isBp1=${isEncryptedBp} parts=${isEncryptedBp ? bpParts : cleanKey.split('-').length} reason=${cryptoCheck.failureReason || 'SIG_MISMATCH'} envSecret=${envSecretSet} remoteChecked=${remoteCheck.checked} remoteSyncAuthFail=${Boolean(remoteCheck.syncAuthFailed)}`
-            );
-            let failMsg = 'ACCESS DENIED: Invalid key or key not signed with this app’s LICENSE_SIGNING_SECRET.';
-            if (isEncryptedBp && (cryptoCheck.failureReason === 'BAD_FORMAT' || cryptoCheck.failureReason === 'BAD_LENGTH')) {
-              failMsg = 'KEY FORMAT ERROR: BP1 encrypted key looks incomplete or corrupted. Re-copy the full key.';
-            } else if (isEncryptedBp && cryptoCheck.failureReason === 'DECRYPT_FAILED') {
-              failMsg = 'DECRYPTION FAILED: LICENSE_SIGNING_SECRET mismatch between Key Vault and BLACK PANTHER (or this key was generated before saving Secrets). Generate a new BP1 key after matching Secrets & re-publishing.';
-            } else if (isEncryptedBp && cryptoCheck.failureReason === 'BAD_PAYLOAD') {
-              failMsg = 'KEY PAYLOAD ERROR: BP1 token decrypted, but payload schema does not match BLACK PANTHER v1.';
-            } else if (remoteCheck.syncAuthFailed) {
-              failMsg = 'ACCESS DENIED: Key signature invalid and ADMIN_PANEL_SYNC_TOKEN mismatch detected.';
-            }
-            return res.status(403).json({
-              valid: false,
-              error: 'KEY_INVALID',
-              message: failMsg,
-            });
-          }
-        } else {
-          if (cryptoCheck.hwTag && !doesHardwareTagMatch(cleanDeviceId, cryptoCheck.hwTag)) {
-            recordVerifyFailure(clientIp);
-            return res.status(403).json({
-              valid: false,
-              error: 'DEVICE_LOCKED',
-              message: 'DEVICE MISMATCH ERROR: This license key is cryptographically locked to a different hardware Device ID.',
-            });
-          }
-
-          const isBoundNow = Boolean(cryptoCheck.hwTag || cryptoCheck.deviceBound);
-          record = {
-            keyId: cryptoCheck.kid,
-            licenseKey: cleanKey,
-            tier: cryptoCheck.tier || 'VIP',
-            duration: cryptoCheck.duration || '7D',
-            durationSeconds: Math.floor((cryptoCheck.expiresAtMs - Date.now()) / 1000),
-            createdAt: Date.now(),
-            expiresAt: cryptoCheck.expiresAtMs,
-            boundDeviceId: isBoundNow ? cleanDeviceId : null,
-            boundHardwareSig: null,
-            targetDeviceId: isBoundNow ? cleanDeviceId : null,
-            firstActivatedAt: null,
-            lastSeenAt: null,
-            isRevoked: false,
-          };
-          licenseDb.set(cleanKey, record);
-          licenseDb.set(coreKey, record);
-          licenseDb.set(record.keyId, record);
-        }
       }
 
       clearVerifyFailures(clientIp);
-
-      // Check 3: Revocation / Permanent Burn
-      if (record.isRevoked || record.expiredPermanently || isKeyBurned(record.licenseKey, coreKey, record.keyId)) {
-        return res.status(403).json({
-          valid: false,
-          error: 'KEY_PERMANENTLY_EXPIRED',
-          message: 'PERMANENTLY LOCKED: This license key has expired or been revoked and can never be reused.',
-        });
-      }
-
-      // Check 4: Expiration Check (Strict Time-Based Lock + Permanent Auto-Burn)
       const now = Date.now();
-      if (now >= record.expiresAt) {
-        burnLicenseRecord(record, 'EXPIRED_PERMANENTLY');
-        return res.status(403).json({
-          valid: false,
-          error: 'KEY_EXPIRED',
-          message: `EXPIRED PERMANENTLY: This key expired on ${new Date(record.expiresAt).toLocaleString()} and has been burned forever.`,
-        });
-      }
-
-      // Check 5: STRICT HARDWARE DEVICE LOCK (1-Key = 1-Device Policy enforced on ALL keys)
-      if (record.targetDeviceId && record.targetDeviceId.toUpperCase() !== cleanDeviceId) {
-        return res.status(403).json({
-          valid: false,
-          error: 'DEVICE_LOCKED',
-          message: `DEVICE MISMATCH ERROR: This KHELV license key is hardware-locked to Device #${record.targetDeviceId.slice(0, 12)}...`,
-        });
-      }
-
-      if (record.boundDeviceId === null) {
-        // FIRST-TIME ACTIVATION: Permanently bind to this hardware Device ID + GPU signature
-        record.boundDeviceId = cleanDeviceId;
-        record.boundHardwareSig = cleanHwSig || null;
-        record.boundDeviceLabel = deviceLabel;
-        record.firstActivatedAt = now;
-        record.lastSeenAt = now;
-        saveLicenses();
-
-        const effectiveDeviceId = record.boundDeviceId;
-        const authToken = issueLicenseSessionToken({
-          keyId: record.keyId,
-          deviceId: effectiveDeviceId,
-          hardwareSig: cleanHwSig,
-          isAdmin: record.tier === 'ADMIN',
-          expiresAt: record.expiresAt,
-        });
-
-        return res.json({
-          valid: true,
-          message: `KEY ACTIVATED & HARDWARE LOCKED TO [${effectiveDeviceId.slice(0, 12)}...]!`,
-          session: {
-            key: record.licenseKey,
-            keyId: record.keyId,
-            tier: record.tier,
-            duration: record.duration,
-            expiresAt: record.expiresAt,
-            formattedExpiry: record.duration === 'LIFETIME' ? 'LIFETIME ACCESS' : new Date(record.expiresAt).toLocaleString(),
-            deviceId: effectiveDeviceId,
-            hardwareSig: record.boundHardwareSig || cleanHwSig || undefined,
-            deviceLabel: record.boundDeviceLabel || deviceLabel,
-            activatedAt: record.firstActivatedAt,
-            isAdmin: record.tier === 'ADMIN',
-            authToken,
-          },
-        });
-      }
-
-      // ALREADY BOUND: VERIFY BOTH DEVICE ID AND HARDWARE SIGNATURE
-      if (record.boundDeviceId.toUpperCase() !== cleanDeviceId) {
-        return res.status(403).json({
-          valid: false,
-          error: 'DEVICE_LOCKED',
-          message: `DEVICE MISMATCH ERROR: This key is hardware-locked to Device #${record.boundDeviceId.slice(0, 12)}... It cannot be opened on another device.`,
-        });
-      }
-
-      if (record.boundHardwareSig && (!cleanHwSig || record.boundHardwareSig !== cleanHwSig)) {
-        return res.status(403).json({
-          valid: false,
-          error: 'DEVICE_LOCKED',
-          message: 'HARDWARE ATTESTATION MISMATCH: This key is permanently locked to the original device hardware.',
-        });
-      }
-
-      if (!record.boundHardwareSig && cleanHwSig) {
-        record.boundHardwareSig = cleanHwSig;
-      }
-      if (!record.firstActivatedAt) {
-        record.firstActivatedAt = now;
-      }
-      record.lastSeenAt = now;
-      saveLicenses();
-
-      const sessionDeviceId = record.boundDeviceId;
+      const expiresAt = now + 3650 * 86400_000;
+      const cleanDeviceId =
+        typeof deviceFingerprint === 'string' && deviceFingerprint.trim()
+          ? sanitizeLicenseInput(deviceFingerprint).toUpperCase()
+          : 'MASTER-DEVICE';
+      const cleanHwSig =
+        typeof hardwareSig === 'string' && hardwareSig.trim()
+          ? sanitizeLicenseInput(hardwareSig).toUpperCase()
+          : '';
       const authToken = issueLicenseSessionToken({
-        keyId: record.keyId,
-        deviceId: sessionDeviceId,
-        hardwareSig: record.boundHardwareSig || cleanHwSig,
-        isAdmin: record.tier === 'ADMIN',
-        expiresAt: record.expiresAt,
+        keyId: 'MASTER-KEY',
+        deviceId: cleanDeviceId,
+        hardwareSig: cleanHwSig,
+        isAdmin: true,
+        expiresAt,
       });
 
       return res.json({
         valid: true,
-        message: 'HARDWARE DEVICE VERIFIED • Welcome back.',
+        message: 'Master Key accepted · Full access unlocked!',
         session: {
-          key: record.licenseKey,
-          keyId: record.keyId,
-          tier: record.tier,
-          duration: record.duration,
-          expiresAt: record.expiresAt,
-          formattedExpiry: record.duration === 'LIFETIME' ? 'LIFETIME ACCESS' : new Date(record.expiresAt).toLocaleString(),
-          deviceId: sessionDeviceId,
-          hardwareSig: record.boundHardwareSig || cleanHwSig || undefined,
-          deviceLabel: record.boundDeviceLabel || deviceLabel,
-          activatedAt: record.firstActivatedAt,
-          isAdmin: record.tier === 'ADMIN',
+          key: 'MASTER-ACCESS',
+          keyId: 'MASTER-KEY',
+          tier: 'ADMIN',
+          duration: 'MASTER · UNLIMITED',
+          expiresAt,
+          formattedExpiry: 'UNLIMITED',
+          deviceId: cleanDeviceId,
+          hardwareSig: cleanHwSig || undefined,
+          deviceLabel: typeof deviceLabel === 'string' && deviceLabel.trim() ? deviceLabel.trim() : 'Authorized Device',
+          activatedAt: now,
+          isAdmin: true,
           authToken,
         },
       });
+
     } catch (err: any) {
       console.error('License verification failed:', err);
       return res.status(500).json({
@@ -891,126 +684,13 @@ async function startServer() {
     }
   });
 
-  // Device-ID Access Check (when user taps "CHECK ACCESS & ENTER ->" after Admin activates their Device ID)
-  app.post('/api/license/check-device', async (req, res) => {
-    try {
-      const { deviceFingerprint, hardwareSig, deviceLabel } = req.body || {};
-      if (!deviceFingerprint || typeof deviceFingerprint !== 'string') {
-        return res.status(400).json({
-          valid: false,
-          error: 'DEVICE_LOCKED',
-          message: 'Hardware Device ID could not be detected.',
-        });
-      }
-      const cleanDeviceId = deviceFingerprint.trim().toUpperCase();
-      const cleanHwSig = typeof hardwareSig === 'string' ? hardwareSig.trim().toUpperCase() : '';
-      const now = Date.now();
-
-      sweepExpiredKeys();
-      const uniqueRecords = Array.from(new Set(licenseDb.values()));
-      let matched = uniqueRecords.find(
-        (r) =>
-          !r.isRevoked &&
-          !r.expiredPermanently &&
-          !isKeyBurned(r.licenseKey, null, r.keyId) &&
-          now < r.expiresAt &&
-          (r.boundDeviceId?.toUpperCase() === cleanDeviceId ||
-            r.targetDeviceId?.toUpperCase() === cleanDeviceId)
-      );
-
-      if (!matched) {
-        const remote = await checkRemoteAdminPanelKey({
-          deviceId: cleanDeviceId,
-          hardwareSig: cleanHwSig,
-        });
-        if (remote.checked && remote.valid && !remote.revoked) {
-          const rawRemoteKey = sanitizeLicenseInput(remote.licenseKey || `SYNC-DEV-${cleanDeviceId.slice(-8)}`);
-          const remoteKey = /^BP1\./i.test(rawRemoteKey)
-            ? rawRemoteKey.replace(/^bp1\./i, 'BP1.')
-            : rawRemoteKey.toUpperCase();
-          const remoteExpRaw = remote.expiresAt && remote.expiresAt > 0
-            ? remote.expiresAt < 10_000_000_000
-              ? remote.expiresAt * 1000
-              : remote.expiresAt
-            : now + 7 * 86400 * 1000;
-          const expMs = remoteExpRaw > now ? remoteExpRaw : now + 7 * 86400 * 1000;
-          matched = {
-            keyId: `SYNC-${crypto.createHash('sha256').update(remoteKey).digest('hex').slice(0, 8).toUpperCase()}`,
-            licenseKey: remoteKey,
-            tier: remote.tier || 'VIP',
-            duration: remote.duration || '7D',
-            durationSeconds: Math.max(60, Math.floor((expMs - now) / 1000)),
-            createdAt: now,
-            expiresAt: expMs,
-            boundDeviceId: cleanDeviceId,
-            boundHardwareSig: cleanHwSig || null,
-            targetDeviceId: cleanDeviceId,
-            boundDeviceLabel: deviceLabel,
-            firstActivatedAt: now,
-            lastSeenAt: now,
-            isRevoked: false,
-          };
-          licenseDb.set(remoteKey, matched);
-          licenseDb.set(normalizeLicenseKey(remoteKey), matched);
-          licenseDb.set(matched.keyId, matched);
-          saveLicenses();
-        }
-      }
-
-      if (!matched) {
-        return res.status(200).json({
-          valid: false,
-          error: 'KEY_INVALID',
-          message: `No active access found for Device ${cleanDeviceId}. Activate your Device ID in the Admin Panel or paste your license key below.`,
-        });
-      }
-
-      if (matched.boundHardwareSig && (!cleanHwSig || matched.boundHardwareSig !== cleanHwSig)) {
-        return res.status(403).json({
-          valid: false,
-          error: 'DEVICE_LOCKED',
-          message: 'HARDWARE ATTESTATION MISMATCH: This device signature does not match the locked hardware.',
-        });
-      }
-      if (!matched.firstActivatedAt) matched.firstActivatedAt = now;
-      matched.lastSeenAt = now;
-      if (!matched.boundHardwareSig && cleanHwSig) matched.boundHardwareSig = cleanHwSig;
-      saveLicenses();
-
-      const authToken = issueLicenseSessionToken({
-        keyId: matched.keyId,
-        deviceId: cleanDeviceId,
-        hardwareSig: cleanHwSig,
-        isAdmin: matched.tier === 'ADMIN',
-        expiresAt: matched.expiresAt,
-      });
-
-      return res.json({
-        valid: true,
-        message: `DEVICE AUTHORIZED [${cleanDeviceId.slice(0, 12)}...] • Welcome back.`,
-        session: {
-          key: matched.licenseKey,
-          keyId: matched.keyId,
-          tier: matched.tier,
-          duration: matched.duration,
-          expiresAt: matched.expiresAt,
-          formattedExpiry:
-            matched.duration === 'LIFETIME' ? 'LIFETIME ACCESS' : new Date(matched.expiresAt).toLocaleString(),
-          deviceId: cleanDeviceId,
-          hardwareSig: matched.boundHardwareSig || cleanHwSig || undefined,
-          deviceLabel: matched.boundDeviceLabel || deviceLabel,
-          activatedAt: matched.firstActivatedAt,
-          isAdmin: matched.tier === 'ADMIN',
-          authToken,
-        },
-      });
-    } catch (err: any) {
-      return res.status(500).json({
-        valid: false,
-        error: 'NETWORK_ERROR',
-        message: err?.message || 'Device authorization check failed.',
-      });
-    }
+  // Device-only bypass disabled — Master Key is required
+  app.post('/api/license/check-device', async (_req, res) => {
+    return res.status(403).json({
+      valid: false,
+      error: 'KEY_INVALID',
+      message: 'Please enter the Master Key to unlock BLACK PANTHER.',
+    });
   });
 
   // Session Heartbeat Endpoint (enforces permanent expiry + strict 1-Key-1-Device hardware lock continuously)
@@ -1020,6 +700,9 @@ async function startServer() {
     const tokenPayload = token ? verifyLicenseSessionToken(token) : null;
     if (!tokenPayload) {
       return res.json({ active: false, reason: 'INVALID_SESSION_TOKEN' });
+    }
+    if (tokenPayload.keyId === 'MASTER-KEY' && tokenPayload.isAdmin === true) {
+      return res.json({ active: true, expiresAt: tokenPayload.expiresAt });
     }
 
     const { keyId, licenseKey, deviceId, hardwareSig } = req.body || {};

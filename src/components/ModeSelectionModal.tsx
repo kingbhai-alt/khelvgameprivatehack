@@ -130,7 +130,7 @@ export const ModeSelectionModal: React.FC<ModeSelectionModalProps> = ({
         {licenseSession && onLockPanel && (
           <div className="mt-5 pt-4 border-t border-[#A855F7]/15 flex items-center justify-between gap-2 text-[11px] font-mono-code">
             <span className="text-[#A79EC2] truncate tabular-nums">
-              {licenseSession.tier} &middot; {remainingText}
+              {licenseSession.keyId === 'MASTER-KEY' ? 'MASTER KEY · UNLIMITED' : `${licenseSession.tier} · ${remainingText}`}
             </span>
             <button
               type="button"
@@ -138,7 +138,7 @@ export const ModeSelectionModal: React.FC<ModeSelectionModalProps> = ({
               onClick={onLockPanel}
               className="text-[#E9D5FF] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
             >
-              Lock Key
+              Lock Panel
             </button>
           </div>
         )}

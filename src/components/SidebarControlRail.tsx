@@ -352,7 +352,11 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
         <div className="p-2.5 rounded-xl bg-[#13101E] border border-[#A855F7]/20 space-y-1.5">
           <div className="flex items-center justify-between gap-1.5">
             <span className="text-[#A79EC2] truncate">
-              {licenseSession ? `${licenseSession.tier} · ${remainingText}` : 'BLACK PANTHER HUB'}
+              {licenseSession
+                ? licenseSession.keyId === 'MASTER-KEY'
+                  ? 'MASTER · UNLIMITED'
+                  : `${licenseSession.tier} · ${remainingText}`
+                : 'BLACK PANTHER HUB'}
             </span>
             {onOpenModeSelect && (
               <button
@@ -369,7 +373,9 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
           </div>
           {licenseSession && onLockPanel && (
             <div className="flex items-center justify-between gap-1.5 text-[9px] text-[#A79EC2]">
-              <span className="truncate">ID: {licenseSession.deviceId}</span>
+              <span className="truncate">
+                {licenseSession.keyId === 'MASTER-KEY' ? 'Master Key Active' : `ID: ${licenseSession.deviceId}`}
+              </span>
               <button
                 type="button"
                 data-testid={isDrawer ? 'drawer-lock-key-btn' : 'sidebar-lock-key-btn'}
@@ -379,7 +385,7 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
                 }}
                 className="px-2 py-0.5 rounded bg-[#F43F5E]/20 border border-[#F43F5E]/40 text-[#FDA4AF] cursor-pointer shrink-0"
               >
-                Lock Key
+                Lock Panel
               </button>
             </div>
           )}

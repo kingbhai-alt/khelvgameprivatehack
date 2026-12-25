@@ -183,12 +183,12 @@ async function fetchJsonWithRetry(url: string, body: Record<string, unknown>): P
  * using both hardware Device ID and hardware GPU/Canvas signature (`hardwareSig`).
  */
 export async function verifyLicenseKey(keyToVerify: string): Promise<VerificationResponse> {
-  const cleanKey = cleanLicenseInputText(keyToVerify);
+  const cleanKey = keyToVerify.trim();
   if (!cleanKey) {
     return {
       valid: false,
       error: 'KEY_INVALID',
-      message: 'Please enter a valid encrypted license key.',
+      message: 'Please enter the Master Key.',
     };
   }
 
@@ -303,19 +303,21 @@ export async function checkSessionHeartbeat(session: LicenseSession): Promise<{
 
   try {
     const hw = await getDeviceFingerprint();
-    if (session.deviceId && hw.deviceId !== session.deviceId) {
-      clearSession();
-      return {
-        active: false,
-        reason: 'DEVICE_MISMATCH',
-      };
-    }
-    if (session.hardwareSig && hw.hardwareSig !== session.hardwareSig) {
-      clearSession();
-      return {
-        active: false,
-        reason: 'DEVICE_MISMATCH',
-      };
+    if (session.keyId !== 'MASTER-KEY') {
+      if (session.deviceId && hw.deviceId !== session.deviceId) {
+        clearSession();
+        return {
+          active: false,
+          reason: 'DEVICE_MISMATCH',
+        };
+      }
+      if (session.hardwareSig && hw.hardwareSig !== session.hardwareSig) {
+        clearSession();
+        return {
+          active: false,
+          reason: 'DEVICE_MISMATCH',
+        };
+      }
     }
 
     const token = session.authToken || getMemoryAuthToken();
