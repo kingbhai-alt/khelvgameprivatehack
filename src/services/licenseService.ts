@@ -231,10 +231,25 @@ export async function verifyLicenseKey(keyToVerify: string): Promise<Verificatio
     };
   }
 
+  const apiMessage =
+    typeof data.message === 'string' && data.message
+      ? data.message
+      : typeof data?.error?.message === 'string' && data.error.message
+      ? data.error.message
+      : '';
+
+  if (result.status === 404) {
+    return {
+      valid: false,
+      error: 'NETWORK_ERROR',
+      message: 'Verification API endpoint (/api/license/verify) not found on this deployment. Redeploy with /api routes.',
+    };
+  }
+
   return {
     valid: false,
-    error: data.error || (result.status === 403 ? 'KEY_INVALID' : 'NETWORK_ERROR'),
-    message: data.message || 'Verification rejected by security authority.',
+    error: (typeof data.error === 'string' ? data.error : data?.error?.code) || (result.status === 403 ? 'KEY_INVALID' : 'NETWORK_ERROR'),
+    message: apiMessage || 'Verification rejected by security authority.',
   };
 }
 
