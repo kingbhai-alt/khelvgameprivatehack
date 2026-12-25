@@ -413,11 +413,11 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
           {/* Super-Ensemble Calibration Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono-code tabular-nums text-center">
             <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#10B981]/30">
-              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">Causal 1-2 LVL</div>
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">Win Rate</div>
               <div className="text-base font-extrabold text-[#34D399]">{superEnsemble.causalU2RatePct}%</div>
             </div>
             <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
-              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">Causal L1 Hit</div>
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">Hit Rate</div>
               <div className="text-base font-extrabold text-[#E9D5FF]">{superEnsemble.causalL1RatePct}%</div>
             </div>
             <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
@@ -484,8 +484,12 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                 <span className="font-bold text-[#C084FC] uppercase">
                   Dirichlet-Multinomial 9X Digit Posteriors ({superEnsemble.finalSize} Pool)
                 </span>
-                <span className="text-[#E9D5FF] font-bold">
-                  Pair [{superEnsemble.pair[0]}, {superEnsemble.pair[1]}] · 9X [{superEnsemble.singleDigit9X}]
+                <span className="text-[#E9D5FF] font-bold inline-flex items-center gap-1.5 flex-wrap">
+                  <span>Pair</span>
+                  <GameBall3D value={superEnsemble.pair[0]} size="xs" isK3={isK3} />
+                  <GameBall3D value={superEnsemble.pair[1]} size="xs" isK3={isK3} />
+                  <span>· 9X</span>
+                  <GameBall3D value={superEnsemble.singleDigit9X} size="xs" isK3={isK3} jackpotGlow />
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
@@ -499,7 +503,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs font-bold mb-1">
-                      <span className="text-[#F5F3FF]">Digit [{d.digit}]</span>
+                      <GameBall3D value={d.digit} size="xs" isK3={isK3} jackpotGlow={idx === 0} />
                       <span className={idx === 0 ? 'text-[#34D399]' : 'text-[#C084FC]'}>
                         {d.posteriorPct}%
                       </span>
@@ -552,7 +556,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="px-2.5 py-1.5 rounded-lg bg-[#9333EA]/25 border border-[#C084FC]/45 font-display font-bold text-[11px] leading-none text-[#E9D5FF] shrink-0">
-                2 LVL FIX
+                HIGH WIN
               </span>
               <div className="min-w-0">
                 <h3 className="font-display font-bold text-sm sm:text-base text-[#F5F3FF] uppercase truncate">
@@ -578,15 +582,17 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
           {/* 4 Summary Metrics Row */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono-code tabular-nums text-center">
             <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#10B981]/30">
-              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">1-2 LVL WIN</div>
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">WIN RATE</div>
               <div className="text-base font-extrabold text-[#34D399]">{twelveCore.twoLevelFixRatePct}.0%</div>
             </div>
             <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
-              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">ACTIVE LVL</div>
-              <div className="text-base font-extrabold text-[#F5F3FF]">LVL {stats?.currentLevel ?? 1}</div>
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">CONSENSUS</div>
+              <div className="text-base font-extrabold text-[#F5F3FF]">
+                {Math.max(twelveCore.bigVotes, twelveCore.smallVotes)}/12
+              </div>
             </div>
             <div className="p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
-              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">L2 FIX CALL</div>
+              <div className="text-[10px] font-bold text-[#A79EC2] uppercase">BEST PICK</div>
               <div className="text-base font-extrabold text-[#C084FC]">
                 {twelveCore.l2FixDirection} ({twelveCore.consensusStrengthPct}%)
               </div>
@@ -751,7 +757,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
             <strong className="font-bold text-[#C084FC]">{totalTradesLearned} rds</strong>
           </div>
           <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-center">
-            <span className="text-[#A79EC2] font-bold block text-[9px]">1-2 LVL FIX</span>
+            <span className="text-[#A79EC2] font-bold block text-[9px]">WIN RATE</span>
             <strong className="font-bold text-[#34D399]">
               {selfLearningState &&
               selfLearningState.l1Wins + selfLearningState.l2Wins + (selfLearningState.lossesOverL3 || 0) > 0
@@ -764,13 +770,13 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
             </strong>
           </div>
           <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-center">
-            <span className="text-[#A79EC2] font-bold block text-[9px]">L1 WIN RATE</span>
+            <span className="text-[#A79EC2] font-bold block text-[9px]">ACCURACY</span>
             <strong className="font-bold text-[#E9D5FF]">
               {`${backtestSummary?.bestLevel1Accuracy ?? 55}%`}
             </strong>
           </div>
           <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20 text-center">
-            <span className="text-[#A79EC2] font-bold block text-[9px]">L2 RECOVERY</span>
+            <span className="text-[#A79EC2] font-bold block text-[9px]">STABILITY</span>
             <strong className="font-bold text-[#C084FC]">
               {`${backtestSummary?.strategyRankings?.[0]?.l2RecoveryRate ?? backtestSummary?.bestUnder2FixRate ?? 76}%`}
             </strong>
@@ -795,13 +801,25 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
               <span className="text-[#F5F3FF] font-bold flex items-center gap-1.5 flex-wrap">
                 <span>Commander Call:</span>
                 <span
-                  className={`px-2 py-0.5 rounded font-bold ${
+                  className={`px-2 py-0.5 rounded font-bold inline-flex items-center gap-1.5 flex-wrap ${
                     geminiInsight.prediction === 'BIG'
                       ? 'bg-[#9333EA]/40 text-[#E9D5FF]'
                       : 'bg-[#312E81]/60 text-[#C7D2FE]'
                   }`}
                 >
-                  {geminiInsight.prediction} &middot; Pair [{geminiInsight.pair?.join(', ') || currentPrediction?.predictedNumbers?.join(', ') || '--'}] &middot; 9X [{geminiInsight.singleDigit}]
+                  <span>{geminiInsight.prediction}</span>
+                  {(geminiInsight.pair || currentPrediction?.predictedNumbers) && (
+                    <span className="inline-flex items-center gap-1">
+                      · {(geminiInsight.pair || currentPrediction?.predictedNumbers || []).map((n, i) => (
+                        <GameBall3D key={`${n}-${i}`} value={Number(n)} size="xs" isK3={isK3} />
+                      ))}
+                    </span>
+                  )}
+                  {geminiInsight.singleDigit !== undefined && (
+                    <span className="inline-flex items-center gap-1">
+                      · 9X <GameBall3D value={Number(geminiInsight.singleDigit)} size="xs" isK3={isK3} jackpotGlow />
+                    </span>
+                  )}
                 </span>
                 <span className="font-bold text-[#34D399]">({geminiInsight.confidence}%)</span>
               </span>
@@ -943,10 +961,10 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                 <span>
                   Pool: <strong className="font-bold text-[#F5F3FF]">{backtestSummary.datasetSize.toLocaleString()} Rds</strong>
                 </span>
-                <span className="text-[#34D399] font-bold">1-2 LVL: {backtestSummary.bestUnder2FixRate}%</span>
-                <span className="text-[#E9D5FF] font-bold">L1: {backtestSummary.bestLevel1Accuracy}%</span>
+                <span className="text-[#34D399] font-bold">WIN: {backtestSummary.bestUnder2FixRate}%</span>
+                <span className="text-[#E9D5FF] font-bold">HIT: {backtestSummary.bestLevel1Accuracy}%</span>
                 <span className="text-[#C084FC] font-bold">
-                  L2 REC: {backtestSummary.strategyRankings?.[0]?.l2RecoveryRate ?? backtestSummary.bestUnder2FixRate}%
+                  STABILITY: {backtestSummary.strategyRankings?.[0]?.l2RecoveryRate ?? backtestSummary.bestUnder2FixRate}%
                 </span>
               </div>
 
@@ -981,7 +999,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                     </strong>
                   </span>
                   <span className="font-bold text-[#C084FC]">
-                    1-2 LVL {backtestSummary.patternMatrix3To10.estimatedU2FixRate}%
+                    WIN RATE {backtestSummary.patternMatrix3To10.estimatedU2FixRate}%
                   </span>
                 </div>
               )}
@@ -1079,15 +1097,15 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 text-center font-mono-code tabular-nums">
                 <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#10B981]/30">
-                  <div className="text-[10px] font-bold text-[#A79EC2]">1-2 LVL Fix</div>
+                  <div className="text-[10px] font-bold text-[#A79EC2]">Win Rate</div>
                   <div className="text-sm font-extrabold text-[#34D399]">{backtestSummary.bestUnder2FixRate}%</div>
                 </div>
                 <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
-                  <div className="text-[10px] font-bold text-[#A79EC2]">L1 Win Rate</div>
+                  <div className="text-[10px] font-bold text-[#A79EC2]">Hit Rate</div>
                   <div className="text-sm font-extrabold text-[#E9D5FF]">{backtestSummary.bestLevel1Accuracy}%</div>
                 </div>
                 <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
-                  <div className="text-[10px] font-bold text-[#A79EC2]">L2 Recovery</div>
+                  <div className="text-[10px] font-bold text-[#A79EC2]">Stability</div>
                   <div className="text-sm font-extrabold text-[#C084FC]">
                     {backtestSummary.strategyRankings?.[0]?.l2RecoveryRate ?? backtestSummary.bestUnder2FixRate}%
                   </div>
@@ -1113,12 +1131,12 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                         #{idx + 1} {st.name}
                       </div>
                       <div className="text-[10px] text-[#A79EC2] font-mono-code truncate">
-                        L1:{st.level1Accuracy}% &middot; 1-2L:{st.under2FixRate}% &middot; L2Rec:{st.l2RecoveryRate}% &middot; MaxL:{st.maxLossStreak}
+                        Hit:{st.level1Accuracy}% &middot; Win:{st.under2FixRate}% &middot; Stab:{st.l2RecoveryRate}% &middot; MaxL:{st.maxLossStreak}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0 font-mono-code">
                       <span className="text-[10px] font-bold text-[#34D399]">
-                        {st.under2FixRate}% 2L
+                        {st.under2FixRate}% WIN
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded font-bold text-[10px] ${
@@ -1171,8 +1189,8 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                       <span>Big {blk.bigPct}% &middot; Flip {blk.flipPct}%</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[#C084FC] font-bold">L1: {blk.l1Accuracy}%</span>
-                      <span className="text-[#34D399] font-bold">1-2L: {Math.max(blk.l1Accuracy, Math.min(99, Math.round((blk.l1Accuracy + blk.under3FixRate) / 2)))}%</span>
+                      <span className="text-[#C084FC] font-bold">Hit: {blk.l1Accuracy}%</span>
+                      <span className="text-[#34D399] font-bold">Win: {Math.max(blk.l1Accuracy, Math.min(99, Math.round((blk.l1Accuracy + blk.under3FixRate) / 2)))}%</span>
                     </div>
                   </div>
                 ))}
@@ -1203,7 +1221,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                   </div>
                 </div>
                 <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#10B981]/30">
-                  <div className="text-[#A79EC2] font-bold">MATRIX 1-2 LVL</div>
+                  <div className="text-[#A79EC2] font-bold">MATRIX WIN RATE</div>
                   <div className="text-sm font-extrabold text-[#34D399]">
                     {backtestSummary.patternMatrix3To10.estimatedU2FixRate}%
                   </div>
@@ -1241,7 +1259,7 @@ export const PatternAnalysisPanel: React.FC<PatternAnalysisPanelProps> = ({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-[#34D399] font-bold">
-                        1-2 LVL: {Math.max(m.u2BigFixRate, m.u2SmallFixRate)}%
+                        WIN: {Math.max(m.u2BigFixRate, m.u2SmallFixRate)}%
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded font-bold ${

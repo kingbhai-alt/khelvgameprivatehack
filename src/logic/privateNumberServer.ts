@@ -59,6 +59,7 @@ interface DigitExpertScores {
   markov1: Record<number, number>;
   gapDue: Record<number, number>;
   quantumSurge: Record<number, number>;
+  neighborEcho: Record<number, number>;
 }
 
 function computeRawExpertVectors(
@@ -72,6 +73,7 @@ function computeRawExpertVectors(
   const markov1: Record<number, number> = {};
   const gapDue: Record<number, number> = {};
   const quantumSurge: Record<number, number> = {};
+  const neighborEcho: Record<number, number> = {};
 
   const n = numsDesc.length;
   const lastDrawn = numsDesc[startIdx] ?? pool[0];
@@ -84,6 +86,7 @@ function computeRawExpertVectors(
     markov1[d] = 0.01;
     gapDue[d] = 0.01;
     quantumSurge[d] = 0.01;
+    neighborEcho[d] = 0.01;
   }
 
   // 1. Hot-30 / Cold-30 frequency distribution
@@ -164,6 +167,33 @@ function computeRawExpertVectors(
     quantumSurge[d] = Math.max(0.2, 1.5 + vel * 6.5);
   }
 
+  // 5. Repeat & ±1 Neighbor Echo (empirical clustering in recent draws)
+  const eSpan = Math.min(n - 1, startIdx + 120);
+  let sameHits = 1.0;
+  let adjHits = 1.0;
+  let sameOpp = 1.0;
+  for (let i = startIdx; i < eSpan; i++) {
+    const cur = numsDesc[i];
+    const prv = numsDesc[i + 1];
+    const diff = Math.abs(cur - prv);
+    const rw = i - startIdx < 32 ? 1.5 : 0.85;
+    sameOpp += rw;
+    if (diff === 0) sameHits += rw;
+    else if (diff === 1) adjHits += rw;
+  }
+  const sameRate = sameHits / sameOpp;
+  const adjRate = adjHits / sameOpp;
+  for (const d of pool) {
+    const dist = Math.abs(d - lastDrawn);
+    const prevDist = Math.abs(d - prevDrawn);
+    let score = 0.7;
+    if (dist === 0) score += 1.2 + sameRate * 6.0;
+    else if (dist === 1) score += 0.9 + adjRate * 3.8;
+    if (prevDist === 0) score += 0.5 + sameRate * 2.2;
+    else if (prevDist === 1) score += 0.35 + adjRate * 1.4;
+    neighborEcho[d] = score;
+  }
+
   // Soft-normalize each vector so all experts share comparable scale
   const normalize = (vec: Record<number, number>) => {
     let sum = 0;
@@ -178,8 +208,9 @@ function computeRawExpertVectors(
   normalize(markov1);
   normalize(gapDue);
   normalize(quantumSurge);
+  normalize(neighborEcho);
 
-  return { hot30, cold30, markov1, gapDue, quantumSurge };
+  return { hot30, cold30, markov1, gapDue, quantumSurge, neighborEcho };
 }
 
 /**
@@ -295,6 +326,7 @@ export function computePrivateNumberServerSignal(params: {
     cold30: 1.0,
     gapDue: 1.1,
     quantumSurge: 1.0,
+    neighborEcho: 1.25,
   };
 
   for (let idx = 1; idx <= wfWindow; idx++) {
@@ -321,7 +353,8 @@ export function computePrivateNumberServerSignal(params: {
     expertHits.markov1 +
     expertHits.cold30 +
     expertHits.gapDue +
-    expertHits.quantumSurge;
+    expertHits.quantumSurge +
+    expertHits.neighborEcho;
 
   // Digital root favored digit inside chosen pool
   const drAnchor = digitalRoot((numsDesc[0] ?? 0) + (numsDesc[2] ?? numsDesc[1] ?? 0));
@@ -347,7 +380,8 @@ export function computePrivateNumberServerSignal(params: {
       (expertHits.markov1 / wSum) * liveVec.markov1[d] * 4.4 +
       (expertHits.cold30 / wSum) * liveVec.cold30[d] * 2.8 +
       (expertHits.gapDue / wSum) * liveVec.gapDue[d] * 3.1 +
-      (expertHits.quantumSurge / wSum) * liveVec.quantumSurge[d] * 2.6;
+      (expertHits.quantumSurge / wSum) * liveVec.quantumSurge[d] * 2.6 +
+      (expertHits.neighborEcho / wSum) * liveVec.neighborEcho[d] * 3.4;
 
     if (d === drDigit) sc += 0.08;
     if (qd.quantumSurgeDigits.includes(d)) sc += 0.12;
@@ -388,6 +422,7 @@ export function computePrivateNumberServerSignal(params: {
     cold30: 'Mean-Reversion Cold',
     gapDue: 'Renewal Gap Hazard',
     quantumSurge: 'Quantum Surge',
+    neighborEcho: 'Repeat & ±1 Neighbor Echo',
   };
 
   return {

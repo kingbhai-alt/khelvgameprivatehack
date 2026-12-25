@@ -87,6 +87,15 @@ export const sfx = {
     });
     playTone(1568, 0.58, 0.5, 'sine', 0.18);
   },
+  jackpot() {
+    const chord = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093];
+    chord.forEach((freq, idx) => {
+      playTone(freq, idx * 0.065, 0.42, 'triangle', 0.19);
+    });
+    playTone(1046.5, 0.48, 0.65, 'sine', 0.2);
+    playTone(1567.98, 0.52, 0.68, 'sine', 0.18);
+    playTone(2093, 0.56, 0.75, 'sine', 0.16);
+  },
   loss() {
     playTone(392, 0, 0.3, 'triangle', 0.16);
     playTone(330, 0.22, 0.3, 'triangle', 0.15);

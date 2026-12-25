@@ -142,11 +142,11 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
   const [historyViewTab, setHistoryViewTab] = useState<'AI_LOG' | 'DRAWS'>('AI_LOG');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [showModeDropdown, setShowModeDropdown] = useState(false);
-  const [historyFilter, setHistoryFilter] = useState<'ALL' | 'WIN' | 'JACKPOT' | 'LOSS' | 'L2L3'>('ALL');
+  const [historyFilter, setHistoryFilter] = useState<'ALL' | 'WIN' | 'JACKPOT' | 'LOSS'>('ALL');
   const [historySearch, setHistorySearch] = useState('');
   const [showHistoryTools, setShowHistoryTools] = useState(false);
   const [signalMode, setSignalMode] = useState<'UNLIMITED' | 'SURESHOT_FILTER'>('UNLIMITED');
-  const [baseUnitStake, setBaseUnitStake] = useState<number>(100);
+  const [baseUnitStake] = useState<number>(100);
   const [isMutedState, setIsMutedState] = useState<boolean>(() => getMuted());
   const [isVoiceOn, setIsVoiceOn] = useState<boolean>(() => getVoiceEnabled());
   const [selectedHistoryPopup, setSelectedHistoryPopup] = useState<HistoryLogRow | null>(null);
@@ -236,7 +236,6 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
       if (historyFilter === 'WIN' && row.outcome !== 'WIN' && row.outcome !== 'JACKPOT') return false;
       if (historyFilter === 'JACKPOT' && row.outcome !== 'JACKPOT') return false;
       if (historyFilter === 'LOSS' && row.outcome !== 'LOSS') return false;
-      if (historyFilter === 'L2L3' && (row.level || 1) < 2) return false;
       if (q) {
         return (
           row.period.toLowerCase().includes(q) ||
@@ -277,19 +276,17 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
 
   const handleExportCsv = () => {
     sfx.click();
-    const headers = ['Period', 'Level', 'PredSize', 'SingleDigit', 'ActualNumber', 'ActualSize', 'Outcome', 'NetPnL_INR', 'Confidence', 'Time'];
+    const headers = ['Period', 'PredSize', 'SingleDigit', 'ActualNumber', 'ActualSize', 'Outcome', 'Confidence', 'Time'];
     const lines = [
       headers.join(','),
       ...filteredHistory.map((r) =>
         [
           r.period,
-          `L${r.level || 1}`,
           r.pred,
           r.singleJackpotDigit ?? '',
           r.number,
           r.result,
           r.outcome,
-          r.pnl,
           `${r.confidence}%`,
           r.time,
         ].join(',')
@@ -684,19 +681,19 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                     </div>
                   </div>
                   <div className="py-2.5 px-1.5 rounded-2xl bg-[#13101E]/90 border border-[#A855F7]/20">
-                    <div className="text-[9px] text-[#A79EC2] uppercase font-sans font-semibold">L1 / L2</div>
-                    <div className="text-sm sm:text-base font-extrabold text-[#F5F3FF] mt-0.5">
-                      {stats.level1Wins}/{stats.level2Wins}
+                    <div className="text-[9px] text-[#A79EC2] uppercase font-sans font-semibold">9× Hits</div>
+                    <div className="text-sm sm:text-base font-extrabold text-[#FDE68A] mt-0.5">
+                      {stats.singleJackpotHits ?? stats.jackpots}
                     </div>
                   </div>
                   <div className="py-2.5 px-1.5 rounded-2xl bg-[#13101E]/90 border border-[#A855F7]/20">
-                    <div className="text-[9px] text-[#A79EC2] uppercase font-sans font-semibold">P/L</div>
+                    <div className="text-[9px] text-[#A79EC2] uppercase font-sans font-semibold">Streak</div>
                     <div
-                      className={`text-xs sm:text-sm font-extrabold mt-1 truncate ${
-                        sessionNetPnl >= 0 ? 'text-[#34D399]' : 'text-[#FDA4AF]'
+                      className={`text-sm sm:text-base font-extrabold mt-0.5 ${
+                        stats.streak >= 0 ? 'text-[#34D399]' : 'text-[#FDA4AF]'
                       }`}
                     >
-                      {sessionNetPnl >= 0 ? '+' : '-'}₹{Math.abs(sessionNetPnl)}
+                      {stats.streak >= 0 ? `W${stats.streak}` : `L${Math.abs(stats.streak)}`}
                     </div>
                   </div>
                 </div>
@@ -853,42 +850,29 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                         className="overflow-hidden"
                       >
                         <div className="space-y-2 pb-3 mb-2 border-b border-white/[0.07] font-mono-code text-[10px]">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <label className="flex items-center gap-1 bg-[#0D0A16] border border-[#A855F7]/25 rounded-lg px-2 py-1 text-[#E9D5FF] font-semibold">
-                              <span>Stake ₹</span>
-                              <input
-                                type="number"
-                                min={10}
-                                step={10}
-                                value={baseUnitStake}
-                                onChange={(e) => setBaseUnitStake(Math.max(10, Number(e.target.value) || 100))}
-                                className="w-12 bg-transparent text-[#F5F3FF] font-bold outline-none tabular-nums"
-                              />
-                            </label>
-                            <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={handleExportCsv}
+                              disabled={filteredHistory.length === 0}
+                              className="min-h-[28px] px-2.5 py-1 rounded-lg bg-[#1A1529] hover:bg-[#231C36] border border-[#A855F7]/30 text-[#E9D5FF] font-semibold cursor-pointer disabled:opacity-40"
+                            >
+                              CSV
+                            </button>
+                            {onResetStats && (
                               <button
                                 type="button"
-                                onClick={handleExportCsv}
-                                disabled={filteredHistory.length === 0}
-                                className="min-h-[28px] px-2.5 py-1 rounded-lg bg-[#1A1529] hover:bg-[#231C36] border border-[#A855F7]/30 text-[#E9D5FF] font-semibold cursor-pointer disabled:opacity-40"
+                                onClick={onResetStats}
+                                className="min-h-[28px] px-2.5 py-1 rounded-lg bg-[#0D0A16] hover:bg-[#F43F5E]/15 border border-[#A855F7]/20 text-[#FDA4AF] font-semibold cursor-pointer"
                               >
-                                CSV
+                                Reset
                               </button>
-                              {onResetStats && (
-                                <button
-                                  type="button"
-                                  onClick={onResetStats}
-                                  className="min-h-[28px] px-2.5 py-1 rounded-lg bg-[#0D0A16] hover:bg-[#F43F5E]/15 border border-[#A855F7]/20 text-[#FDA4AF] font-semibold cursor-pointer"
-                                >
-                                  Reset
-                                </button>
-                              )}
-                            </div>
+                            )}
                           </div>
 
                           <div className="flex flex-wrap items-center gap-1.5">
                             {historyViewTab === 'AI_LOG' &&
-                              (['ALL', 'WIN', 'JACKPOT', 'LOSS', 'L2L3'] as const).map((f) => (
+                              (['ALL', 'WIN', 'JACKPOT', 'LOSS'] as const).map((f) => (
                                 <button
                                   key={f}
                                   type="button"
@@ -899,7 +883,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                                       : 'bg-[#0D0A16] border-[#A855F7]/20 text-[#A79EC2]'
                                   }`}
                                 >
-                                  {f === 'ALL' ? 'All' : f === 'WIN' ? 'Wins' : f === 'JACKPOT' ? '9X' : f === 'LOSS' ? 'Loss' : 'L2'}
+                                  {f === 'ALL' ? 'All' : f === 'WIN' ? 'Wins' : f === 'JACKPOT' ? '9X' : 'Loss'}
                                 </button>
                               ))}
                             <input
@@ -1005,18 +989,11 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                                   <div className="text-[10px] text-[#A79EC2] truncate">
                                     {row.period}
                                   </div>
-                                  <div
-                                    className={`text-[9px] font-bold mt-0.5 ${
-                                      row.pnl >= 0 ? 'text-[#34D399]' : 'text-[#FDA4AF]'
-                                    }`}
-                                  >
-                                    L{Math.min(2, Math.max(1, row.level || 1))} &middot; {row.pnl >= 0 ? '+' : '-'}₹{Math.abs(row.pnl)}
-                                  </div>
                                 </div>
 
-                                <div className="flex flex-col items-center justify-center gap-0.5">
+                                <div className="flex items-center justify-center gap-1.5">
                                   <span
-                                    className={`px-3 py-1 rounded-lg border font-display font-bold text-xs ${
+                                    className={`px-2.5 py-1 rounded-lg border font-display font-bold text-xs ${
                                       isBig
                                         ? 'bg-[#9333EA]/35 border-[#C084FC]/50 text-[#E9D5FF]'
                                         : 'bg-[#312E81]/50 border-[#818CF8]/45 text-[#E0E7FF]'
@@ -1025,9 +1002,12 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                                     {row.pred}
                                   </span>
                                   {row.singleJackpotDigit !== undefined && (
-                                    <span className="text-[9px] font-bold text-[#A79EC2]">
-                                      9X:[{row.singleJackpotDigit}]
-                                    </span>
+                                    <GameBall3D
+                                      value={Number(row.singleJackpotDigit) || 0}
+                                      size="xs"
+                                      isK3={isK3}
+                                      jackpotGlow={isSingleHit}
+                                    />
                                   )}
                                 </div>
 
@@ -1251,19 +1231,19 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                     return (
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono-code text-xs mb-3 tabular-nums">
                         <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
-                          <div className="text-[10px] font-bold text-[#A79EC2]">L1 WINS</div>
-                          <div className="text-[#34D399] font-bold">{selfLearningState.l1Wins}</div>
+                          <div className="text-[10px] font-bold text-[#A79EC2]">TOTAL HITS</div>
+                          <div className="text-[#34D399] font-bold">{u2WinsMem}</div>
                         </div>
                         <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
-                          <div className="text-[10px] font-bold text-[#A79EC2]">L2 FIX</div>
-                          <div className="text-[#E9D5FF] font-bold">{selfLearningState.l2Wins}</div>
+                          <div className="text-[10px] font-bold text-[#A79EC2]">PRECISION</div>
+                          <div className="text-[#E9D5FF] font-bold">{stats.winRate.toFixed(0)}%</div>
                         </div>
                         <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
-                          <div className="text-[10px] font-bold text-[#A79EC2]">2-LVL BUST</div>
-                          <div className="text-[#FDA4AF] font-bold">{l2BustsMem}</div>
+                          <div className="text-[10px] font-bold text-[#A79EC2]">BEST STREAK</div>
+                          <div className="text-[#C084FC] font-bold">{stats.bestStreak}</div>
                         </div>
                         <div className="p-2 rounded-xl bg-[#0D0A16] border border-[#A855F7]/20">
-                          <div className="text-[10px] font-bold text-[#A79EC2]">1-2 LVL %</div>
+                          <div className="text-[10px] font-bold text-[#A79EC2]">WIN RATE</div>
                           <div className="text-[#34D399] font-bold">{twoLvlMemPct}</div>
                         </div>
                       </div>

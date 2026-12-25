@@ -33,7 +33,7 @@ export const SplashView: React.FC<SplashViewProps> = ({ onStart }) => {
         KHELV GAME PENEL
       </h1>
       <div className="mt-2 text-xs font-mono tracking-widest text-sky-300 uppercase px-3 py-1 bg-sky-950/60 border border-sky-800/40 rounded-full">
-        500+ HISTORY BACKTEST • 3-LEVEL FIX WIN
+        500+ HISTORY BACKTEST • HIGH-WIN ANALYTICS
       </div>
 
       <p className="mt-4 max-w-sm text-sm text-slate-300 leading-relaxed font-sans">

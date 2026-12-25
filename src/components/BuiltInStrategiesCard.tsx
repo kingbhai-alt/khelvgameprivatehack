@@ -8,6 +8,7 @@ import {
   normalizeBuiltInConfig,
 } from '../logic/builtInStrategiesEngine';
 import { sfx } from '../utils/audio';
+import { GameBall3D } from './GameBall3D';
 
 interface BuiltInStrategiesCardProps {
   config: BuiltInStrategyConfig;
@@ -92,7 +93,7 @@ export const BuiltInStrategiesCard: React.FC<BuiltInStrategiesCardProps> = ({
         <div className="flex items-center gap-1.5 font-mono-code text-[10px] tabular-nums">
           {analysis && (
             <span className="px-2.5 py-1 rounded-lg bg-[#0B0814] border border-[#10B981]/40 text-[#34D399] font-extrabold whitespace-nowrap shadow-[0_0_10px_rgba(16,185,129,0.2)]">
-              {analysis.consensusSize} · {analysis.combinedCausalU2Pct}% 1-2L FIX
+              {analysis.consensusSize} · {analysis.combinedCausalU2Pct}% HIT RATE
             </span>
           )}
           {enabledDraftCount < 6 && (
@@ -147,7 +148,7 @@ export const BuiltInStrategiesCard: React.FC<BuiltInStrategiesCardProps> = ({
                           : 'bg-[#312E81]/60 border border-[#818CF8]/35 text-[#C7D2FE]'
                       }`}
                     >
-                      {liveVote.vote} · {liveVote.trailU2Pct}% U2
+                      {liveVote.vote} · {liveVote.trailU2Pct}% WIN
                     </span>
                   )}
                 </div>
@@ -157,12 +158,12 @@ export const BuiltInStrategiesCard: React.FC<BuiltInStrategiesCardProps> = ({
                   </p>
                 )}
                 {liveVote && (
-                  <div className="font-mono-code text-[9px] text-[#A79EC2] tabular-nums mt-0.5 flex flex-wrap items-center gap-x-2">
+                  <div className="font-mono-code text-[9px] text-[#A79EC2] tabular-nums mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span>
-                      L1: <strong className="text-[#E9D5FF]">{liveVote.trailL1Pct}%</strong>
+                      HIT: <strong className="text-[#E9D5FF]">{liveVote.trailL1Pct}%</strong>
                     </span>
-                    <span>
-                      9X: <strong className="text-[#34D399]">[{liveVote.preferredDigit}]</strong>
+                    <span className="inline-flex items-center gap-1">
+                      9X: <GameBall3D value={liveVote.preferredDigit} size="xs" />
                     </span>
                     <span className="truncate text-[#C084FC]">{liveVote.signalNote}</span>
                   </div>
@@ -198,16 +199,21 @@ export const BuiltInStrategiesCard: React.FC<BuiltInStrategiesCardProps> = ({
       {/* Live Fusion Telemetry Strip */}
       {analysis && (
         <div className="relative z-10 px-3.5 py-2.5 rounded-xl bg-[#090712] border border-[#A855F7]/30 flex flex-wrap items-center justify-between gap-2 font-mono-code text-[10px] tabular-nums shadow-inner">
-          <span className="text-[#A79EC2]">
-            High-Win Consensus:{' '}
+          <span className="text-[#A79EC2] flex flex-wrap items-center gap-1.5">
+            <span>High-Win Consensus:</span>
             <strong className="text-[#F8F6FF]">
               {analysis.consensusSize} ({analysis.alignedCount}/{Math.max(1, analysis.enabledCount)} Aligned)
-            </strong>{' '}
-            · Pair <strong className="text-[#E9D5FF]">[{analysis.preferredPair[0]},{analysis.preferredPair[1]}]</strong>{' '}
-            · 9X <strong className="text-[#34D399]">[{analysis.preferredSingleDigit9X}]</strong>
+            </strong>
+            <span className="inline-flex items-center gap-1">
+              · Pair <GameBall3D value={analysis.preferredPair[0]} size="xs" />
+              <GameBall3D value={analysis.preferredPair[1]} size="xs" />
+            </span>
+            <span className="inline-flex items-center gap-1">
+              · 9X <GameBall3D value={analysis.preferredSingleDigit9X} size="xs" jackpotGlow />
+            </span>
           </span>
           <span className="text-[#C084FC] font-extrabold bg-[#16102B] px-2 py-0.5 rounded border border-[#C084FC]/30">
-            Causal L1 {analysis.combinedCausalL1Pct}% · 1-2 LVL {analysis.combinedCausalU2Pct}%
+            Hit {analysis.combinedCausalL1Pct}% · Win Rate {analysis.combinedCausalU2Pct}%
           </span>
         </div>
       )}

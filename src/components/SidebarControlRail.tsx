@@ -307,16 +307,16 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
             </div>
           </div>
           <div className="p-2 rounded-lg bg-[#0D0A16] border border-[#A855F7]/15">
-            <div className="text-[#A79EC2] text-[9px]">LEVEL</div>
+            <div className="text-[#A79EC2] text-[9px]">PATTERN</div>
             <div className="font-bold text-[#F5F3FF] truncate">
-              L{Math.min(2, Math.max(1, currentLevel))} · {trendPattern?.pattern || 'NEUTRAL'}
+              {trendPattern?.pattern || 'LIVE'}
             </div>
           </div>
         </div>
 
         {twelveCore && (
           <div className="px-2.5 py-1.5 rounded-lg bg-[#1A1529] border border-[#A855F7]/25 flex items-center justify-between gap-1.5 text-[10px] text-[#E9D5FF]">
-            <span>1-2 LVL: {twelveCore.twoLevelFixRatePct}%</span>
+            <span>HIT RATE: {twelveCore.twoLevelFixRatePct}%</span>
             <span className="truncate font-semibold">
               {Math.max(twelveCore.bigVotes, twelveCore.smallVotes)}/12 {twelveCore.consensusDirection}
             </span>

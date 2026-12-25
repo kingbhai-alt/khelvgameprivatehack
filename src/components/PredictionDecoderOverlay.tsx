@@ -41,7 +41,7 @@ const TERMINAL_STAGES = [
   {
     atPct: 78,
     code: '0x04',
-    title: 'CALIBRATING UNDER-LEVEL FIX & 9X DIGIT',
+    title: 'CALIBRATING BEST PICK & 9X 3D DIGIT',
     resolvedText: 'HIGH-CONFIDENCE SIGNAL ARMING...',
   },
 ];
@@ -168,7 +168,7 @@ export const PredictionDecoderOverlay: React.FC<PredictionDecoderOverlayProps> =
                     {gameMode} · #{period.slice(-6)}
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-white border border-[#111318] text-[#111318] whitespace-nowrap">
-                    {currentLevel >= 2 ? `L${currentLevel} UNDER-2 RECOVERY` : 'LEVEL 1 SURESHOT'}
+                    HIGH-WIN LOCK
                   </span>
                 </div>
                 <h2 className="font-display text-sm sm:text-lg font-black tracking-wide text-[#111318] mt-1.5 truncate">
@@ -214,7 +214,7 @@ export const PredictionDecoderOverlay: React.FC<PredictionDecoderOverlayProps> =
                   [{scrambleDigit}]
                 </div>
                 <div className="text-[10px] font-mono font-bold text-[#FAF8F2]/90">
-                  U2: {bestUnder2Rate}% · U3: {bestUnder3Rate}% · U5: {bestUnder5Rate}%
+                  Win Rate: {bestUnder2Rate}% · Hit: {bestUnder3Rate}% · Peak: {bestUnder5Rate}%
                 </div>
               </div>
             </div>

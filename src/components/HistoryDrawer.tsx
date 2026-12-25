@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { HistoryLogRow } from '../services/lotteryService';
 import { sfx } from '../utils/audio';
+import { GameBall3D } from './GameBall3D';
 
 interface HistoryDrawerProps {
   history: HistoryLogRow[];
@@ -24,10 +25,6 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
   const lossCount = history.filter((r) => r.outcome === 'LOSS').length;
   const total = winsCount + lossCount;
   const winRate = total > 0 ? ((winsCount / total) * 100).toFixed(1) : '100.0';
-
-  const l1Wins = history.filter((r) => (r.outcome === 'WIN' || r.outcome === 'JACKPOT') && (r.level === 1 || !r.level)).length;
-  const l2Wins = history.filter((r) => (r.outcome === 'WIN' || r.outcome === 'JACKPOT') && r.level === 2).length;
-  const l3Wins = history.filter((r) => (r.outcome === 'WIN' || r.outcome === 'JACKPOT') && r.level === 3).length;
 
   const filteredHistory = history.filter((r) => {
     if (filter === 'WIN') return r.outcome === 'WIN' || r.outcome === 'JACKPOT';
@@ -105,9 +102,9 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
               <div className="text-xs font-bold text-[#E9D5FF]">{jackpotCount}</div>
             </div>
             <div className="p-1.5 rounded-xl bg-[#13101E] border border-[#A855F7]/30">
-              <div className="text-[9px] text-[#A79EC2] uppercase">Under 3 Fix</div>
-              <div className="text-[10px] font-bold text-[#C084FC]">
-                L1:{l1Wins} | L2:{l2Wins} | L3:{l3Wins}
+              <div className="text-[9px] text-[#A79EC2] uppercase">Win Rate</div>
+              <div className="text-xs font-bold text-[#C084FC]">
+                {winRate}%
               </div>
             </div>
           </div>
@@ -171,24 +168,22 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-sm text-[#F5F3FF]">{row.pred}</span>
                       {row.singleJackpotDigit !== undefined && (
-                        <span className="text-[10px] text-[#C084FC] font-mono-code font-bold">
-                          9X [{row.singleJackpotDigit}]
-                        </span>
+                        <GameBall3D
+                          value={Number(row.singleJackpotDigit) || 0}
+                          size="xs"
+                          jackpotGlow={isJackpot}
+                        />
                       )}
                       <span className="text-[10px] text-[#A79EC2] font-mono-code">
                         ({row.confidence}%)
                       </span>
-                      {row.level && (
-                        <span className="text-[9px] text-[#E9D5FF] font-mono-code">
-                          L{row.level}
-                        </span>
-                      )}
                     </div>
                     <div className="text-xs font-mono-code text-[#C084FC] font-bold">
                       #{row.period}
                     </div>
-                    <div className="text-[10px] text-[#A79EC2] flex items-center gap-2 mt-0.5 font-mono-code">
-                      <span>Drawn: {row.result} ({row.number})</span>
+                    <div className="text-[10px] text-[#A79EC2] flex items-center gap-1.5 mt-0.5 font-mono-code">
+                      <span>Drawn: {row.result}</span>
+                      <GameBall3D value={Number(row.number) || 0} size="xs" jackpotGlow={isJackpot} />
                       <span>&middot;</span>
                       <span>{row.time}</span>
                     </div>

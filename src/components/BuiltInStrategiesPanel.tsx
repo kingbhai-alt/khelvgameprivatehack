@@ -128,10 +128,10 @@ export const BuiltInStrategiesPanel: React.FC<BuiltInStrategiesPanelProps> = ({
                 {report.ensemblePrediction}
               </div>
               <div className="text-xs font-bold text-[#34D399]">
-                {report.championU2FixRatePct}% 1-2L
+                {report.championU2FixRatePct}% WIN
               </div>
               <div className="text-[10px] text-[#9C92B8]">
-                L1 {report.championL1AccuracyPct}%
+                HIT {report.championL1AccuracyPct}%
               </div>
             </div>
           </div>
@@ -230,7 +230,7 @@ export const BuiltInStrategiesPanel: React.FC<BuiltInStrategiesPanelProps> = ({
             High-Win Strategy Ensemble Engine
           </h2>
           <p className="text-sm text-[#A69BC4] leading-relaxed">
-            Every enabled strategy is causally walk-forward backtested against live history for 1–2 Level Fix-Win accuracy, L2 recovery strength, and zero-bust stability. When Auto-Ensemble is ON, losing models are pruned and only the top proven winner drives the signal.
+            Every enabled strategy is causally walk-forward backtested against live history for high win accuracy, pattern stability, and signal precision. When Auto-Ensemble is ON, losing models are pruned and only the top proven winner drives the signal.
           </p>
         </div>
 
@@ -417,13 +417,13 @@ export const BuiltInStrategiesPanel: React.FC<BuiltInStrategiesPanelProps> = ({
                   <>
                     <div className="grid grid-cols-4 gap-2 text-center">
                       <div className="rounded-lg bg-[#090711] py-1.5 px-1">
-                        <div className="text-[9px] text-[#9C92B8]">1-2L</div>
+                        <div className="text-[9px] text-[#9C92B8]">WIN</div>
                         <div className="text-xs font-bold text-[#34D399]">
                           {live.under2FixRatePct}%
                         </div>
                       </div>
                       <div className="rounded-lg bg-[#090711] py-1.5 px-1">
-                        <div className="text-[9px] text-[#9C92B8]">L1</div>
+                        <div className="text-[9px] text-[#9C92B8]">HIT</div>
                         <div className="text-xs font-bold text-[#F8F6FF]">
                           {live.level1AccuracyPct}%
                         </div>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Layers, Cpu, Calculator, Activity, ShieldAlert } from 'lucide-react';
 import type { MegaQuantum2MResult } from '../logic/megaQuantum2MEngine';
+import { GameBall3D } from './GameBall3D';
 
 interface MegaQuantum2MCardProps {
   megaEngine?: MegaQuantum2MResult;
@@ -72,8 +73,12 @@ export const MegaQuantum2MCard: React.FC<MegaQuantum2MCardProps> = ({
               {megaEngine.confidencePct}%
             </span>
           </div>
-          <div className="text-[11px] text-[#A79EC2]">
-            Pair [{megaEngine.pair[0]}, {megaEngine.pair[1]}] &middot; 9X [{megaEngine.singleDigit9X}]
+          <div className="text-[11px] text-[#A79EC2] flex items-center justify-end gap-1.5 mt-0.5">
+            <span>Pair</span>
+            <GameBall3D value={megaEngine.pair[0]} size="xs" />
+            <GameBall3D value={megaEngine.pair[1]} size="xs" />
+            <span>· 9X</span>
+            <GameBall3D value={megaEngine.singleDigit9X} size="xs" jackpotGlow />
           </div>
         </div>
       </div>
@@ -101,7 +106,7 @@ export const MegaQuantum2MCard: React.FC<MegaQuantum2MCardProps> = ({
           </div>
         </div>
         <div className="sm:pl-3">
-          <div className="text-[10px] text-[#A79EC2] uppercase tracking-wider">Causal L1 / 1–2 LVL</div>
+          <div className="text-[10px] text-[#A79EC2] uppercase tracking-wider">Hit / Win Rate</div>
           <div className="text-xs sm:text-sm font-bold text-[#34D399] mt-0.5">
             {megaEngine.causalL1RatePct}% / {megaEngine.causalU2RatePct}%
           </div>

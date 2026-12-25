@@ -58,11 +58,8 @@ export const PredictionDecodingOverlay: React.FC<PredictionDecodingOverlayProps>
       },
       {
         pct: 74,
-        tag: `L${currentLevel}_GUARD`,
-        text:
-          currentLevel >= 2
-            ? `Level-${currentLevel} Under-2 Fix Recovery Shield locked — calibrating 9X digit...`
-            : `Consensus locked for Period #${period.slice(-6) || '------'} — finalizing signal...`,
+        tag: 'SYNC_GUARD',
+        text: `Consensus locked for Period #${period.slice(-6) || '------'} — finalizing signal...`,
       },
     ];
   }, [backtestSummary, currentLevel, period]);
@@ -99,7 +96,7 @@ export const PredictionDecodingOverlay: React.FC<PredictionDecodingOverlayProps>
       setScrambleSize(SCRAMBLE_SIZES[Math.floor(Math.random() * SCRAMBLE_SIZES.length)]);
       setScrambleDigit(isK3 ? 3 + Math.floor(Math.random() * 16) : Math.floor(Math.random() * 10));
       const hex = () => Math.floor(Math.random() * 65535).toString(16).toUpperCase().padStart(4, '0');
-      setHashStream(`${hex()}·${hex()}·L${currentLevel}·U2FIX`);
+      setHashStream(`${hex()}·${hex()}·SYNC·HIGHWIN`);
     }, 80);
 
     return () => {
@@ -180,20 +177,8 @@ export const PredictionDecodingOverlay: React.FC<PredictionDecodingOverlayProps>
               </div>
             </div>
             <div className="text-right font-mono tabular-nums">
-              <span
-                className={`inline-block px-2.5 py-1 rounded-lg text-[10px] font-black border ${
-                  currentLevel >= 3
-                    ? 'bg-red-950/75 border-red-400/50 text-red-300'
-                    : currentLevel === 2
-                    ? 'bg-amber-950/75 border-amber-400/50 text-amber-300'
-                    : 'bg-emerald-950/75 border-emerald-400/50 text-emerald-300'
-                }`}
-              >
-                {currentLevel >= 3
-                  ? 'L3 ANTI-BUST SHIELD'
-                  : currentLevel === 2
-                  ? 'L2 UNDER-2 FIX LOCK'
-                  : 'L1 QUANTUM LOCK'}
+              <span className="inline-block px-2.5 py-1 rounded-lg text-[10px] font-black border bg-emerald-950/75 border-emerald-400/50 text-emerald-300">
+                QUANTUM SIGNAL LOCK
               </span>
             </div>
           </div>

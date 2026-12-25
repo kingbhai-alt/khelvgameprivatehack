@@ -55,9 +55,6 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
   builtInStrategies,
 }) => {
   const isWaitingSync = prediction === '---';
-  const displayLevel = currentLevel >= 2 ? 2 : 1;
-  const mult = displayLevel === 2 ? 2.1 : 1.0;
-  const recommendedStake = Math.round(baseStake * mult);
   const hw = backtestSummary?.highWinVerification;
   const isBig = prediction === 'BIG';
   const isCaution = Boolean(adaptivePattern?.shouldAdviseWait || conservativeMode);
@@ -89,7 +86,7 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
         }`}
       />
 
-      {/* Top Row: Period + Level + Best Pick / High-Win Status */}
+      {/* Top Row: Period + Best Pick / High-Win Status (zero Level/Amount) */}
       <div className="relative z-10 flex items-center justify-between gap-2 pb-3 mb-3.5 border-b border-white/[0.07]">
         <div className="flex items-center gap-2 min-w-0">
           <span
@@ -106,7 +103,7 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
           </span>
           {isHighWinBestPick ? (
             <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-[#10B981]/30 to-[#06B6D4]/30 border border-[#34D399]/60 font-mono-code text-[10px] font-extrabold text-[#6EE7B7] tracking-wider uppercase whitespace-nowrap shadow-[0_0_10px_rgba(16,185,129,0.3)]">
-              ★ BEST PICK HIGH WIN ({builtInStrategies?.alignedCount}/6)
+              ★ BEST PICK ({builtInStrategies?.alignedCount}/6)
             </span>
           ) : adaptivePattern ? (
             <span
@@ -121,12 +118,12 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
 
         <span
           className={`px-2.5 py-0.5 rounded-lg font-mono-code text-[10px] font-bold border whitespace-nowrap shrink-0 ${
-            displayLevel === 2
-              ? 'bg-[#9333EA]/30 border-[#C084FC]/55 text-[#F3E8FF] shadow-[0_0_8px_rgba(168,85,247,0.3)]'
+            isWaitingSync
+              ? 'bg-[#9333EA]/20 border-[#C084FC]/40 text-[#E9D5FF]'
               : 'bg-[#10B981]/20 border-[#10B981]/50 text-[#6EE7B7] shadow-[0_0_8px_rgba(16,185,129,0.25)]'
           }`}
         >
-          {displayLevel === 2 ? 'L2 FIX-WIN' : 'LEVEL 1'}
+          {isWaitingSync ? 'SCANNING' : `${confidence}% CONF`}
         </span>
       </div>
 
@@ -154,7 +151,7 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                className={`rounded-2xl border p-3.5 text-center flex flex-col justify-between min-h-[126px] ${
+                className={`rounded-2xl border p-3.5 text-center flex flex-col justify-between min-h-[132px] ${
                   isBig
                     ? 'bg-gradient-to-br from-[#9333EA]/35 via-[#581C87]/25 to-[#0D0A16]/80 border-[#C084FC]/50'
                     : 'bg-gradient-to-br from-[#4338CA]/35 via-[#1E1B4B]/25 to-[#0D0A16]/80 border-[#818CF8]/50'
@@ -182,44 +179,45 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
               </motion.div>
             </AnimatePresence>
 
-            {/* Single Jackpot 9X Digit */}
+            {/* Single Jackpot 9X Digit — ONLY 3D Ball */}
             <AnimatePresence mode="wait">
               <motion.div
                 key={`${period}-${singleDigit}`}
-                initial={{ opacity: 0, scale: 0.94, y: 6 }}
+                initial={{ opacity: 0, scale: 0.92, y: 6 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ type: 'spring', stiffness: 420, damping: 28, delay: 0.04 }}
-                className="rounded-2xl bg-[#09080E]/75 border border-[#A855F7]/25 p-3.5 text-center flex flex-col justify-between min-h-[126px]"
+                transition={{ type: 'spring', stiffness: 420, damping: 26, delay: 0.04 }}
+                className="relative rounded-2xl bg-[#09080E]/80 border border-[#A855F7]/30 p-3.5 text-center flex flex-col justify-between min-h-[132px] overflow-hidden"
               >
                 <div className="flex items-center justify-between text-[10px] font-mono-code">
-                  <span className="text-[#C084FC] font-bold">9X DIGIT</span>
-                  <span className="text-[#34D399] font-bold tabular-nums">
-                    ₹{recommendedStake}
-                  </span>
+                  <span className="text-[#C084FC] font-bold">9X PICK</span>
+                  <span className="text-[#34D399] font-bold uppercase">3D</span>
                 </div>
 
                 <div
                   data-testid="prediction-single-digit"
-                  className="flex items-center justify-center gap-2 my-0.5"
+                  className="relative flex items-center justify-center my-0.5"
                 >
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{ scale: [0.92, 1.16, 0.92], opacity: [0.35, 0.72, 0.35] }}
+                    transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                    className="absolute w-16 h-16 rounded-full bg-[#A855F7]/35 blur-md"
+                  />
                   <GameBall3D value={singleDigit} size="xl" isK3={isK3} jackpotGlow />
-                  <span className="font-mono-code text-xl sm:text-2xl font-extrabold text-[#F5F3FF] tabular-nums">
-                    {singleDigit}
-                  </span>
                 </div>
 
                 <div className="text-[10px] font-mono-code text-[#A79EC2] tabular-nums">
                   {adaptivePattern
                     ? `Agree ${adaptivePattern.agreementPct}%`
-                    : `Conf ${confidence}%`}
-                  {recoveryMode ? ' · REC' : ''}
+                    : `Signal Live`}
+                  {recoveryMode ? ' · SYNC' : ''}
                 </div>
               </motion.div>
             </AnimatePresence>
           </div>
 
-          {/* Honest Caution / Wait Strip when Market is Choppy or After 2+ Losses */}
+          {/* Honest Caution / Wait Strip when Market is Choppy */}
           <AnimatePresence>
             {isCaution && (
               <motion.div
@@ -231,7 +229,7 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
                 <div className="px-3 py-2 rounded-xl bg-[#F59E0B]/12 border border-[#F59E0B]/35 text-[11px] font-mono-code text-[#FCD34D] flex items-center justify-between gap-2">
                   <span>
                     {conservativeMode
-                      ? 'Shield Active: Market choppy — skip or bet minimum'
+                      ? 'Shield Active: Market choppy — skip next round'
                       : 'Choppy Pattern: Low edge — wait 1–2 rounds advised'}
                   </span>
                   <span className="font-bold shrink-0">WAIT</span>
@@ -249,7 +247,7 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
                   : trendPattern?.pattern || 'LIVE ADAPTIVE'}
               </span>
               <span className="font-bold text-[#34D399] shrink-0">
-                1-2 LVL {backtestSummary?.bestUnder2FixRate ?? '--'}%
+                WIN RATE {backtestSummary?.bestUnder2FixRate ?? '--'}%
               </span>
             </div>
           )}
@@ -262,9 +260,13 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
                   data-testid="private-number-server-card"
                   className="px-3 py-2 rounded-xl bg-[#1A1529] border border-[#A855F7]/25 flex flex-wrap items-center justify-between gap-2"
                 >
-                  <span className="text-[#F5F3FF] font-semibold">
-                    <span className="text-[#C084FC] font-bold">PRIVATE SERVER · </span>
-                    {privateNumberServer.serverSize} · [{privateNumberServer.pair[0]},{privateNumberServer.pair[1]}] · 9X [{privateNumberServer.singleDigit9X}]
+                  <span className="text-[#F5F3FF] font-semibold flex items-center gap-1.5">
+                    <span className="text-[#C084FC] font-bold">PRIVATE SERVER ·</span>
+                    <span>{privateNumberServer.serverSize} · Pair</span>
+                    <GameBall3D value={privateNumberServer.pair[0]} size="xs" isK3={isK3} />
+                    <GameBall3D value={privateNumberServer.pair[1]} size="xs" isK3={isK3} />
+                    <span className="text-[#C084FC]">· 9X</span>
+                    <GameBall3D value={privateNumberServer.singleDigit9X} size="xs" isK3={isK3} jackpotGlow />
                   </span>
                   <span className="text-[#E9D5FF] font-bold">
                     {privateNumberServer.sizeConfidencePct}% / {privateNumberServer.digitConfidencePct}% 9X
@@ -282,15 +284,16 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
                       {superEnsemble.entryBadge} · {superEnsemble.alignedPillars}/{superEnsemble.totalPillars} Pillars &rarr; {superEnsemble.finalSize}
                     </span>
                     <span className="text-[#34D399] font-bold">
-                      1-2 LVL: {superEnsemble.causalU2RatePct}%
+                      HIT RATE: {superEnsemble.causalU2RatePct}%
                     </span>
                   </div>
                   {superEnsemble.dirichletDigits.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 text-[#A79EC2]">
                       <span className="text-[#C084FC] font-semibold">9X Top-3:</span>
                       {superEnsemble.dirichletDigits.slice(0, 3).map((d) => (
-                        <span key={d.digit} className="px-1.5 py-0.5 rounded bg-[#13101E] border border-[#A855F7]/25 text-[#F5F3FF]">
-                          [{d.digit}] {d.posteriorPct}%
+                        <span key={d.digit} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#13101E] border border-[#A855F7]/25 text-[#F5F3FF]">
+                          <GameBall3D value={d.digit} size="xs" isK3={isK3} />
+                          <span>{d.posteriorPct}%</span>
                         </span>
                       ))}
                     </div>
@@ -303,8 +306,8 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
                   <span>
                     Pool: <strong className="text-[#F5F3FF]">{backtestSummary.datasetSize.toLocaleString()} Rds</strong>
                   </span>
-                  <span className="text-[#34D399] font-bold">1-2 LVL: {backtestSummary.bestUnder2FixRate}%</span>
-                  <span className="text-[#E9D5FF] font-bold">L1: {backtestSummary.bestLevel1Accuracy}%</span>
+                  <span className="text-[#34D399] font-bold">HIT RATE: {backtestSummary.bestUnder2FixRate}%</span>
+                  <span className="text-[#E9D5FF] font-bold">ACCURACY: {backtestSummary.bestLevel1Accuracy}%</span>
                 </div>
               )}
 
