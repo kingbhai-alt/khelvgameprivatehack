@@ -122,7 +122,7 @@ export const KeyGateModal: React.FC<KeyGateModalProps> = ({
             <div className="text-[10px] font-mono-code uppercase tracking-[0.2em] text-[#34D399] font-semibold">
               Encrypted Access Gate
             </div>
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-white truncate">
+            <h1 className="font-display text-2xl font-extrabold tracking-normal [word-spacing:0.16em] text-white truncate">
               BLACK PANTHER
             </h1>
           </div>

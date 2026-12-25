@@ -138,7 +138,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
   // Legacy D3 heatmap widgets preserved in codebase without deletions, hidden from active UI
   const SHOW_LEGACY_HEATMAPS = false;
 
-  const [activeTab, setActiveTab] = useState<'hack' | 'pattern' | 'my'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'hack' | 'pattern' | 'my'>('hack');
   const [historyViewTab, setHistoryViewTab] = useState<'AI_LOG' | 'DRAWS'>('AI_LOG');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [showModeDropdown, setShowModeDropdown] = useState(false);
@@ -152,9 +152,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
   const [selectedHistoryPopup, setSelectedHistoryPopup] = useState<HistoryLogRow | null>(null);
 
   useEffect(() => {
-    if (initialTab) {
-      setActiveTab(initialTab);
-    }
+    setActiveTab('hack');
   }, [initialTab]);
 
   const handleCloseCelebration = useCallback(() => {
@@ -334,24 +332,9 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
     (Boolean(serverAiStatus?.gpt61Configured) &&
       (serverAiStatus?.gpt61CallsSucceeded ?? 0) > 0 &&
       !serverAiStatus?.gpt61LastError);
-  const activeCommanderTag = isNvidiaVerifiedLive
-    ? 'NVIDIA NIM + 34-ALGO'
-    : isGeminiVerifiedLive
-    ? 'GEMINI-4 FREE + 34-ALGO'
-    : serverAiStatus?.nvidiaConfigured
-    ? 'NVIDIA ARMED · 34-ALGO'
-    : serverAiStatus?.geminiConfigured
-    ? 'GEMINI-4 READY · 34-ALGO'
-    : isGpt61VerifiedLive
-    ? 'GPT-6.1-SOL + 34-ALGO'
-    : '20K+ QUANT ENGINE';
+  const activeCommanderTag = '11 STRATEGIES ONLY';
 
-  const activeBreadcrumbLabel =
-    activeTab === 'hack'
-      ? 'Command Desk'
-      : activeTab === 'pattern'
-      ? 'Pattern & 20K Lab'
-      : 'AI Memory & Core';
+  const activeBreadcrumbLabel = '11-Strategy Desk';
 
   const handleToggleRecovery = onToggleRecoveryMode
     ? () => {
@@ -369,11 +352,19 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
 
   const liveAdaptivePattern = useMemo(() => {
     const sizes = drawItems.slice(0, 80).map((it) => get_big_small(Number(it.number) || 0, isK3));
-    return evaluateAdaptivePatternSync(sizes, {
-      preserveDragon3: true,
+    const base = evaluateAdaptivePatternSync(sizes, {
+      preserveDragon3: isK3,
       consecutiveLosses: stats.streak < 0 ? Math.abs(stats.streak) : 0,
     });
-  }, [drawItems, isK3, stats.streak]);
+    if (!builtInStrategies) return base;
+    return {
+      ...base,
+      side: builtInStrategies.consensusSize,
+      patternLabel: builtInStrategies.regimeLabel || base.patternLabel,
+      shouldAdviseWait: Boolean(builtInStrategies.shouldAdviseWait || base.shouldAdviseWait),
+      reason: builtInStrategies.waitReason || builtInStrategies.bestPickReason || base.reason,
+    };
+  }, [drawItems, isK3, stats.streak, builtInStrategies]);
 
   const recentRoadBeads = useMemo(() => {
     return drawItems
@@ -737,26 +728,16 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   </div>
                 )}
 
-                {/* 6 BUILT-IN STRATEGIES COMMAND CARD */}
-                <BuiltInStrategiesCard
-                  compact
-                  config={builtInStrategyConfig || DEFAULT_BUILTIN_STRATEGY_CONFIG}
-                  analysis={builtInStrategies}
-                  onSaveAndApply={onSaveBuiltInStrategies || (() => {})}
-                />
-
-                {/* Quick Link to Strategies & Deep Lab */}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('pattern')}
-                  className="w-full py-2.5 px-4 rounded-2xl bg-[#13101E]/75 hover:bg-[#1A1529] border border-[#A855F7]/20 text-xs font-mono-code text-[#A79EC2] hover:text-[#E9D5FF] flex items-center justify-between transition-colors cursor-pointer"
-                >
-                  <span>Advanced 2M Engine &amp; 20K Backtest Lab</span>
-                  <span className="text-[#C084FC]">&rarr;</span>
-                </button>
+                {/* Compact 11-Strategy Mode Notice */}
+                <div className="py-2.5 px-4 rounded-2xl bg-[#13101E]/85 border border-[#10B981]/25 text-[11px] font-mono-code text-[#A79EC2] flex items-center justify-between gap-2">
+                  <span>Source: <strong className="text-[#34D399]">11 Built-In Strategies + Vita</strong></span>
+                  <span className="text-[#E9D5FF] font-bold shrink-0">
+                    {builtInStrategies?.enabledCount ?? 11}/{builtInStrategies?.totalCount ?? 11} ON{builtInStrategies?.entryGrade ? ` · ${builtInStrategies.entryGrade}` : ''}
+                  </span>
+                </div>
               </div>
 
-              {/* RIGHT COLUMN: Live Prediction History Card */}
+              {/* RIGHT COLUMN: Live Prediction History Card + 6 Built-In Strategies */}
               <div className="lg:col-span-7 space-y-3.5">
                 {SHOW_LEGACY_HEATMAPS && (
                   <>
@@ -911,7 +892,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
 
                   {/* Rows */}
                   {historyViewTab === 'AI_LOG' ? (
-                    <div className="divide-y divide-[#A855F7]/15 max-h-[500px] overflow-y-auto scrollbar-thin">
+                    <div className="divide-y divide-[#A855F7]/15 max-h-[380px] overflow-y-auto scrollbar-thin">
                       {showLivePendingRow && (
                         <div className="grid grid-cols-4 items-center py-3 px-2 font-mono-code tabular-nums bg-[#1A1529]/55">
                           <div className="min-w-0 pr-1">
@@ -1043,7 +1024,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                       )}
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#A855F7]/15 max-h-[500px] overflow-y-auto scrollbar-thin">
+                    <div className="divide-y divide-[#A855F7]/15 max-h-[380px] overflow-y-auto scrollbar-thin">
                       {filteredOfficialDraws.map((item, idx) => {
                         const num = Number(item.number) || 0;
                         const sz = get_big_small(num, isK3);
@@ -1101,6 +1082,14 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                     </div>
                   )}
                 </div>
+
+                {/* 6 BUILT-IN STRATEGIES COMMAND CARD */}
+                <BuiltInStrategiesCard
+                  compact
+                  config={builtInStrategyConfig || DEFAULT_BUILTIN_STRATEGY_CONFIG}
+                  analysis={builtInStrategies}
+                  onSaveAndApply={onSaveBuiltInStrategies || (() => {})}
+                />
               </div>
             </div>
           </main>
@@ -1166,8 +1155,8 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                     key={k}
                     className="flex justify-between gap-2 p-2.5 rounded-xl bg-[#0D0A16] border border-[#A855F7]/15"
                   >
-                    <span className="text-[#A79EC2] font-semibold">{k}</span>
-                    <span className="text-[#34D399] font-bold text-right break-all">{v}</span>
+                    <span className="text-[#A79EC2] font-semibold shrink-0">{k}</span>
+                    <span className="text-[#34D399] font-bold text-right break-words">{v}</span>
                   </div>
                 ))}
               </div>
@@ -1279,42 +1268,14 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
           </main>
         )}
 
-        {/* =========================================================================
-            MOBILE BOTTOM NAVIGATION BAR (44px+ TOUCH TARGETS)
-           ========================================================================= */}
-        <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-[#09080E]/95 backdrop-blur-md border-t border-[#A855F7]/20 z-40 px-3 py-1.5 flex items-center justify-around gap-1.5">
+        {/* Mobile Single Focused Status Bar */}
+        <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-[#09080E]/95 backdrop-blur-md border-t border-[#A855F7]/20 z-40 px-3 py-1.5 flex items-center justify-center">
           <button
             type="button"
             onClick={() => setActiveTab('hack')}
-            className={`min-h-[44px] flex-1 flex flex-col items-center justify-center rounded-xl text-[11px] font-display font-bold cursor-pointer border transition-colors ${
-              activeTab === 'hack'
-                ? 'bg-[#9333EA] text-white border-[#C084FC]/60'
-                : 'bg-[#13101E] text-[#A79EC2] border-transparent'
-            }`}
+            className="min-h-[42px] w-full flex items-center justify-center rounded-xl text-xs font-display font-bold bg-[#9333EA] text-white border border-[#C084FC]/60"
           >
-            <span>Command</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('pattern')}
-            className={`min-h-[44px] flex-1 flex flex-col items-center justify-center rounded-xl text-[11px] font-display font-bold cursor-pointer border transition-colors ${
-              activeTab === 'pattern'
-                ? 'bg-[#9333EA] text-white border-[#C084FC]/60'
-                : 'bg-[#13101E] text-[#A79EC2] border-transparent'
-            }`}
-          >
-            <span>Pattern &amp; 20K</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('my')}
-            className={`min-h-[44px] flex-1 flex flex-col items-center justify-center rounded-xl text-[11px] font-display font-bold cursor-pointer border transition-colors ${
-              activeTab === 'my'
-                ? 'bg-[#9333EA] text-white border-[#C084FC]/60'
-                : 'bg-[#13101E] text-[#A79EC2] border-transparent'
-            }`}
-          >
-            <span>AI Memory</span>
+            11-Strategy Live Desk ({builtInStrategies?.enabledCount ?? 11}/{builtInStrategies?.totalCount ?? 11} Active)
           </button>
         </nav>
       </div>

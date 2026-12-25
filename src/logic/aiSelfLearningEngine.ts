@@ -335,7 +335,7 @@ export function computeSelfLearningBoost(
         const bi = basePred.builtInStrategies;
         rawL1Pool.push({
           v: bi.consensusSize,
-          w: (bi.combinedCausalU2Pct / 48) * (0.85 + (bi.enabledCount / 6) * 0.65),
+          w: (bi.combinedCausalU2Pct / 48) * (0.85 + (bi.enabledCount / Math.max(1, bi.totalCount || 10)) * 0.65),
         });
       }
       if (basePred.megaEngine) {
@@ -492,7 +492,7 @@ export function computeSelfLearningBoost(
       if (basePred.builtInStrategies && basePred.builtInStrategies.enabledCount > 0) {
         const bi = basePred.builtInStrategies;
         const biL2Score =
-          (bi.combinedCausalU2Pct / 100) * (0.9 + (bi.enabledCount / 6) * 0.95);
+          (bi.combinedCausalU2Pct / 100) * (0.9 + (bi.enabledCount / Math.max(1, bi.totalCount || 10)) * 0.95);
         if (bi.consensusSize === 'BIG') bScore += biL2Score;
         else sScore += biL2Score;
       }

@@ -17,6 +17,8 @@ export interface AdaptivePatternSignal {
   smallScore: number;
   shouldAdviseWait: boolean;
   reason: string;
+  dragonSnapRiskPct?: number;
+  dragonSnapSamples?: number;
 }
 
 function flipSide(s: BinarySide): BinarySide {
@@ -195,6 +197,38 @@ export function evaluateAdaptivePatternSync(
   const bestDriver = candidates[0];
   const edgePct = Math.round((bestDriver.rate - 0.5) * 1000) / 10;
 
+  // Measure empirical 3x+ and 4x+ Dragon streak break rates over trailing 120 draws
+  const snapScan = Math.min(sizesDesc.length - 1, 120);
+  let r3Total = 0;
+  let r3Breaks = 0;
+  let r4Total = 0;
+  let r4Breaks = 0;
+  for (let i = 1; i <= snapScan; i++) {
+    const sj = sizesDesc[i];
+    let runLen = 1;
+    for (let k = i + 1; k < Math.min(sizesDesc.length, i + 12); k++) {
+      if (sizesDesc[k] === sj) runLen++;
+      else break;
+    }
+    const broke = sizesDesc[i - 1] !== sj;
+    if (runLen >= 3) {
+      r3Total++;
+      if (broke) r3Breaks++;
+    }
+    if (runLen >= 4) {
+      r4Total++;
+      if (broke) r4Breaks++;
+    }
+  }
+  const r4BreakPct = r4Total > 0 ? Math.round((r4Breaks / r4Total) * 100) : 0;
+  const r3BreakPct = r3Total > 0 ? Math.round((r3Breaks / r3Total) * 100) : 0;
+  const useR4 = r4Total >= 6;
+  const dragonSnapRiskPct = useR4 ? r4BreakPct : r3Total >= 8 ? r3BreakPct : 0;
+  const dragonSnapSamples = useR4 ? r4Total : r3Total >= 8 ? r3Total : 0;
+  const isHighSnapRisk =
+    pattern.streakLen >= 3 &&
+    ((r4Total >= 6 && r4BreakPct >= 60) || (r3Total >= 8 && r3BreakPct >= 62));
+
   let finalSide: BinarySide = chosenRaw;
   let dominantDriver: AdaptivePatternSignal['dominantDriver'] = bestDriver.key;
   let reason = `${pattern.label} · ${bestDriver.key.replace('_', ' ')} (${Math.round(bestDriver.rate * 100)}% last ${evalWindow}R)`;
@@ -202,11 +236,14 @@ export function evaluateAdaptivePatternSync(
   if (preserveDragon3 && pattern.streakLen >= 3) {
     finalSide = pattern.streakSide;
     dominantDriver = 'DRAGON_LOCK';
-    reason = `DRAGON ${pattern.streakLen}x ${pattern.streakSide} RIDE`;
+    reason = isHighSnapRisk
+      ? `DRAGON ${pattern.streakLen}x ${pattern.streakSide} · SNAP RISK ${dragonSnapRiskPct}% (${dragonSnapSamples}R)`
+      : `DRAGON ${pattern.streakLen}x ${pattern.streakSide} RIDE`;
   }
 
   const shouldAdviseWait =
     consecutiveLosses >= 2 ||
+    isHighSnapRisk ||
     (margin < 0.12 && pattern.streakLen < 3 && Math.abs(edgePct) < 5);
 
   const signalQuality: AdaptivePatternSignal['signalQuality'] = shouldAdviseWait
@@ -215,12 +252,19 @@ export function evaluateAdaptivePatternSync(
     ? 'STRONG'
     : 'MODERATE';
 
+  const patternLabel =
+    isHighSnapRisk
+      ? `DRAGON ${pattern.streakLen}x · SNAP RISK`
+      : shouldAdviseWait && pattern.streakLen < 3
+      ? 'CHOPPY · WAIT'
+      : pattern.label;
+
   return {
     side: finalSide,
     edgePct,
     agreementPct,
     signalQuality,
-    patternLabel: shouldAdviseWait && pattern.streakLen < 3 ? 'CHOPPY · WAIT' : pattern.label,
+    patternLabel,
     dominantDriver,
     driverWinRates: {
       fade: Math.round(fadeRate * 100),
@@ -232,5 +276,6 @@ export function evaluateAdaptivePatternSync(
     smallScore: Math.round((smallScore / totalScore) * 100),
     shouldAdviseWait,
     reason,
+    ...(dragonSnapSamples > 0 ? { dragonSnapRiskPct, dragonSnapSamples } : {}),
   };
 }

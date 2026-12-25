@@ -668,7 +668,7 @@ export function evaluateQuantumSuperEnsemble(
   }));
 
   if (builtInStrategies && builtInStrategies.enabledCount > 0) {
-    const biFactor = (builtInStrategies.enabledCount / 6) * (builtInStrategies.combinedCausalU2Pct / 78) * 1.35;
+    const biFactor = (builtInStrategies.enabledCount / Math.max(1, builtInStrategies.totalCount || 10)) * (builtInStrategies.combinedCausalU2Pct / 78) * 1.35;
     if (builtInStrategies.consensusSize === 'BIG') {
       bigScore += biFactor * (builtInStrategies.bigWeightPct / 50);
     } else {

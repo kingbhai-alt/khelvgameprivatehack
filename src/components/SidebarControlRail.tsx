@@ -86,16 +86,30 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
   isDrawer = false,
   onCloseDrawer,
 }) => {
+  const getSessionExpiryMs = (sess: LicenseSession | null): number | null => {
+    if (!sess) return null;
+    const raw =
+      typeof sess.expiresAt === 'number'
+        ? sess.expiresAt
+        : (sess as unknown as { expiresAtMs?: number }).expiresAtMs;
+    return typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
+  };
+
   const [showModeList, setShowModeList] = useState(false);
-  const [remainingText, setRemainingText] = useState(() =>
-    licenseSession ? formatRemainingTime(licenseSession.expiresAt) : 'OPEN ACCESS'
-  );
+  const [remainingText, setRemainingText] = useState(() => {
+    const exp = getSessionExpiryMs(licenseSession);
+    return exp !== null ? formatRemainingTime(exp) : 'OPEN ACCESS';
+  });
 
   useEffect(() => {
-    if (!licenseSession) return;
-    setRemainingText(formatRemainingTime(licenseSession.expiresAt));
+    const exp = getSessionExpiryMs(licenseSession);
+    if (exp === null) {
+      setRemainingText(licenseSession ? licenseSession.duration || 'ACTIVE' : 'OPEN ACCESS');
+      return;
+    }
+    setRemainingText(formatRemainingTime(exp));
     const timer = setInterval(() => {
-      setRemainingText(formatRemainingTime(licenseSession.expiresAt));
+      setRemainingText(formatRemainingTime(exp));
     }, 1000);
     return () => clearInterval(timer);
   }, [licenseSession]);
@@ -185,7 +199,7 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
                 {isApiLive ? 'LIVE SYNC' : 'BUFFER'}
               </span>
               {' · '}
-              <span>20K+ SUITE</span>
+              <span>11 STRATEGIES</span>
             </div>
           </div>
         </div>
@@ -201,44 +215,24 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
         )}
       </div>
 
-      {/* Primary Workspace Navigation */}
+      {/* Single Focused Workspace Navigation */}
       <nav aria-label={isDrawer ? 'Mobile workspace sections' : 'Primary workspace sections'} className="space-y-1">
         <div className="text-[10px] font-mono-code uppercase tracking-wider text-[#9C92B8] px-1 mb-1.5">
           Workspace
         </div>
-        {[
-          { id: 'hack' as const, label: 'Command Desk', testId: isDrawer ? 'drawer-tab-command' : 'tab-command-desk' },
-          { id: 'pattern' as const, label: 'Pattern & 20K Lab', testId: isDrawer ? 'drawer-tab-pattern' : 'tab-pattern-lab' },
-          { id: 'my' as const, label: 'AI Memory & Core', testId: isDrawer ? 'drawer-tab-system' : 'tab-system-ai' },
-        ].map((item) => {
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              data-testid={item.testId}
-              onClick={() => {
-                onSelectTab(item.id);
-                onCloseDrawer?.();
-              }}
-              className={`relative w-full text-left px-3 py-2.5 rounded-xl font-display font-semibold text-xs flex items-center justify-between transition-colors cursor-pointer whitespace-nowrap ${
-                isActive ? 'text-white' : 'text-[#A69BC4] hover:text-white'
-              }`}
-            >
-              {isActive && (
-                <motion.span
-                  layoutId={isDrawer ? 'drawer-nav-pill' : 'sidebar-nav-pill'}
-                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                  className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#7E22CE] via-[#9333EA] to-[#6D28D9] border border-[#C084FC]/50 shadow-[0_8px_24px_-10px_rgba(147,51,234,0.75)]"
-                />
-              )}
-              <span className="relative z-10">{item.label}</span>
-              <span className="relative z-10 font-mono-code text-[10px] opacity-85">
-                {isActive ? 'ON' : '›'}
-              </span>
-            </button>
-          );
-        })}
+        <button
+          type="button"
+          data-testid={isDrawer ? 'drawer-tab-command' : 'tab-command-desk'}
+          onClick={() => {
+            onSelectTab('hack');
+            onCloseDrawer?.();
+          }}
+          className="relative w-full text-left px-3 py-2.5 rounded-xl font-display font-semibold text-xs flex items-center justify-between text-white cursor-pointer whitespace-nowrap"
+        >
+          <span className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#7E22CE] via-[#9333EA] to-[#6D28D9] border border-[#C084FC]/50 shadow-[0_8px_24px_-10px_rgba(147,51,234,0.75)]" />
+          <span className="relative z-10">11-Strategy Desk</span>
+          <span className="relative z-10 font-mono-code text-[10px] opacity-85">ON</span>
+        </button>
       </nav>
 
       {/* Active Stream Switcher */}
@@ -314,15 +308,6 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
           </div>
         </div>
 
-        {twelveCore && (
-          <div className="px-2.5 py-1.5 rounded-lg bg-[#1A1529] border border-[#A855F7]/25 flex items-center justify-between gap-1.5 text-[10px] text-[#E9D5FF]">
-            <span>HIT RATE: {twelveCore.twoLevelFixRatePct}%</span>
-            <span className="truncate font-semibold">
-              {Math.max(twelveCore.bigVotes, twelveCore.smallVotes)}/12 {twelveCore.consensusDirection}
-            </span>
-          </div>
-        )}
-
         {conservativeMode && (
           <div className="px-2.5 py-1 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[10px] font-semibold text-[#FCD34D]">
             CONSERVATIVE SHIELD ARMED
@@ -330,93 +315,19 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
         )}
       </section>
 
-      {/* Commander AI & Controls */}
-      <section className="rounded-xl bg-[#13101E] border border-[#A855F7]/20 p-3 space-y-2 font-mono-code text-[10px] tabular-nums">
+      {/* Pure 11-Strategy Engine Badge */}
+      <section className="rounded-xl bg-[#13101E] border border-[#10B981]/25 p-3 space-y-1.5 font-mono-code text-[10px]">
         <div className="flex items-center justify-between gap-1.5">
           <span className="font-display font-bold text-xs uppercase text-[#F5F3FF]">
-            AI Commander
+            Engine Mode
           </span>
-          <span
-            data-testid={isDrawer ? 'drawer-ai-status-badge' : 'sidebar-ai-status-badge'}
-            className="text-[#C084FC] font-bold text-[10px] whitespace-nowrap"
-          >
-            {aiStatusText}
+          <span className="text-[#34D399] font-bold whitespace-nowrap">
+            11 ONLY
           </span>
         </div>
-
-        <div className="grid grid-cols-2 gap-1.5">
-          <div className="p-2 rounded-lg bg-[#0D0A16] border border-[#A855F7]/15">
-            <span className="text-[#A79EC2] block text-[9px]">BACKTEST POOL</span>
-            <strong className="text-[#F5F3FF]">{bootstrapCount.toLocaleString()} Rds</strong>
-          </div>
-          <div className="p-2 rounded-lg bg-[#0D0A16] border border-[#A855F7]/15">
-            <span className="text-[#A79EC2] block text-[9px]">LEARNED</span>
-            <strong className="text-[#C084FC]">{tradesLearned} Trades</strong>
-          </div>
-          <div className="p-2 rounded-lg bg-[#0D0A16] border border-[#A855F7]/15">
-            <span className="text-[#A79EC2] block text-[9px]">{activeCallsLabel}</span>
-            <strong className="text-[#F5F3FF]">{activeCallsText}</strong>
-          </div>
-          <div className="p-2 rounded-lg bg-[#0D0A16] border border-[#A855F7]/15">
-            <span className="text-[#A79EC2] block text-[9px]">{activeRightLabel}</span>
-            <strong className="text-[#E9D5FF] truncate block">{activeRightValue}</strong>
-          </div>
-        </div>
-
-        <div className="space-y-1.5 pt-0.5">
-          {onDeepTrainAi && (
-            <button
-              type="button"
-              data-testid={isDrawer ? 'drawer-deep-train-btn' : 'sidebar-deep-train-btn'}
-              disabled={isTrainingAi}
-              onClick={onDeepTrainAi}
-              className="w-full min-h-[34px] px-3 py-1 rounded-lg bg-[#9333EA] hover:bg-[#A855F7] text-white font-display font-semibold text-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
-            >
-              {isTrainingAi ? 'Training 20K Brain...' : 'Deep Train on 20K+'}
-            </button>
-          )}
-
-          {onAskGeminiNow && (
-            <button
-              type="button"
-              data-testid={isDrawer ? 'drawer-sync-ai-btn' : 'sidebar-sync-ai-btn'}
-              disabled={isGeminiLoading}
-              onClick={onAskGeminiNow}
-              className="w-full min-h-[32px] px-3 py-1 rounded-lg bg-[#1A1529] hover:bg-[#231C36] border border-[#A855F7]/30 text-[#E9D5FF] font-display font-semibold text-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
-            >
-              {isGeminiLoading ? 'Syncing AI...' : 'Sync Live AI'}
-            </button>
-          )}
-
-          {onToggleRecoveryMode && (
-            <button
-              type="button"
-              data-testid={isDrawer ? 'drawer-recovery-toggle' : 'recovery-mode-toggle'}
-              aria-pressed={Boolean(recoveryMode)}
-              onClick={onToggleRecoveryMode}
-              className={`w-full min-h-[32px] px-3 py-1 rounded-lg border font-mono-code font-semibold text-[10px] cursor-pointer transition-colors ${
-                recoveryMode
-                  ? 'bg-[#F43F5E]/20 border-[#F43F5E]/60 text-[#FDA4AF]'
-                  : 'bg-[#13101E] border-[#A855F7]/20 text-[#A79EC2] hover:text-[#F5F3FF]'
-              }`}
-            >
-              {recoveryMode ? 'Recovery Shift: ON' : 'Recovery Shift: OFF'}
-            </button>
-          )}
-
-          <button
-            type="button"
-            data-testid={isDrawer ? 'drawer-signal-mode-toggle' : 'sidebar-signal-mode-toggle'}
-            onClick={onToggleSignalMode}
-            className={`w-full min-h-[32px] px-3 py-1 rounded-lg border font-mono-code font-semibold text-[10px] cursor-pointer transition-colors ${
-              signalMode === 'UNLIMITED'
-                ? 'bg-[#1A1529] border-[#A855F7]/35 text-[#E9D5FF]'
-                : 'bg-[#9333EA]/25 border-[#C084FC] text-white'
-            }`}
-          >
-            {signalMode === 'UNLIMITED' ? 'Mode: High-Win Stream' : 'Mode: Sureshot Lock'}
-          </button>
-        </div>
+        <p className="text-[10px] text-[#A79EC2] leading-snug">
+          Powered exclusively by 11 Built-In Strategies with Vita Stream &amp; Streak, 2-LVL Fix Lock, Dragon Snap Sniper, Mirror Motif EB &amp; Entry Gate.
+        </p>
       </section>
 
       {/* Audio + Website Return Footer */}

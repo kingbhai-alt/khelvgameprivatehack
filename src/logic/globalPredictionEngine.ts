@@ -352,12 +352,12 @@ export class GlobalPredictionCoordinator {
       st.recoveryMode
     );
 
-    const finalPred = boost.boostedPrediction;
-    const finalDigit = boost.boostedDigit;
-    const finalConf = boost.boostedConfidence;
-    const finalPair: [number, number] = boost.boostedPair;
-    const finalRule =
-      finalPred !== nextPredObj.prediction ? boost.boostReason : nextPredObj.rule;
+    // Strict 6 Built-In Strategies ONLY — no self-learning or external override
+    const finalPred = nextPredObj.prediction;
+    const finalDigit = nextPredObj.singleJackpotDigit;
+    const finalConf = nextPredObj.confidence;
+    const finalPair: [number, number] = nextPredObj.predictedNumbers;
+    const finalRule = nextPredObj.rule;
 
     const validModules: Array<PrivateNumberServerSignal['activeModule']> = [
       '30S',
@@ -416,10 +416,10 @@ export class GlobalPredictionCoordinator {
       trendPattern: nextPredObj.trendPattern,
       patternFeatures: boost.patternFeatures,
       basePrediction: nextPredObj.prediction,
-      selfLearnedPrediction: boost.boostedPrediction,
+      selfLearnedPrediction: finalPred,
       selfLearnedPair: finalPair,
-      selfLearnedDigit: boost.boostedDigit,
-      selfLearnedReason: boost.boostReason,
+      selfLearnedDigit: finalDigit,
+      selfLearnedReason: finalRule,
       aiInsight: cachedAi,
       aiApplied: false,
       createdAt: Date.now(),
@@ -479,6 +479,15 @@ export class GlobalPredictionCoordinator {
   }
 
   private mergeAiInsightIntoLocked(
+    locked: GlobalLockedPrediction,
+    insight: GlobalAiInsightCache,
+    _isK3: boolean
+  ): GlobalLockedPrediction {
+    // User mode: STRICTLY 6 Built-In Strategies only — AI Commander never overrides live prediction
+    return { ...locked, aiInsight: insight, aiApplied: false };
+  }
+
+  private _legacyUnusedAiMergeRef(
     locked: GlobalLockedPrediction,
     insight: GlobalAiInsightCache,
     isK3: boolean

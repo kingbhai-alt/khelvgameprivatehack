@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>BIGMUMBAID VITA STREAM &amp; STREAK • ADITYA_TRADER</title>
+    <style>
+        :root {
+            --bg-void: #030509;
+            --surface-hud: rgba(10, 15, 26, 0.95);
+            --surface-card: #0a101d;
+            --line-edge: rgba(0, 245, 212, 0.24);
+            --gold: #ffbe0b;
+            --amber: #ff6a00;
+            --cyan: #00f5d4;
+            --rose: #ff2a5f;
+            --ink: #f8fafc;
+            --muted: #8a99ad;
+            --hud-h: 64px;
+            --dock-h: 56px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'JetBrains Mono', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            background:
+                radial-gradient(circle at 50% 0%, rgba(0, 245, 212, 0.12), transparent 44%),
+                var(--bg-void);
+            color: var(--ink);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .top-hud {
+            width: 100%;
+            height: var(--hud-h);
+            min-height: var(--hud-h);
+            background: var(--surface-hud);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--line-edge);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            gap: 8px;
+            z-index: 50;
+            transition: height 0.18s ease, min-height 0.18s ease;
+        }
+
+        .top-hud.collapsed {
+            height: 36px;
+            min-height: 36px;
+        }
+
+        .top-hud.collapsed .hud-stack {
+            display: none;
+        }
+
+        .hud-mini {
+            display: none;
+            font-size: 11px;
+            font-weight: 900;
+            color: var(--cyan);
+            white-space: nowrap;
+        }
+
+        .top-hud.collapsed .hud-mini {
+            display: inline-flex;
+        }
+
+        .hud-stack {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .hud-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            font-size: 9.5px;
+        }
+
+        .hud-meta::-webkit-scrollbar { display: none; }
+
+        .tag-core {
+            padding: 1px 7px;
+            border-radius: 5px;
+            font-weight: 900;
+            background: linear-gradient(90deg, var(--cyan), var(--gold));
+            color: #030509;
+            white-space: nowrap;
+        }
+
+        .tag-pat {
+            padding: 1px 6px;
+            border-radius: 5px;
+            font-weight: 800;
+            color: var(--gold);
+            background: rgba(255, 190, 11, 0.12);
+            border: 1px solid rgba(255, 190, 11, 0.35);
+            white-space: nowrap;
+        }
+
+        .acc-badge {
+            padding: 1px 6px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .acc-badge.hot {
+            color: var(--cyan);
+            background: rgba(0, 245, 212, 0.16);
+            border: 1px solid rgba(0, 245, 212, 0.45);
+            font-weight: 900;
+        }
+
+        .hud-main {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .hud-main::-webkit-scrollbar { display: none; }
+
+        .period-txt {
+            font-size: 11px;
+            font-weight: 800;
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+
+        .pick-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .solo-orb {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12.5px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--rose), var(--amber));
+            color: #fff;
+            box-shadow: 0 0 14px rgba(255, 42, 95, 0.48);
+        }
+
+        .size-pill {
+            font-size: 11.5px;
+            font-weight: 900;
+            padding: 2px 10px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .size-big {
+            background: rgba(255, 190, 11, 0.2);
+            color: var(--gold);
+            border: 1px solid rgba(255, 190, 11, 0.55);
+        }
+
+        .size-small {
+            background: rgba(0, 245, 212, 0.16);
+            color: var(--cyan);
+            border: 1px solid rgba(0, 245, 212, 0.5);
+        }
+
+        .tally {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .clock {
+            font-size: 10.5px;
+            font-weight: 900;
+            color: var(--gold);
+            background: rgba(255, 190, 11, 0.12);
+            border: 1px solid rgba(255, 190, 11, 0.35);
+            padding: 2px 7px;
+            border-radius: 5px;
+            white-space: nowrap;
+        }
+
+        .slim-btn {
+            height: 28px;
+            padding: 0 9px;
+            border-radius: 6px;
+            border: 1px solid var(--line-edge);
+            background: rgba(0, 245, 212, 0.14);
+            color: var(--cyan);
+            font-size: 10.5px;
+            font-weight: 900;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .stage {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .view {
+            display: none;
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .view.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .web-view {
+            overflow: hidden !important;
+        }
+
+        .web-view iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #000;
+        }
+
+        .pad {
+            padding: 14px 12px 24px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card {
+            background: var(--surface-card);
+            border: 1px solid var(--line-edge);
+            border-radius: 12px;
+            padding: 13px;
+        }
+
+        .tape {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+            overflow-x: auto;
+        }
+
+        .t-node {
+            min-width: 24px;
+            height: 24px;
+            border-radius: 5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10.5px;
+            font-weight: 900;
+        }
+
+        .t-big { background: rgba(255, 190, 11, 0.22); color: var(--gold); }
+        .t-small { background: rgba(0, 245, 212, 0.16); color: var(--cyan); }
+
+        .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .g2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+        .stat {
+            background: #050810;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 10px 8px;
+            text-align: center;
+        }
+
+        .stat.hot {
+            border-color: var(--cyan);
+            box-shadow: 0 0 12px rgba(0, 245, 212, 0.22);
+        }
+
+        .stat-lbl { font-size: 9px; color: var(--muted); font-weight: 800; text-transform: uppercase; }
+        .stat-val { margin-top: 3px; font-size: 16px; font-weight: 900; }
+
+        .log-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            background: #050810;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 9px 11px;
+            margin-bottom: 8px;
+            font-size: 11.5px;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .b-jp { background: rgba(255, 190, 11, 0.22); color: var(--gold); border: 1px solid var(--gold); }
+        .b-win { background: rgba(0, 245, 212, 0.18); color: var(--cyan); }
+        .b-loss { background: rgba(255, 42, 95, 0.22); color: #ff6b8b; }
+        .b-wait { background: rgba(255, 106, 0, 0.18); color: var(--amber); }
+
+        .btn-clr {
+            background: rgba(0, 245, 212, 0.14);
+            color: var(--cyan);
+            border: 1px solid var(--line-edge);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 10.5px;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .dock {
+            height: var(--dock-h);
+            min-height: var(--dock-h);
+            width: 100%;
+            background: var(--surface-hud);
+            border-top: 1px solid var(--line-edge);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 6px 12px;
+            z-index: 50;
+        }
+
+        .dock-btn {
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            font-size: 12px;
+            font-weight: 900;
+            color: var(--muted);
+            cursor: pointer;
+        }
+
+        .dock-btn.active {
+            color: #030509;
+            background: linear-gradient(90deg, var(--cyan), var(--gold));
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-hud" id="topHud">
+        <span class="hud-mini" id="hudMini">⚡ VITA</span>
+
+        <div class="hud-stack">
+            <div class="hud-meta">
+                <span class="tag-core">VITA+STREAK</span>
+                <span class="tag-pat" id="hud-pattern">STR:SCAN</span>
+                <span class="acc-badge hot" id="acc-size">SIZE <b id="top-size-acc">1%</b></span>
+                <span class="acc-badge" id="acc-num">NUM <b id="top-num-acc">1%</b></span>
+            </div>
+
+            <div class="hud-main">
+                <span class="period-txt" id="wingo-period-display">#------</span>
+                <div class="pick-box">
+                    <span class="size-pill size-big" id="hud-size">--</span>
+                    <span class="solo-orb" id="hud-num">-</span>
+                </div>
+                <div class="tally">
+                    <span style="color:var(--cyan);">W:<span id="top-win-count">0</span></span>
+                    <span style="color:var(--gold);">JP:<span id="top-jp-count">0</span></span>
+                    <span style="color:#ff6b8b;">L:<span id="top-loss-count">0</span></span>
+                </div>
+                <span class="clock" id="wingo-timer-display">01:00</span>
+            </div>
+        </div>
+
+        <button type="button" class="slim-btn" id="slimBtn" onclick="toggleSlim()">SLIM</button>
+    </header>
+
+    <main class="stage">
+        <section id="web-view" class="view web-view active">
+            <iframe
+                src="https://www.bigmumbaid.com/#/register?invitationCode=548756968661"
+                allow="autoplay; fullscreen; clipboard-write"
+                allowfullscreen>
+            </iframe>
+        </section>
+
+        <section id="log-view" class="view pad">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div>
+                        <div style="font-size:10px; font-weight:900; color:var(--cyan);">VITA STREAM &amp; STREAK ENGINE</div>
+                        <div style="font-size:12px; color:#cbd5e1; margin-top:2px;" id="log-round-label">Round #------</div>
+                    </div>
+                    <span class="tag-pat" id="log-pattern-tag">SCAN</span>
+                </div>
+                <div style="margin-top:8px; font-size:11px; color:#cbd5e1;" id="pattern-diag">
+                    Waiting for live WinGo 1M stream...
+                </div>
+                <div class="tape" id="pattern-tape"></div>
+            </div>
+
+            <div class="g3">
+                <div class="stat">
+                    <div class="stat-lbl">Wins</div>
+                    <div class="stat-val" style="color:var(--cyan);" id="stat-wins">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-lbl">Losses</div>
+                    <div class="stat-val" style="color:#ff6b8b;" id="stat-losses">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-lbl">Jackpots</div>
+                    <div class="stat-val" style="color:var(--gold);" id="stat-jp">0</div>
+                </div>
+            </div>
+
+            <div class="g2">
+                <div class="stat hot" id="card-size-acc">
+                    <div class="stat-lbl">Size Acc</div>
+                    <div class="stat-val" style="color:var(--cyan);" id="stat-size-acc">1%</div>
+                </div>
+                <div class="stat" id="card-num-acc">
+                    <div class="stat-lbl">1-Num Acc</div>
+                    <div class="stat-val" style="color:var(--gold);" id="stat-num-acc">1%</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <span style="font-size:12.5px; font-weight:900;">VITA STREAK LOG</span>
+                    <button type="button" class="btn-clr" onclick="clearSettled()">Clear Settled</button>
+                </div>
+                <div id="history-list">
+                    <div style="text-align:center; color:var(--muted); font-size:12px; padding:14px;">Syncing live rounds...</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <nav class="dock">
+        <div class="dock-btn active" id="dock-web" onclick="switchView('web')">
+            <span>🌐</span>
+            <span>BigMumbai</span>
+        </div>
+        <div class="dock-btn" id="dock-log" onclick="switchView('log')">
+            <span>📊</span>
+            <span>Vita Log</span>
+        </div>
+    </nav>
+
+    <script>
+        const WINGO_API = "https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json";
+
+        let records = [];
+        let backtestAcc = { size: 1, num: 1 };
+        let lastMinuteKey = null;
+        let isFetching = false;
+        let isSlim = false;
+        let vitaStreamBuffer = [];
+
+        function clampPct(v) {
+            const n = Math.round(Number(v));
+            if (Number.isNaN(n)) return 1;
+            return Math.min(100, Math.max(1, n));
+        }
+
+        function switchView(name) {
+            document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+            document.querySelectorAll(".dock-btn").forEach(b => b.classList.remove("active"));
+            document.getElementById(name + "-view").classList.add("active");
+            document.getElementById("dock-" + name).classList.add("active");
+        }
+
+        function toggleSlim() {
+            isSlim = !isSlim;
+            document.getElementById("topHud").classList.toggle("collapsed", isSlim);
+            document.getElementById("slimBtn").textContent = isSlim ? "OPEN" : "SLIM";
+        }
+
+        // --- REAL VITA STREAM & STREAK LOGIC ---
+        // Maintains a continuous deduplicated stream buffer (newest first) and computes
+        // active streak velocity, stream cadence, and streak-aligned single number.
+        function ingestVitaStream(historyList) {
+            const incoming = (Array.isArray(historyList) ? historyList : [])
+                .map(item => {
+                    const issue = String(item?.issueNumber || "");
+                    const num = parseInt(item?.number, 10);
+                    if (!/^\d+$/.test(issue) || Number.isNaN(num) || num < 0 || num > 9) return null;
+                    return { issue, num };
+                })
+                .filter(Boolean);
+
+            const map = new Map();
+            vitaStreamBuffer.forEach(entry => map.set(entry.issue, entry));
+            incoming.forEach(entry => map.set(entry.issue, entry));
+
+            vitaStreamBuffer = Array.from(map.values())
+                .sort((a, b) => (BigInt(b.issue) > BigInt(a.issue) ? 1 : -1))
+                .slice(0, 120);
+
+            return vitaStreamBuffer;
+        }
+
+        function computeVitaStreakSignal(streamEntries) {
+            const balls = (Array.isArray(streamEntries) ? streamEntries : [])
+                .map(e => e.num)
+                .filter(n => !Number.isNaN(n) && n >= 0 && n <= 9);
+
+            if (balls.length < 2) return null;
+
+            const n = balls.length;
+            const isBig = d => d >= 5;
+            const headBig = isBig(balls[0]);
+
+            // 1. Active streak length in the live stream
+            let streakLen = 1;
+            for (let i = 1; i < n; i++) {
+                if (isBig(balls[i]) === headBig) streakLen++;
+                else break;
+            }
+
+            // 2. Stream velocity across recent windows (fast 5, medium 12, slow 25)
+            const avg = arr => arr.reduce((a, b) => a + (isBig(b) ? 1 : 0), 0) / Math.max(1, arr.length);
+            const vFast = avg(balls.slice(0, Math.min(n, 5)));
+            const vMed = avg(balls.slice(0, Math.min(n, 12)));
+            const vSlow = avg(balls.slice(0, Math.min(n, 25)));
+            const velocity = (vFast - vSlow) * 2 + (vMed - 0.5);
+
+            // 3. Streak continuation score from historical runs in the stream
+            let runSamples = 0;
+            let runContinuations = 0;
+            for (let i = 1; i < n - 1; i++) {
+                if (isBig(balls[i]) === headBig && isBig(balls[i + 1]) === headBig) {
+                    runSamples++;
+                    if (isBig(balls[i - 1]) === headBig) runContinuations++;
+                }
+            }
+            const continuationRate = runSamples > 0 ? runContinuations / runSamples : 0.5;
+
+            const size = (continuationRate >= 0.48 || velocity >= 0.12)
+                ? (headBig ? "BIG" : "SMALL")
+                : (headBig ? "SMALL" : "BIG");
+
+            const patternName = streakLen >= 2 ? `STR-${streakLen}X` : "VITA-FLOW";
+
+            // 4. Streak-aligned single number inside the selected size
+            const targetBig = size === "BIG";
+            const headDigit = balls[0];
+            const streakDigitCounts = Array(10).fill(0);
+            const streamFreq = Array(10).fill(0);
+
+            for (let i = 0; i < n; i++) {
+                const d = balls[i];
+                streamFreq[d] += 1;
+                if (i > 0 && balls[i] === headDigit && isBig(balls[i - 1]) === targetBig) {
+                    streakDigitCounts[balls[i - 1]] += 1;
+                }
+            }
+
+            let bestNum = targetBig ? 5 : 0;
+            let bestScore = -Infinity;
+            for (let d = 0; d <= 9; d++) {
+                if (isBig(d) !== targetBig) continue;
+                const score = streakDigitCounts[d] * 3.0 + streamFreq[d] * 0.45 - (d === headDigit ? 1.2 : 0);
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestNum = d;
+                }
+            }
+
+            return {
+                patternName,
+                size,
+                num: bestNum,
+                diag: `${patternName} • Stream ${n}R • Streak ${streakLen} ${headBig ? "BIG" : "SMALL"} • Cont ${Math.round(continuationRate * 100)}% • #${bestNum}`,
+                tape: balls.slice(0, 14)
+            };
+        }
+
+        function backtestVitaStream(streamEntries) {
+            if (!Array.isArray(streamEntries) || streamEntries.length < 8) {
+                return { size: 1, num: 1 };
+            }
+            const limit = Math.min(24, streamEntries.length - 4);
+            let total = 0, sHit = 0, nHit = 0;
+
+            for (let i = 0; i < limit; i++) {
+                const actual = streamEntries[i].num;
+                const sig = computeVitaStreakSignal(streamEntries.slice(i + 1));
+                if (!sig) continue;
+                total++;
+                if ((actual >= 5 ? "BIG" : "SMALL") === sig.size) sHit++;
+                if (actual === sig.num) nHit++;
+            }
+
+            if (!total) return { size: 1, num: 1 };
+            return {
+                size: clampPct((sHit / total) * 100),
+                num: clampPct((nHit / total) * 100)
+            };
+        }
+
+        function renderSignal(period, sig) {
+            document.getElementById("wingo-period-display").textContent = "#" + period.slice(-6);
+            document.getElementById("hud-pattern").textContent = "STR:" + sig.patternName;
+            document.getElementById("hudMini").textContent = `⚡ ${sig.size} • #${sig.num}`;
+
+            const sz = document.getElementById("hud-size");
+            sz.textContent = sig.size;
+            sz.className = "size-pill " + (sig.size === "BIG" ? "size-big" : "size-small");
+            document.getElementById("hud-num").textContent = sig.num;
+
+            document.getElementById("log-round-label").textContent = "Round #" + period;
+            document.getElementById("log-pattern-tag").textContent = sig.patternName;
+            document.getElementById("pattern-diag").textContent = sig.diag;
+
+            document.getElementById("pattern-tape").innerHTML = sig.tape.map(n =>
+                `<span class="t-node ${n >= 5 ? "t-big" : "t-small"}">${n}</span>`
+            ).join("");
+        }
+
+        function updateStats() {
+            const settled = records.filter(r => r.actualNum !== null);
+            const jp = settled.filter(r => r.status === "JACKPOT").length;
+            const wins = settled.filter(r => r.status === "WIN").length + jp;
+            const losses = settled.filter(r => r.status === "LOSS").length;
+
+            let sRate = backtestAcc.size;
+            let nRate = backtestAcc.num;
+
+            if (settled.length > 0) {
+                const liveS = clampPct((settled.filter(r => r.actualSize === r.size).length / settled.length) * 100);
+                const liveN = clampPct((settled.filter(r => r.actualNum === r.num).length / settled.length) * 100);
+                const w = Math.min(0.7, settled.length * 0.14);
+                sRate = clampPct(sRate * (1 - w) + liveS * w);
+                nRate = clampPct(nRate * (1 - w) + liveN * w);
+            }
+
+            const sizeHot = sRate >= nRate;
+            document.getElementById("acc-size").classList.toggle("hot", sizeHot);
+            document.getElementById("acc-num").classList.toggle("hot", !sizeHot);
+            document.getElementById("card-size-acc").classList.toggle("hot", sizeHot);
+            document.getElementById("card-num-acc").classList.toggle("hot", !sizeHot);
+
+            document.getElementById("top-size-acc").textContent = sRate + "%";
+            document.getElementById("top-num-acc").textContent = nRate + "%";
+            document.getElementById("stat-size-acc").textContent = sRate + "%";
+            document.getElementById("stat-num-acc").textContent = nRate + "%";
+
+            document.getElementById("top-win-count").textContent = wins;
+            document.getElementById("top-jp-count").textContent = jp;
+            document.getElementById("top-loss-count").textContent = losses;
+            document.getElementById("stat-wins").textContent = wins;
+            document.getElementById("stat-losses").textContent = losses;
+            document.getElementById("stat-jp").textContent = jp;
+        }
+
+        function renderHistory() {
+            const el = document.getElementById("history-list");
+            if (!records.length) {
+                el.innerHTML = `<div style="text-align:center; color:var(--muted); font-size:12px; padding:14px;">Syncing live Vita stream...</div>`;
+                return;
+            }
+            el.innerHTML = records.map(r => {
+                const cls =
+                    r.status === "JACKPOT" ? "b-jp" :
+                    r.status === "WIN" ? "b-win" :
+                    r.status === "LOSS" ? "b-loss" : "b-wait";
+                const realTxt = r.actualNum !== null
+                    ? `Real: ${r.actualSize} (#${r.actualNum})`
+                    : "Pending live result";
+                return `
+                    <div class="log-row">
+                        <div>
+                            <div style="font-weight:900;">#${r.period}</div>
+                            <div style="font-size:10px; color:var(--gold);">${realTxt}</div>
+                        </div>
+                        <div style="text-align:center;">
+                            <div style="font-size:10px; color:var(--cyan); font-weight:900;">${r.patternName}</div>
+                            <div style="font-weight:900;">${r.size} • #${r.num}</div>
+                        </div>
+                        <span class="badge ${cls}">${r.status}</span>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function clearSettled() {
+            records = records.filter(r => r.status === "PENDING");
+            updateStats();
+            renderHistory();
+        }
+
+        function settle(rec, num, size) {
+            if (num === rec.num) return "JACKPOT";
+            if (size === rec.size) return "WIN";
+            return "LOSS";
+        }
+
+        async function fetchWingo1M() {
+            if (isFetching) return;
+            isFetching = true;
+            try {
+                const res = await fetch(WINGO_API + "?ts=" + Date.now());
+                const json = await res.json();
+                const list = json?.data?.list;
+                if (!Array.isArray(list) || !list.length) return;
+
+                const stream = ingestVitaStream(list);
+                if (!stream.length) return;
+
+                const latest = stream[0].issue;
+                const activeIssue = (BigInt(latest) + 1n).toString();
+                let changed = false;
+
+                records.forEach(rec => {
+                    if (rec.status === "PENDING") {
+                        const hit = stream.find(item => item.issue === String(rec.period));
+                        if (hit) {
+                            const num = hit.num;
+                            const size = num >= 5 ? "BIG" : "SMALL";
+                            rec.actualNum = num;
+                            rec.actualSize = size;
+                            rec.status = settle(rec, num, size);
+                            changed = true;
+                        }
+                    }
+                });
+
+                const sig = computeVitaStreakSignal(stream);
+                backtestAcc = backtestVitaStream(stream);
+
+                let rec = records.find(r => String(r.period) === activeIssue);
+                if (!rec && sig) {
+                    rec = {
+                        period: activeIssue,
+                        patternName: sig.patternName,
+                        size: sig.size,
+                        num: sig.num,
+                        actualNum: null,
+                        actualSize: null,
+                        status: "PENDING"
+                    };
+                    records.unshift(rec);
+                    if (records.length > 50) records.pop();
+                    changed = true;
+                }
+
+                if (rec) {
+                    renderSignal(activeIssue, sig || {
+                        patternName: rec.patternName,
+                        size: rec.size,
+                        num: rec.num,
+                        diag: "Active Vita streak round locked",
+                        tape: stream.slice(0, 14).map(e => e.num)
+                    });
+                }
+
+                updateStats();
+                if (changed) renderHistory();
+            } catch (_) {
+                // Keep last valid state on transient error
+            } finally {
+                isFetching = false;
+            }
+        }
+
+        function tickClock() {
+            const now = new Date();
+            const sec = now.getSeconds();
+            const rem = 60 - sec;
+            document.getElementById("wingo-timer-display").textContent =
+                rem === 60 ? "01:00" : "00:" + String(rem).padStart(2, "0");
+
+            const key = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}-${now.getMinutes()}`;
+            if (sec === 0 && lastMinuteKey !== key) {
+                lastMinuteKey = key;
+                fetchWingo1M();
+            } else if (sec === 2 || sec === 4 || sec === 6) {
+                fetchWingo1M();
+            }
+        }
+
+        setInterval(tickClock, 1000);
+        setInterval(fetchWingo1M, 3500);
+
+        tickClock();
+        updateStats();
+        renderHistory();
+        fetchWingo1M();
+    </script>
+</body>
+</html>

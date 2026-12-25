@@ -59,9 +59,16 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
   const isBig = prediction === 'BIG';
   const isCaution = Boolean(adaptivePattern?.shouldAdviseWait || conservativeMode);
   const isHighWinBestPick = Boolean(
-    builtInStrategies &&
-      builtInStrategies.alignedCount >= 4 &&
+    !isCaution &&
+      builtInStrategies &&
+      builtInStrategies.enabledCount > 0 &&
+      builtInStrategies.alignedCount / builtInStrategies.enabledCount >= 0.7 &&
       builtInStrategies.consensusSize === prediction
+  );
+  const hasHighDragonSnapRisk = Boolean(
+    adaptivePattern?.dragonSnapRiskPct &&
+      adaptivePattern.dragonSnapRiskPct >= 60 &&
+      adaptivePattern.dominantDriver === 'DRAGON_LOCK'
   );
 
   return (
@@ -92,10 +99,10 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
           <span
             className={`w-2.5 h-2.5 rounded-full shrink-0 ${
               isWaitingSync
-                ? 'bg-[#A855F7] animate-pulse'
+                ? 'bg-[#A855F7]'
                 : isCaution
                 ? 'bg-[#F59E0B] shadow-[0_0_10px_#F59E0B]'
-                : 'bg-[#34D399] shadow-[0_0_10px_#34D399] animate-pulse'
+                : 'bg-[#34D399] shadow-[0_0_10px_#34D399]'
             }`}
           />
           <span className="font-mono-code text-xs font-bold text-[#E9D5FF] tabular-nums truncate">
@@ -103,7 +110,7 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
           </span>
           {isHighWinBestPick ? (
             <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-[#10B981]/30 to-[#06B6D4]/30 border border-[#34D399]/60 font-mono-code text-[10px] font-extrabold text-[#6EE7B7] tracking-wider uppercase whitespace-nowrap shadow-[0_0_10px_rgba(16,185,129,0.3)]">
-              ★ BEST PICK ({builtInStrategies?.alignedCount}/6)
+              ★ BEST PICK ({builtInStrategies?.alignedCount}/{builtInStrategies?.enabledCount ?? builtInStrategies?.totalCount ?? 11})
             </span>
           ) : adaptivePattern ? (
             <span
@@ -120,6 +127,8 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
           className={`px-2.5 py-0.5 rounded-lg font-mono-code text-[10px] font-bold border whitespace-nowrap shrink-0 ${
             isWaitingSync
               ? 'bg-[#9333EA]/20 border-[#C084FC]/40 text-[#E9D5FF]'
+              : isCaution
+              ? 'bg-[#F59E0B]/18 border-[#F59E0B]/50 text-[#FCD34D]'
               : 'bg-[#10B981]/20 border-[#10B981]/50 text-[#6EE7B7] shadow-[0_0_8px_rgba(16,185,129,0.25)]'
           }`}
         >
@@ -133,7 +142,7 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
           data-testid="prediction-decoding-stage"
           className="relative z-10 rounded-2xl bg-[#09080E]/60 border border-[#A855F7]/20 py-10 px-4 text-center space-y-2"
         >
-          <div className="font-display text-lg font-bold tracking-wider text-[#E9D5FF] animate-pulse">
+          <div className="font-display text-lg font-bold tracking-wider text-[#E9D5FF]">
             SYNCING LIVE DRAW...
           </div>
           <div className="text-[11px] font-mono-code text-[#A79EC2]">
@@ -226,9 +235,16 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
                 exit={{ opacity: 0, height: 0 }}
                 className="overflow-hidden"
               >
-                <div className="px-3 py-2 rounded-xl bg-[#F59E0B]/12 border border-[#F59E0B]/35 text-[11px] font-mono-code text-[#FCD34D] flex items-center justify-between gap-2">
+                <div
+                  data-testid="caution-wait-strip"
+                  className="px-3 py-2 rounded-xl bg-[#F59E0B]/12 border border-[#F59E0B]/35 text-[11px] font-mono-code text-[#FCD34D] flex items-center justify-between gap-2"
+                >
                   <span>
-                    {conservativeMode
+                    {builtInStrategies?.waitReason
+                      ? builtInStrategies.waitReason
+                      : hasHighDragonSnapRisk
+                      ? `Dragon Snap Risk: streaks broke ${adaptivePattern?.dragonSnapRiskPct}% (${adaptivePattern?.dragonSnapSamples}R) — wait 1–2 rounds`
+                      : conservativeMode
                       ? 'Shield Active: Market choppy — skip next round'
                       : 'Choppy Pattern: Low edge — wait 1–2 rounds advised'}
                   </span>
@@ -238,16 +254,15 @@ export const PredictionRevealStage: React.FC<PredictionRevealStageProps> = ({
             )}
           </AnimatePresence>
 
-          {/* Compact Footer Strip on Command Desk (zero noise) */}
+          {/* Compact Footer Strip on Command Desk (11 Strategies Only) */}
           {!showDetailedTelemetry && (
             <div className="pt-1 flex items-center justify-between gap-2 text-[10px] font-mono-code text-[#A79EC2] tabular-nums">
               <span className="truncate">
-                {adaptivePattern
-                  ? `Driver: ${adaptivePattern.dominantDriver.replace(/_/g, ' ')}`
-                  : trendPattern?.pattern || 'LIVE ADAPTIVE'}
+                {builtInStrategies?.totalCount ?? 11} Strategies · {builtInStrategies?.alignedCount ?? 0}/{builtInStrategies?.enabledCount ?? 11} Aligned ({builtInStrategies?.regimeLabel || adaptivePattern?.patternLabel || 'LIVE'})
+                {builtInStrategies?.entryGrade ? ` · ${builtInStrategies.entryGrade}` : ''}
               </span>
               <span className="font-bold text-[#34D399] shrink-0">
-                WIN RATE {backtestSummary?.bestUnder2FixRate ?? '--'}%
+                2L {builtInStrategies?.combinedCausalU2Pct ?? '--'}% · L2R {builtInStrategies?.combinedL2RescuePct ?? '--'}%
               </span>
             </div>
           )}

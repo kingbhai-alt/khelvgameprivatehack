@@ -579,14 +579,12 @@ export default function App() {
     setBuiltInStrategies(boost.builtInStrategies ?? nextPredObj.builtInStrategies);
     setMegaEngine(boost.megaEngine ?? nextPredObj.megaEngine);
 
-    const finalPred = boost.boostedPrediction;
-    const finalDigit = boost.boostedDigit;
-    const finalConf = boost.boostedConfidence;
-    const finalPair: [number, number] = boost.boostedPair;
-    const finalRule =
-      finalPred !== nextPredObj.prediction
-        ? `${boost.boostReason}${nextRecovery ? ' | RECOVERY MODE ACTIVE' : ''}`
-        : nextPredObj.rule;
+    // Strict 6 Built-In Strategies ONLY — no self-learning or external engine overrides
+    const finalPred = nextPredObj.prediction;
+    const finalDigit = nextPredObj.singleJackpotDigit;
+    const finalConf = nextPredObj.confidence;
+    const finalPair: [number, number] = nextPredObj.predictedNumbers;
+    const finalRule = nextPredObj.rule;
 
     const updatedRecord = {
       pred: finalPred,
@@ -675,12 +673,12 @@ export default function App() {
     setBuiltInStrategies(boost.builtInStrategies ?? nextPredObj.builtInStrategies);
     setMegaEngine(boost.megaEngine ?? nextPredObj.megaEngine);
 
-    const finalPred = boost.boostedPrediction;
-    const finalDigit = boost.boostedDigit;
-    const finalConf = boost.boostedConfidence;
-    const finalPair: [number, number] = boost.boostedPair;
-    const finalRule =
-      finalPred !== nextPredObj.prediction ? boost.boostReason : nextPredObj.rule;
+    // Strict 6 Built-In Strategies ONLY — no self-learning or external engine overrides
+    const finalPred = nextPredObj.prediction;
+    const finalDigit = nextPredObj.singleJackpotDigit;
+    const finalConf = nextPredObj.confidence;
+    const finalPair: [number, number] = nextPredObj.predictedNumbers;
+    const finalRule = nextPredObj.rule;
 
     const updatedRecord = {
       pred: finalPred,
@@ -1228,14 +1226,12 @@ export default function App() {
               strategyRankings: nextPredObj.backtestSummary?.strategyRankings,
             });
 
-            finalInitialPred = boost.boostedPrediction;
-            finalInitialDigit = boost.boostedDigit;
-            finalInitialConf = boost.boostedConfidence;
-            finalInitialPair = boost.boostedPair;
-            finalInitialRule =
-              finalInitialPred !== nextPredObj.prediction
-                ? boost.boostReason
-                : nextPredObj.rule;
+            // Strict 6 Built-In Strategies ONLY — no self-learning or external engine overrides
+            finalInitialPred = nextPredObj.prediction;
+            finalInitialDigit = nextPredObj.singleJackpotDigit;
+            finalInitialConf = nextPredObj.confidence;
+            finalInitialPair = nextPredObj.predictedNumbers;
+            finalInitialRule = nextPredObj.rule;
             activePatternFeatures = boost.patternFeatures;
             activeBasePred = nextPredObj.prediction;
             activeTrendPatternName = nextPredObj.trendPattern?.pattern || 'NEUTRAL';
@@ -1597,10 +1593,8 @@ export default function App() {
           const quantConsensusWeak =
             fallbackConf < 91 &&
             payload.backtestSummary?.entrySignal !== 'SURESHOT_LOCK';
-          const shouldAdoptAi =
-            aiAgreed ||
-            (lvlNow >= 2 && (insight.confidence ?? 0) >= 94) ||
-            (quantConsensusWeak && (insight.confidence ?? 0) >= 93);
+          // STRICTLY 6 BUILT-IN STRATEGIES ONLY — external AI never overrides live prediction
+          const shouldAdoptAi = false;
 
           if (shouldAdoptAi) {
             const fusedConf = Math.max(fallbackConf, insight.confidence ?? fallbackConf);

@@ -455,9 +455,9 @@ export const CelebrationPopup: React.FC<CelebrationPopupProps> = ({
               prefersReducedMotion
                 ? { opacity: 1 }
                 : isJackpot
-                ? { opacity: 1, scale: [0.78, 1.045, 1], y: 0, rotateX: 0 }
+                ? { opacity: 1, scale: 1, y: 0, rotateX: 0 }
                 : isWin
-                ? { opacity: 1, scale: [0.85, 1.025, 1], y: 0 }
+                ? { opacity: 1, scale: 1, y: 0 }
                 : { opacity: 1, scale: 1, y: 0, x: [0, -10, 9, -6, 4, -2, 0] }
             }
             exit={{ opacity: 0, scale: 0.93, y: -14, transition: { duration: 0.2, ease: 'easeIn' } }}
@@ -503,7 +503,7 @@ export const CelebrationPopup: React.FC<CelebrationPopupProps> = ({
                   initial={prefersReducedMotion ? { opacity: 1 } : { scale: 0.82, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ delay: 0.12, type: 'spring', stiffness: 420, damping: 24 }}
-                  className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold tracking-wider uppercase ${theme.statusPill}`}
+                  className={`px-2.5 py-0.5 rounded-lg border text-[10px] font-bold tracking-wider uppercase ${theme.statusPill}`}
                 >
                   {theme.statusLabel}
                 </motion.span>
@@ -598,9 +598,9 @@ export const CelebrationPopup: React.FC<CelebrationPopupProps> = ({
                     prefersReducedMotion
                       ? { opacity: 1 }
                       : isJackpot
-                      ? { scale: [0.38, 1.12, 1], rotate: 0 }
+                      ? { scale: 1, rotate: 0 }
                       : isWin
-                      ? { scale: [0.48, 1.07, 1], rotate: 0 }
+                      ? { scale: 1, rotate: 0 }
                       : { scale: 1, rotate: 0, opacity: 1 }
                   }
                   transition={

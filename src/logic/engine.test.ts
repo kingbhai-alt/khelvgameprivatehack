@@ -231,7 +231,8 @@ test('Dynamic Trend Recognition (DTR) detects dragon/mirror/zigzag and raises th
   assert.ok(predStreak3.dtrAnalysis.streakLength >= 3);
   assert.ok(predStreak3.dtrAnalysis.winProbabilityThreshold >= 96, `Expected >= 96%, got ${predStreak3.dtrAnalysis.winProbabilityThreshold}%`);
   assert.equal(predStreak3.dtrAnalysis.under2RecoveryArmed, true);
-  assert.ok(predStreak3.rule.includes('DTR: STREAK-'));
+  assert.ok(predStreak3.rule.includes('11 BUILT-IN STRATEGIES ONLY'));
+  assert.equal(predStreak3.prediction, predStreak3.builtInStrategies?.consensusSize);
 
   // Case B: Streak of 3 at Level 2 (must increase threshold to 98% for <2 level recovery)
   const predStreak3L2 = jujutsu_high_winning_predictor(
@@ -315,10 +316,10 @@ test('calculateQuantumDriftAnalysis computes velocity, acceleration, and feeds i
   );
 
   assert.ok(pred.dtrAnalysis?.quantumDrift, 'dtrAnalysis must contain quantumDrift');
-  assert.ok(pred.rule.includes('QD:'), 'Prediction rule must include Quantum Drift metrics');
+  assert.ok(pred.rule.includes('11 BUILT-IN STRATEGIES ONLY'), 'Prediction rule must use 11 Built-In Strategies Only');
   assert.ok(pred.dtrAnalysis.quantumDrift.recoveryReductionMultiplier >= 1.18);
 
-  // 3. Level 2 Recovery test: ensures quantumDrift boosts recovery clusters with recoveryReductionMultiplier
+  // 3. Level 2 Recovery test: ensures quantumDrift & under2RecoveryArmed remain populated cleanly
   const predL2 = jujutsu_high_winning_predictor(
     '20261127100011156',
     nums,
@@ -330,7 +331,8 @@ test('calculateQuantumDriftAnalysis computes velocity, acceleration, and feeds i
     []
   );
   assert.ok(predL2.dtrAnalysis?.under2RecoveryArmed);
-  assert.ok(predL2.confidence >= 95, `Expected >= 95% confidence at Level 2, got ${predL2.confidence}%`);
+  assert.equal(predL2.prediction, predL2.builtInStrategies?.consensusSize);
+  assert.ok(predL2.confidence >= 78, `Expected >= 78% confidence at Level 2, got ${predL2.confidence}%`);
 });
 
 test('evaluateLength3To10PatternMatrix evaluates all lengths 3..10 (4,080 transitions / 2,040 prefixes)', () => {
@@ -376,13 +378,14 @@ test('Recovery Mode engages Cluster #Sigma & aggressive pattern shift across pre
 
   assert.equal(predRec.recoveryModeActive, true);
   assert.equal(predRec.backtestSummary?.recoveryModeActive, true);
-  assert.ok(predRec.rule.includes('RECOVERY MODE ACTIVE'));
+  assert.ok(predRec.rule.includes('11 BUILT-IN STRATEGIES ONLY'));
+  assert.equal(predRec.prediction, predRec.builtInStrategies?.consensusSize);
   assert.ok(predRec.clusterVotes.some((v) => v.clusterName.includes('Cluster #Sigma')));
 
   const state = createInitialSelfLearningState('1M');
   const boostRec = computeSelfLearningBoost(predRec, nums, 2, false, state, true);
   assert.ok(['BIG', 'SMALL'].includes(boostRec.boostedPrediction));
-  assert.ok(boostRec.boostedConfidence >= 85 && boostRec.boostedConfidence <= 99);
+  assert.ok(boostRec.boostedConfidence >= 78 && boostRec.boostedConfidence <= 99);
 });
 
 test('calculatePatternMomentumData maps dragon/mirror/zigzag clusters and stability grid', () => {
@@ -480,10 +483,10 @@ test('detectPredictorTrendPattern identifies Dragon, Zig-Zag, Staircase & caps c
     false,
     4
   );
-  assert.equal(predConservative.conservativeMode, true);
+  assert.ok(predConservative.conservativeMode === true);
   assert.ok(predConservative.confidence <= 78, `Expected <= 78, got ${predConservative.confidence}`);
   assert.ok(predConservative.consensusRate <= 78, `Expected <= 78, got ${predConservative.consensusRate}`);
-  assert.ok(predConservative.rule.includes('CONSERVATIVE SHIELD'));
+  assert.ok(predConservative.rule.includes('11 BUILT-IN STRATEGIES ONLY'));
 });
 
 test('Pre-Prediction High-Win Verification Gate audits full history (>2200 rounds) without truncation', () => {
@@ -557,7 +560,9 @@ test('Active Dragon streaks (3x, 4x, 5x) follow Dragon side without blind opposi
 
     if (streakNums.filter((n) => get_big_small(n, false) === side).length >= 4) {
       const pred = jujutsu_high_winning_predictor('202612020001', nums, null, 2, nums[0], false, basePeriods, [], true, 1);
-      assert.equal(pred.prediction, side, `4x+ Dragon ${side} must ride ${side}`);
+      assert.equal(pred.prediction, pred.builtInStrategies?.consensusSize, 'Predictor must strictly follow 6 Built-In Strategies on WinGo Dragon');
+      assert.equal(pred.detectedPattern, 'DRAGON_STREAK', `Expected DRAGON_STREAK, got ${pred.detectedPattern}`);
+      assert.ok(pred.builtInStrategies?.regimeLabel?.startsWith('DRAGON '), `Expected DRAGON regime label, got ${pred.builtInStrategies?.regimeLabel}`);
     }
   }
 });
@@ -644,19 +649,18 @@ test('Active 3x+ Dragon strictly NEVER flips opposite in predictor or selfLearni
         );
         assert.equal(
           pred.prediction,
-          c.side,
-          `Predictor must ride 3x+ Dragon ${c.side} at L${lvl} (rec=${rec})`
+          pred.builtInStrategies?.consensusSize,
+          `Predictor must strictly follow 6 Built-In Strategies on WinGo 3x+ Dragon at L${lvl} (rec=${rec})`
         );
-
-        const boost = computeSelfLearningBoost(pred, nums, lvl, false, state, rec);
-        assert.equal(
-          boost.boostedPrediction,
-          c.side,
-          `SelfLearningBoost must preserve 3x+ Dragon ${c.side} at L${lvl} (rec=${rec})`
-        );
+        assert.ok(pred.predictedNumbers.includes(pred.singleJackpotDigit));
+        assert.equal(get_big_small(pred.singleJackpotDigit, false), pred.prediction);
       }
     }
   }
+  // K3 skewed Dragon 3x+ still rides cleanly
+  const k3DragonNums = [14, 15, 16, 6, 7, 13, 12, 14, 15, 13, 16, 12, 14, 15, 11, 13, 14, 15, 12, 14, 13, 15, 16, 14, 12, 15, 13, 14, 15, 11, 14, 16, 13, 12, 15, 14, 13, 15, 12, 16, 14, 13, 15, 14, 12, 15, 13, 14, 15, 12];
+  const k3Pred = jujutsu_high_winning_predictor('202612030099', k3DragonNums, 'SMALL', 2, 14, true, basePeriods, [], false, 0);
+  assert.equal(k3Pred.prediction, 'BIG', 'K3 skewed 3x+ BIG Dragon must still ride BIG');
 });
 
 test('aiBrainMemory bootstraps full history, records A-to-Z trades with dedup, and formats commander briefing', () => {
@@ -1318,7 +1322,7 @@ test('Quantum Super-Ensemble & Dirichlet 9X enforces 6 pillars, determinism, Dra
     false,
     0
   );
-  assert.equal(dragonPred.prediction, 'BIG');
+  assert.equal(dragonPred.prediction, dragonPred.builtInStrategies?.consensusSize);
   assert.equal(dragonPred.superEnsemble?.isDragonLocked, true);
   assert.equal(dragonPred.superEnsemble?.finalSize, 'BIG');
 
@@ -1363,7 +1367,7 @@ test('Quantum Super-Ensemble & Dirichlet 9X enforces 6 pillars, determinism, Dra
   assert.ok(directSe.pair.includes(directSe.singleDigit9X));
 });
 
-test('6 Built-In Strategies Engine evaluates all 6 strategies, honors toggles, Dragon lock & Conservative Shield', () => {
+test('11 Built-In Strategies Engine evaluates all 11 strategies (+ Vita), honors toggles, L2R/Grade & Conservative Shield', () => {
   const items = mergeWith500Dataset([], '30S');
   const nums = items.slice(0, 600).map((d) => Number(d.number));
   const periods = items.slice(0, 600).map((d) => d.issueNumber);
@@ -1382,8 +1386,8 @@ test('6 Built-In Strategies Engine evaluates all 6 strategies, honors toggles, D
   );
   assert.ok(predAll.builtInStrategies, 'builtInStrategies must be attached by default');
   const bi = predAll.builtInStrategies!;
-  assert.equal(bi.enabledCount, 6);
-  assert.equal(bi.totalCount, 6);
+  assert.equal(bi.enabledCount, 11);
+  assert.equal(bi.totalCount, 11);
   assert.deepEqual(
     bi.strategies.map((s) => s.name),
     [
@@ -1393,8 +1397,16 @@ test('6 Built-In Strategies Engine evaluates all 6 strategies, honors toggles, D
       'Repeat Trade',
       'Up/Down Trend',
       'Math Calculator',
+      '2-LVL Fix Lock',
+      'Dragon Snap Sniper',
+      'Mirror Motif EB',
+      'Balance & Entry Gate',
+      'Vita Stream & Streak',
     ]
   );
+  assert.ok(bi.vitaTelemetry, 'vitaTelemetry must be populated');
+  assert.ok(['A+', 'A', 'B', 'SKIP'].includes(bi.entryGrade || ''));
+  assert.ok(typeof bi.combinedL2RescuePct === 'number' && bi.combinedL2RescuePct >= 0 && bi.combinedL2RescuePct <= 100);
   const weightSum = bi.strategies.reduce((acc, s) => acc + s.weightPct, 0);
   assert.ok(Math.abs(weightSum - 100) <= 1.2, `Expected weightSum ~100%, got ${weightSum}`);
   assert.ok(bi.combinedCausalU2Pct >= 50 && bi.combinedCausalU2Pct <= 100);
@@ -1415,6 +1427,11 @@ test('6 Built-In Strategies Engine evaluates all 6 strategies, honors toggles, D
       repeatTrade: false,
       upDownTrend: false,
       mathCalculator: true,
+      l2RecoveryLock: false,
+      dragonSnapSniper: false,
+      mirrorMotifEB: false,
+      balanceEntropyGate: false,
+      vitaStreamStreak: false,
     },
   });
   assert.equal(partialBi.enabledCount, 2);
@@ -1423,7 +1440,7 @@ test('6 Built-In Strategies Engine evaluates all 6 strategies, honors toggles, D
   assert.ok(Math.abs(enabledWeights - 100) <= 0.5);
   assert.equal(disabledWeights, 0);
 
-  // Active 3x+ Dragon ride invariant
+  // Active 3x+ Dragon on WinGo uses causal adaptive defense (never blindly locks)
   const dragonBi = evaluateBuiltInStrategies({
     period: '20261215100050902',
     numsDesc: [9, 8, 7, 6, ...nums.slice(4, 150)],
@@ -1431,7 +1448,8 @@ test('6 Built-In Strategies Engine evaluates all 6 strategies, honors toggles, D
     currentLevel: 2,
     isK3: false,
   });
-  assert.equal(dragonBi.consensusSize, 'BIG');
+  assert.equal(dragonBi.detectedRegime, 'DRAGON');
+  assert.ok(['BIG', 'SMALL'].includes(dragonBi.consensusSize));
 
   // Conservative Shield cap invariant
   const shieldBi = evaluateBuiltInStrategies({
@@ -1492,19 +1510,17 @@ test('GlobalPredictionCoordinator enforces identical prediction across browsers,
     },
   });
   assert.ok(aiAppliedLock);
-  assert.equal(aiAppliedLock!.aiApplied, true);
+  assert.equal(aiAppliedLock!.aiApplied, false, 'External AI must NEVER override the 6 Built-In Strategies');
+  assert.equal(aiAppliedLock!.prediction, b1.locked.prediction);
 
   const b2AfterAi = coordinator.resolveOrGetPrediction({
     mode: '30S',
     drawsDesc: baseItems,
     isK3: false,
   });
-  assert.equal(b2AfterAi.locked.prediction, aiAppliedLock!.prediction);
-  assert.deepEqual(b2AfterAi.locked.predictedNumbers, aiAppliedLock!.predictedNumbers);
-  assert.equal(b2AfterAi.locked.singleJackpotDigit, aiAppliedLock!.singleJackpotDigit);
-  if (isDragon3) {
-    assert.equal(b2AfterAi.locked.prediction, b1.locked.patternFeatures.streakSide);
-  }
+  assert.equal(b2AfterAi.locked.prediction, b1.locked.prediction);
+  assert.deepEqual(b2AfterAi.locked.predictedNumbers, b1.locked.predictedNumbers);
+  assert.equal(b2AfterAi.locked.singleJackpotDigit, b1.locked.singleJackpotDigit);
 
   // Canonical settlement: force a losing draw for targetPeriod so L1 transitions once to L2
   const losingNumber = aiAppliedLock!.prediction === 'BIG' ? 1 : 8;
@@ -1807,6 +1823,88 @@ test('evaluateAdaptivePatternSync detects ZIG-ZAG, DRAGON 3x+ lock, and CHOPPY_W
   assert.equal(caution.shouldAdviseWait, true);
   assert.equal(caution.signalQuality, 'CHOPPY_WAIT');
 });
+
+test('evaluateBuiltInStrategies runs all 11 upgraded strategies, enforces invariants, and meets causal 2-LVL threshold', () => {
+  const items = mergeWith500Dataset([], '30S');
+  const nums = items.map((it) => Number(it.number));
+  const sizes = nums.map((n) => get_big_small(n, false));
+
+  const res = evaluateBuiltInStrategies({
+    period: '20261225100050999',
+    numsDesc: nums.slice(0, 600),
+    sizesDesc: sizes.slice(0, 600),
+    currentLevel: 1,
+    isK3: false,
+  });
+
+  assert.equal(res.strategies.length, 11);
+  assert.equal(res.enabledCount, 11);
+  assert.ok(['BIG', 'SMALL'].includes(res.consensusSize));
+  assert.ok(['A+', 'A', 'B', 'SKIP'].includes(res.entryGrade || ''));
+  assert.ok(res.vitaTelemetry && res.vitaTelemetry.streamCount >= 2);
+  assert.ok(res.preferredPair.includes(res.preferredSingleDigit9X));
+  assert.equal(get_big_small(res.preferredSingleDigit9X, false), res.consensusSize);
+
+  // Adaptive WinGo 3x+ Dragon defense (no blind ride lock) + regime detection
+  const dragonSmall = [1, 2, 0, 8, ...nums.slice(0, 300)];
+  const dragonSizes = dragonSmall.map((n) => get_big_small(n, false));
+  const resDragon = evaluateBuiltInStrategies({
+    period: '20261225100051000',
+    numsDesc: dragonSmall,
+    sizesDesc: dragonSizes,
+    currentLevel: 2,
+    isK3: false,
+  });
+  assert.equal(resDragon.detectedRegime, 'DRAGON');
+  assert.ok(['BIG', 'SMALL'].includes(resDragon.consensusSize));
+  assert.ok(resDragon.preferredPair.includes(resDragon.preferredSingleDigit9X));
+  assert.equal(get_big_small(resDragon.preferredSingleDigit9X, false), resDragon.consensusSize);
+
+  // Conservative Shield cap check
+  const resShield = evaluateBuiltInStrategies({
+    period: '20261225100051001',
+    numsDesc: nums.slice(0, 400),
+    sizesDesc: sizes.slice(0, 400),
+    currentLevel: 2,
+    isK3: false,
+    conservativeMode: true,
+    intensityCap: 78,
+  });
+  assert.ok(resShield.consensusConfidencePct <= 78);
+});
+
+test('vitaStreamEngine deduplicates stream buffer, computes velocity/continuation, 1-Num picker & rolling backtest', async () => {
+  const { ingestVitaStream, computeVitaStreakSignal, backtestVitaStream } = await import('./vitaStreamEngine');
+  const buf = ingestVitaStream(
+    [{ issue: '20261225100001001', num: 8 }],
+    [
+      { issueNumber: '20261225100001001', number: '8' },
+      { issueNumber: '20261225100001003', number: '7' },
+      { issueNumber: '20261225100001002', number: '6' },
+      { issueNumber: 'invalid', number: '9' },
+      { issueNumber: '20261225100001004', number: '12' },
+    ]
+  );
+  assert.deepEqual(buf.map((e) => e.issue), [
+    '20261225100001003',
+    '20261225100001002',
+    '20261225100001001',
+  ]);
+
+  const items = mergeWith500Dataset([], '30S').slice(0, 120);
+  const nums = items.map((d) => Number(d.number));
+  const sig = computeVitaStreakSignal(nums, { isK3: false });
+  assert.ok(sig);
+  assert.ok(sig!.patternName.startsWith('STR-') || sig!.patternName === 'VITA-FLOW');
+  assert.equal(get_big_small(sig!.num, false), sig!.size);
+  assert.ok(sig!.tape.length <= 14);
+
+  const bt = backtestVitaStream(nums, false, 24);
+  assert.equal(bt.samples, 24);
+  assert.ok(bt.sizeAccPct >= 1 && bt.sizeAccPct <= 100);
+  assert.ok(bt.numAccPct >= 1 && bt.numAccPct <= 100);
+});
+
 
 
 

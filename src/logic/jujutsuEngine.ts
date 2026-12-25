@@ -1874,155 +1874,42 @@ export function jujutsu_high_winning_predictor(
     intensityCap: trendPattern.intensityCap,
   });
 
-  let powerPrediction: PredictionResult = finalPrediction;
-  let powerPair: [number, number] = finalPair;
-  let powerDigit: number = singleJackpotDigit;
-  let powerConfidence: number = baseFinalConfidence;
-
-  // Adaptive Pattern-Sync eliminates phase-lag & balances CHOP_FADE / MR-12 / MR-50 / MOMENTUM
+  // =========================================================================
+  // 100% PURE 6 BUILT-IN STRATEGIES ONLY (No other engine overrides)
+  // =========================================================================
   const adaptivePattern = evaluateAdaptivePatternSync(sizes, {
-    preserveDragon3: true,
+    preserveDragon3: isK3,
     consecutiveLosses,
   });
 
-  if (dtrAnalysis.streakLength >= 3) {
-    powerPrediction = sizes[0] || finalPrediction;
-    powerPair =
-      builtInStrategies.consensusSize === powerPrediction
-        ? builtInStrategies.preferredPair
-        : megaEngine.finalSize === powerPrediction && megaEngine.alignedAlgosCount >= 11
-        ? megaEngine.pair
-        : superEnsemble.finalSize === powerPrediction
-        ? superEnsemble.pair
-        : finalPair;
-    powerDigit = powerPair.includes(builtInStrategies.preferredSingleDigit9X)
-      ? builtInStrategies.preferredSingleDigit9X
-      : powerPair.includes(megaEngine.singleDigit9X)
-      ? megaEngine.singleDigit9X
-      : powerPair.includes(superEnsemble.singleDigit9X)
-      ? superEnsemble.singleDigit9X
-      : powerPair.includes(singleJackpotDigit)
-      ? singleJackpotDigit
-      : powerPair[0];
-  } else if (
-    builtInStrategies.enabledCount >= 3 &&
-    builtInStrategies.alignedCount >= Math.min(4, builtInStrategies.enabledCount - 1) &&
-    (builtInStrategies.consensusSize === superEnsemble.finalSize ||
-      builtInStrategies.consensusSize === twelveCore.consensusDirection ||
-      builtInStrategies.consensusSize === adaptivePattern.side)
-  ) {
-    // 6 BUILT-IN STRATEGIES ULTRA HIGH-WIN CONVERGENCE (Best-Pick Confluence)
-    powerPrediction = builtInStrategies.consensusSize;
-    powerPair = builtInStrategies.preferredPair;
-    powerDigit = builtInStrategies.preferredSingleDigit9X;
-    powerConfidence = Math.max(
-      baseFinalConfidence,
-      builtInStrategies.consensusConfidencePct,
-      superEnsemble.confidencePct
-    );
-  } else if (
-    !trendPattern.conservativeMode &&
-    adaptivePattern.signalQuality === 'STRONG' &&
-    consensusMarginRatio < 0.28
-  ) {
-    // Prefer fast zero-lag rolling-accuracy consensus when noisy multi-layer clusters split
-    powerPrediction = adaptivePattern.side;
-    const syncedPns = computePrivateNumberServerSignal({
-      period: String(period_number),
-      numsDesc: rawInts,
-      sizesDesc: sizes,
-      mode: isK3 ? 'K3_1M' : '1M',
-      isK3,
-      forcedDirection: powerPrediction,
-    });
-    powerPair =
-      builtInStrategies.consensusSize === powerPrediction
-        ? builtInStrategies.preferredPair
-        : syncedPns.pair;
-    powerDigit = powerPair.includes(builtInStrategies.preferredSingleDigit9X)
-      ? builtInStrategies.preferredSingleDigit9X
-      : powerPair.includes(syncedPns.singleDigit9X)
-      ? syncedPns.singleDigit9X
-      : powerPair[0];
-    powerConfidence = trendPattern.conservativeMode
-      ? Math.min(trendPattern.intensityCap, baseFinalConfidence)
-      : Math.max(baseFinalConfidence, Math.min(97, 88 + Math.round(Math.abs(adaptivePattern.edgePct))));
-  } else if (
-    !trendPattern.conservativeMode &&
-    megaEngine.alignedAlgosCount >= 12 &&
-    superEnsemble.finalSize === megaEngine.finalSize &&
-    megaEngine.finalSize === adaptivePattern.side &&
-    Math.abs(megaEngine.bigPosteriorPct - megaEngine.smallPosteriorPct) >= 16
-  ) {
-    powerPrediction = megaEngine.finalSize;
-    powerPair = megaEngine.pair;
-    powerDigit = megaEngine.singleDigit9X;
-    powerConfidence = Math.max(baseFinalConfidence, superEnsemble.confidencePct, megaEngine.confidencePct);
-  } else if (
-    !trendPattern.conservativeMode &&
-    superEnsemble.alignedPillars >= 5 &&
-    superEnsemble.finalSize === adaptivePattern.side &&
-    Math.abs(superEnsemble.bigPosteriorPct - superEnsemble.smallPosteriorPct) >= 24
-  ) {
-    powerPrediction = superEnsemble.finalSize;
-    powerPair = superEnsemble.pair;
-    powerDigit = superEnsemble.singleDigit9X;
-    powerConfidence = Math.max(baseFinalConfidence, superEnsemble.confidencePct);
-  } else if (superEnsemble.finalSize === finalPrediction) {
-    powerPair =
-      builtInStrategies.consensusSize === finalPrediction && builtInStrategies.alignedCount >= 3
-        ? builtInStrategies.preferredPair
-        : megaEngine.finalSize === finalPrediction && megaEngine.alignedAlgosCount >= 11
-        ? megaEngine.pair
-        : superEnsemble.pair;
-    powerDigit = powerPair.includes(builtInStrategies.preferredSingleDigit9X)
-      ? builtInStrategies.preferredSingleDigit9X
-      : powerPair.includes(megaEngine.singleDigit9X)
-      ? megaEngine.singleDigit9X
-      : powerPair.includes(superEnsemble.singleDigit9X)
-      ? superEnsemble.singleDigit9X
-      : powerPair[0];
-    powerConfidence = trendPattern.conservativeMode
-      ? Math.min(trendPattern.intensityCap, Math.max(baseFinalConfidence, superEnsemble.confidencePct))
-      : Math.max(baseFinalConfidence, superEnsemble.confidencePct);
-  } else {
-    // Default non-dragon tiebreak to zero-lag Adaptive Pattern-Sync or Built-In champion
-    powerPrediction =
-      builtInStrategies.combinedCausalU2Pct >= 84 && builtInStrategies.alignedCount >= 3
-        ? builtInStrategies.consensusSize
-        : adaptivePattern.side;
-    const syncedPns = computePrivateNumberServerSignal({
-      period: String(period_number),
-      numsDesc: rawInts,
-      sizesDesc: sizes,
-      mode: isK3 ? 'K3_1M' : '1M',
-      isK3,
-      forcedDirection: powerPrediction,
-    });
-    powerPair =
-      builtInStrategies.consensusSize === powerPrediction
-        ? builtInStrategies.preferredPair
-        : syncedPns.pair;
-    powerDigit = powerPair.includes(builtInStrategies.preferredSingleDigit9X)
-      ? builtInStrategies.preferredSingleDigit9X
-      : powerPair.includes(syncedPns.singleDigit9X)
-      ? syncedPns.singleDigit9X
-      : powerPair[0];
-    powerConfidence = Math.max(baseFinalConfidence, builtInStrategies.consensusConfidencePct);
-  }
+  const powerPrediction: PredictionResult = builtInStrategies.consensusSize;
+  const powerPair: [number, number] = builtInStrategies.preferredPair;
+  const powerDigit: number = builtInStrategies.preferredSingleDigit9X;
+  const powerConfidence: number = trendPattern.conservativeMode
+    ? Math.min(trendPattern.intensityCap, builtInStrategies.consensusConfidencePct)
+    : builtInStrategies.consensusConfidencePct;
+
+  const syncedRule = `11 BUILT-IN STRATEGIES ONLY · ${builtInStrategies.summaryLabel}`;
 
   return {
     prediction: powerPrediction,
     predictedDigit: powerDigit,
     singleJackpotDigit: powerDigit,
-    singleJackpotConfidence,
+    singleJackpotConfidence: powerConfidence,
     predictedNumbers: powerPair,
     confidence: powerConfidence,
-    rule: `${rule} | ${adaptivePattern.reason} | ${superEnsemble.entryBadge} (${superEnsemble.alignedPillars}/6) | ${builtInStrategies.enabledCount}/6 BI | 2.09M+2.04M (${megaEngine.alignedAlgosCount}/16)`,
+    rule: syncedRule,
     clusterVotes: votes,
-    consensusRate,
+    consensusRate: powerConfidence,
     currentLevel,
-    detectedPattern,
+    detectedPattern:
+      builtInStrategies.detectedRegime === 'DRAGON'
+        ? 'DRAGON_STREAK'
+        : builtInStrategies.detectedRegime === 'LONG_MIRROR'
+        ? 'MIRROR_PALINDROME'
+        : builtInStrategies.detectedRegime === 'ZIGZAG'
+        ? 'ZIGZAG_ALTERNATION'
+        : detectedPattern,
     trendPattern,
     conservativeMode: trendPattern.conservativeMode,
     userCalcDetail,
@@ -2033,7 +1920,13 @@ export function jujutsu_high_winning_predictor(
     recoveryModeActive: effectiveRecovery,
     highWinVerification: backtestSummary.highWinVerification,
     twelveCore,
-    adaptivePattern,
+    adaptivePattern: {
+      ...adaptivePattern,
+      side: powerPrediction,
+      patternLabel: builtInStrategies.regimeLabel || adaptivePattern.patternLabel,
+      shouldAdviseWait: Boolean(builtInStrategies.shouldAdviseWait || adaptivePattern.shouldAdviseWait),
+      reason: builtInStrategies.waitReason || builtInStrategies.bestPickReason || adaptivePattern.reason,
+    },
     privateNumberServer,
     superEnsemble,
     builtInStrategies,

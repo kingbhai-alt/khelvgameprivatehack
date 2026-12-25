@@ -149,10 +149,10 @@
     "createdAt": 1798126313643,
     "expiresAt": 1800717881000,
     "boundDeviceId": "DEV-26D2-8AB7-826D-D9B1",
-    "boundHardwareSig": null,
+    "boundHardwareSig": "HWSIG-97548D7E8C336049C1BDF206",
     "targetDeviceId": "DEV-26D2-8AB7-826D-D9B1",
     "firstActivatedAt": 1798126313643,
-    "lastSeenAt": 1798126655009,
+    "lastSeenAt": 1798185898807,
     "isRevoked": false
   }
 ]
