@@ -1905,8 +1905,93 @@ test('vitaStreamEngine deduplicates stream buffer, computes velocity/continuatio
   assert.ok(bt.numAccPct >= 1 && bt.numAccPct <= 100);
 });
 
+test('k3DedicatedEngine decodes 3-dice premium & selects single highest-prob market', async () => {
+  const {
+    parseK3Dice,
+    getK3Size,
+    getK3Parity,
+    evaluateK3DedicatedEngine,
+  } = await import('./k3DedicatedEngine');
 
+  assert.deepEqual(parseK3Dice('653'), [6, 5, 3]);
+  assert.equal(parseK3Dice('invalid'), null);
+  assert.equal(getK3Size(3), 'SMALL');
+  assert.equal(getK3Size(10), 'SMALL');
+  assert.equal(getK3Size(11), 'BIG');
+  assert.equal(getK3Size(18), 'BIG');
+  assert.equal(getK3Parity(10), 'EVEN');
+  assert.equal(getK3Parity(11), 'ODD');
 
+  // Strongly EVEN-biased live K3 3-dice stream (mixed Big/Small sums)
+  const evenDraws = Array.from({ length: 60 }, (_, idx) => {
+    const prem = idx % 2 === 0 ? '644' : '224'; // sums 14 (BIG EVEN) and 8 (SMALL EVEN)
+    const sum = idx % 2 === 0 ? 14 : 8;
+    return {
+      issueNumber: String(202612311000n + BigInt(60 - idx)),
+      number: String(sum),
+      sum,
+      premium: prem,
+    };
+  });
 
+  const k3EvenRes = evaluateK3DedicatedEngine('202612311061', evenDraws);
+  assert.equal(k3EvenRes.market, 'PARITY');
+  assert.equal(k3EvenRes.pick, 'EVEN');
+  assert.ok(k3EvenRes.confidencePct >= 60);
+  assert.ok(k3EvenRes.isLiveFeedOnly);
+  assert.ok(k3EvenRes.topSums.length === 4);
+  assert.ok(k3EvenRes.topSums.every((s) => s.sum >= 3 && s.sum <= 18));
+  assert.ok(k3EvenRes.topSums.every((s) => s.parity === 'EVEN'));
 
+  // Strongly BIG-dragon K3 3-dice stream (mixed Even/Odd sums)
+  const bigDraws = Array.from({ length: 60 }, (_, idx) => {
+    const prem = idx % 2 === 0 ? '653' : '562'; // sums 14 (BIG EVEN) and 13 (BIG ODD)
+    const sum = idx % 2 === 0 ? 14 : 13;
+    return {
+      issueNumber: String(202612312000n + BigInt(60 - idx)),
+      number: String(sum),
+      sum,
+      premium: prem,
+    };
+  });
 
+  const k3BigRes = evaluateK3DedicatedEngine('202612312061', bigDraws);
+  assert.equal(k3BigRes.market, 'SIZE');
+  assert.equal(k3BigRes.pick, 'BIG');
+  assert.ok(k3BigRes.confidencePct >= 60);
+  assert.ok(k3BigRes.topSums.every((s) => s.size === 'BIG'));
+
+  // Regression: 2 EVEN dice + 1 ODD die (e.g. 4,4,1 = sum 9, 6,2,3 = sum 11) MUST be treated as ODD!
+  const twoEvenOneOddDraws = Array.from({ length: 50 }, (_, idx) => {
+    const prem = idx % 2 === 0 ? '441' : '623'; // sums 9 (ODD) and 11 (ODD) despite 2/3 even faces
+    const sum = idx % 2 === 0 ? 9 : 11;
+    return {
+      issueNumber: String(202612313000n + BigInt(50 - idx)),
+      number: String(sum),
+      sum,
+      premium: prem,
+    };
+  });
+  const oddTrapRes = evaluateK3DedicatedEngine('202612313051', twoEvenOneOddDraws);
+  assert.equal(oddTrapRes.dice.parityFromDiceBias, 'ODD');
+  assert.equal(oddTrapRes.parityEval.pick, 'ODD');
+  const diceModelOdd = oddTrapRes.parityEval.models.find((m) => m.id === 'k3_dice');
+  assert.equal(diceModelOdd?.pick, 'ODD');
+
+  // Regression: 1 EVEN die + 2 ODD dice (e.g. 2,3,5 = sum 10, 4,1,3 = sum 8) MUST be treated as EVEN!
+  const oneEvenTwoOddDraws = Array.from({ length: 50 }, (_, idx) => {
+    const prem = idx % 2 === 0 ? '235' : '413'; // sums 10 (EVEN) and 8 (EVEN) despite 2/3 odd faces
+    const sum = idx % 2 === 0 ? 10 : 8;
+    return {
+      issueNumber: String(202612314000n + BigInt(50 - idx)),
+      number: String(sum),
+      sum,
+      premium: prem,
+    };
+  });
+  const evenTrapRes = evaluateK3DedicatedEngine('202612314051', oneEvenTwoOddDraws);
+  assert.equal(evenTrapRes.dice.parityFromDiceBias, 'EVEN');
+  assert.equal(evenTrapRes.parityEval.pick, 'EVEN');
+  const diceModelEven = evenTrapRes.parityEval.models.find((m) => m.id === 'k3_dice');
+  assert.equal(diceModelEven?.pick, 'EVEN');
+});

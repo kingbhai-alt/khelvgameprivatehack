@@ -31,6 +31,8 @@ import { BrandLogo } from './BrandLogo';
 import { GeminiLiveInsight, ServerAiStatus } from '../services/aiService';
 import { SelfLearningState } from '../logic/aiSelfLearningEngine';
 import { LicenseSession } from '../services/licenseService';
+import { K3DedicatedPanel } from './K3DedicatedPanel';
+import { K3DedicatedAnalysis } from '../logic/k3DedicatedEngine';
 import { evaluateAdaptivePatternSync } from '../logic/adaptivePatternSync';
 import { PredictionRevealStage } from './PredictionRevealStage';
 import { BuiltInStrategiesCard } from './BuiltInStrategiesCard';
@@ -93,6 +95,7 @@ interface JujutsuTerminalProps {
   privateNumberServer?: PrivateNumberServerSignal | null;
   licenseSession?: LicenseSession | null;
   onLockPanel?: () => void;
+  k3Analysis?: K3DedicatedAnalysis;
 }
 
 export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
@@ -134,6 +137,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
   privateNumberServer = null,
   licenseSession = null,
   onLockPanel,
+  k3Analysis,
 }) => {
   // Legacy D3 heatmap widgets preserved in codebase without deletions, hidden from active UI
   const SHOW_LEGACY_HEATMAPS = false;
@@ -230,7 +234,10 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
 
   const filteredHistory = useMemo(() => {
     const q = historySearch.trim().toLowerCase();
-    return historyWithPnl.filter((row) => {
+    const seen = new Set<string>();
+    const deduped = historyWithPnl.filter((row) => {
+      if (!row.period || seen.has(row.period)) return false;
+      seen.add(row.period);
       if (historyFilter === 'WIN' && row.outcome !== 'WIN' && row.outcome !== 'JACKPOT') return false;
       if (historyFilter === 'JACKPOT' && row.outcome !== 'JACKPOT') return false;
       if (historyFilter === 'LOSS' && row.outcome !== 'LOSS') return false;
@@ -238,11 +245,22 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
         return (
           row.period.toLowerCase().includes(q) ||
           String(row.number).includes(q) ||
-          row.pred.toLowerCase().includes(q)
+          row.pred.toLowerCase().includes(q) ||
+          (row.k3Pick || '').toLowerCase().includes(q)
         );
       }
       return true;
     });
+    deduped.sort((a, b) => {
+      try {
+        const ba = BigInt(a.period.replace(/\D/g, '') || '0');
+        const bb = BigInt(b.period.replace(/\D/g, '') || '0');
+        return bb > ba ? 1 : bb < ba ? -1 : 0;
+      } catch {
+        return b.period.localeCompare(a.period);
+      }
+    });
+    return deduped;
   }, [historyWithPnl, historyFilter, historySearch]);
 
   const filteredOfficialDraws = useMemo(() => {
@@ -332,9 +350,8 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
     (Boolean(serverAiStatus?.gpt61Configured) &&
       (serverAiStatus?.gpt61CallsSucceeded ?? 0) > 0 &&
       !serverAiStatus?.gpt61LastError);
-  const activeCommanderTag = '11 STRATEGIES ONLY';
-
-  const activeBreadcrumbLabel = '11-Strategy Desk';
+  const activeCommanderTag = isK3 ? 'K3 DUAL-MARKET ENGINE' : '11 STRATEGIES ONLY';
+  const activeBreadcrumbLabel = isK3 ? 'K3 Dual-Market Desk' : '11-Strategy Desk';
 
   const handleToggleRecovery = onToggleRecoveryMode
     ? () => {
@@ -653,6 +670,7 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   superEnsemble={superEnsemble}
                   adaptivePattern={liveAdaptivePattern}
                   builtInStrategies={builtInStrategies}
+                  k3Analysis={isK3 ? k3Analysis : undefined}
                 />
 
                 {/* Clean 4-Tile Live KPI Strip */}
@@ -728,11 +746,20 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   </div>
                 )}
 
-                {/* Compact 11-Strategy Mode Notice */}
+                {/* Compact Engine Source Notice */}
                 <div className="py-2.5 px-4 rounded-2xl bg-[#13101E]/85 border border-[#10B981]/25 text-[11px] font-mono-code text-[#A79EC2] flex items-center justify-between gap-2">
-                  <span>Source: <strong className="text-[#34D399]">11 Built-In Strategies + Vita</strong></span>
+                  <span>
+                    Source:{' '}
+                    <strong className="text-[#34D399]">
+                      {isK3 ? 'Dedicated K3 Dual-Market' : '11 Built-In Strategies + Vita'}
+                    </strong>
+                  </span>
                   <span className="text-[#E9D5FF] font-bold shrink-0">
-                    {builtInStrategies?.enabledCount ?? 11}/{builtInStrategies?.totalCount ?? 11} ON{builtInStrategies?.entryGrade ? ` · ${builtInStrategies.entryGrade}` : ''}
+                    {isK3
+                      ? k3Analysis
+                        ? `${k3Analysis.isLiveFeedOnly ? 'LIVE 3-DICE' : 'MIXED K3'} · ${k3Analysis.entryGrade}`
+                        : 'SYNCING'
+                      : `${builtInStrategies?.enabledCount ?? 11}/${builtInStrategies?.totalCount ?? 11} ON${builtInStrategies?.entryGrade ? ` · ${builtInStrategies.entryGrade}` : ''}`}
                   </span>
                 </div>
               </div>
@@ -766,12 +793,12 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   className="rounded-2xl bg-[#13101E] border border-[#A855F7]/25 p-3.5 sm:p-5 flex flex-col text-[#F5F3FF]"
                 >
                   {/* Clean Header Row */}
-                  <div className="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-white/[0.07]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-2 border-b border-white/[0.07]">
                     <div className="flex items-center gap-2 min-w-0">
                       <h2 className="font-display font-bold text-sm text-[#F5F3FF] tracking-wide uppercase whitespace-nowrap">
                         Live History
                       </h2>
-                      <span className="font-mono-code text-[10px] text-[#34D399] font-bold tabular-nums whitespace-nowrap">
+                      <span className="font-mono-code text-[10px] text-[#34D399] font-bold tabular-nums whitespace-nowrap shrink-0">
                         {stats.wins}W &middot; {stats.losses}L
                       </span>
                     </div>
@@ -905,15 +932,24 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                           </div>
 
                           <div className="flex justify-center">
-                            <span
-                              className={`px-3 py-1 rounded-lg border font-display font-bold text-xs ${
-                                currentPrediction.prediction === 'BIG'
+                            {(() => {
+                              const livePick = isK3 && k3Analysis ? k3Analysis.pick : currentPrediction.prediction;
+                              const badgeClass =
+                                livePick === 'EVEN'
+                                  ? 'bg-[#10B981]/25 border-[#34D399]/60 text-[#6EE7B7]'
+                                  : livePick === 'ODD'
+                                  ? 'bg-[#F43F5E]/25 border-[#FB7185]/60 text-[#FDA4AF]'
+                                  : livePick === 'BIG'
                                   ? 'bg-[#9333EA]/35 border-[#C084FC]/60 text-[#E9D5FF]'
-                                  : 'bg-[#312E81]/50 border-[#818CF8]/50 text-[#E0E7FF]'
-                              }`}
-                            >
-                              {currentPrediction.prediction}
-                            </span>
+                                  : 'bg-[#312E81]/50 border-[#818CF8]/50 text-[#E0E7FF]';
+                              return (
+                                <span
+                                  className={`px-3 py-1 rounded-lg border font-display font-bold text-xs ${badgeClass}`}
+                                >
+                                  {livePick}
+                                </span>
+                              );
+                            })()}
                           </div>
 
                           <div className="flex justify-center">
@@ -945,7 +981,15 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                         <AnimatePresence initial={false}>
                           {filteredHistory.map((row, index) => {
                             const shortPeriod = row.period.length > 5 ? row.period.slice(-5) : row.period;
-                            const isBig = row.pred === 'BIG';
+                            const displayRowPred = row.k3Pick || row.pred;
+                            const badgeClass =
+                              displayRowPred === 'EVEN'
+                                ? 'bg-[#10B981]/25 border-[#34D399]/55 text-[#6EE7B7]'
+                                : displayRowPred === 'ODD'
+                                ? 'bg-[#F43F5E]/25 border-[#FB7185]/55 text-[#FDA4AF]'
+                                : displayRowPred === 'BIG'
+                                ? 'bg-[#9333EA]/35 border-[#C084FC]/50 text-[#E9D5FF]'
+                                : 'bg-[#312E81]/50 border-[#818CF8]/45 text-[#E0E7FF]';
                             const isSingleHit =
                               row.isSingleHit ||
                               (row.singleJackpotDigit !== undefined &&
@@ -974,13 +1018,9 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
 
                                 <div className="flex items-center justify-center gap-1.5">
                                   <span
-                                    className={`px-2.5 py-1 rounded-lg border font-display font-bold text-xs ${
-                                      isBig
-                                        ? 'bg-[#9333EA]/35 border-[#C084FC]/50 text-[#E9D5FF]'
-                                        : 'bg-[#312E81]/50 border-[#818CF8]/45 text-[#E0E7FF]'
-                                    }`}
+                                    className={`px-2.5 py-1 rounded-lg border font-display font-bold text-xs ${badgeClass}`}
                                   >
-                                    {row.pred}
+                                    {displayRowPred}
                                   </span>
                                   {row.singleJackpotDigit !== undefined && (
                                     <GameBall3D
@@ -1051,13 +1091,13 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
 
                             <div className="flex justify-center">
                               <span
-                                className={`px-3 py-1 rounded-lg border font-display font-bold text-xs ${
+                                className={`px-2.5 py-1 rounded-lg border font-display font-bold text-[11px] whitespace-nowrap ${
                                   isBig
                                     ? 'bg-[#9333EA]/35 border-[#C084FC]/50 text-[#E9D5FF]'
                                     : 'bg-[#312E81]/50 border-[#818CF8]/45 text-[#E0E7FF]'
                                 }`}
                               >
-                                {sz}
+                                {isK3 ? `${sz} · ${Math.abs(Math.round(num)) % 2 === 0 ? 'EVEN' : 'ODD'}` : sz}
                               </span>
                             </div>
 
@@ -1083,13 +1123,20 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
                   )}
                 </div>
 
-                {/* 6 BUILT-IN STRATEGIES COMMAND CARD */}
-                <BuiltInStrategiesCard
-                  compact
-                  config={builtInStrategyConfig || DEFAULT_BUILTIN_STRATEGY_CONFIG}
-                  analysis={builtInStrategies}
-                  onSaveAndApply={onSaveBuiltInStrategies || (() => {})}
-                />
+                {/* Bottom Engine Models Card — Same layout across all modes */}
+                {isK3 ? (
+                  <K3DedicatedPanel
+                    analysis={k3Analysis}
+                    remainingSeconds={remainingSeconds}
+                  />
+                ) : (
+                  <BuiltInStrategiesCard
+                    compact
+                    config={builtInStrategyConfig || DEFAULT_BUILTIN_STRATEGY_CONFIG}
+                    analysis={builtInStrategies}
+                    onSaveAndApply={onSaveBuiltInStrategies || (() => {})}
+                  />
+                )}
               </div>
             </div>
           </main>
@@ -1275,7 +1322,9 @@ export const JujutsuTerminal: React.FC<JujutsuTerminalProps> = ({
             onClick={() => setActiveTab('hack')}
             className="min-h-[42px] w-full flex items-center justify-center rounded-xl text-xs font-display font-bold bg-[#9333EA] text-white border border-[#C084FC]/60"
           >
-            11-Strategy Live Desk ({builtInStrategies?.enabledCount ?? 11}/{builtInStrategies?.totalCount ?? 11} Active)
+            {isK3
+              ? 'K3 Dual-Market Desk (12/12 Active)'
+              : `11-Strategy Live Desk (${builtInStrategies?.enabledCount ?? 11}/${builtInStrategies?.totalCount ?? 11} Active)`}
           </button>
         </nav>
       </div>

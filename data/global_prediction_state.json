@@ -17,9 +17,9 @@
     "30S": {
       "currentLevel": 2,
       "consecutiveLosses": 1,
-      "lastActualDrawn": 6,
+      "lastActualDrawn": 7,
       "recoveryMode": false,
-      "lastSettledPeriod": "20261225100051820",
+      "lastSettledPeriod": "20261231100051971",
       "selfLearningState": {
         "mode": "30S",
         "totalRoundsLearned": 89,
@@ -308,57 +308,284 @@
           }
         ]
       },
+      "recentLocks": []
+    },
+    "K3_1M": {
+      "currentLevel": 1,
+      "consecutiveLosses": 0,
+      "lastActualDrawn": 17,
+      "recoveryMode": false,
+      "lastSettledPeriod": "20261231101010998",
+      "selfLearningState": {
+        "mode": "K3_1M",
+        "totalRoundsLearned": 14,
+        "cyclesTotal": 9,
+        "l1Wins": 4,
+        "l2Wins": 2,
+        "l3Wins": 0,
+        "l4Wins": 0,
+        "l5Wins": 0,
+        "lossesOverL3": 3,
+        "geminiWins": 0,
+        "geminiTotal": 0,
+        "bigAccEMA": 0.55255707140096,
+        "smallAccEMA": 0.37904243818496,
+        "levelSideStats": {
+          "1": {
+            "bigW": 5.8582005760000015,
+            "bigT": 10.852296192000003,
+            "smallW": 4.501964800000001,
+            "smallT": 10.709017600000003
+          },
+          "2": {
+            "bigW": 5.232000000000001,
+            "bigT": 10.384000000000002,
+            "smallW": 4.813440000000001,
+            "smallT": 10.553280000000003
+          },
+          "3": {
+            "bigW": 5,
+            "bigT": 10,
+            "smallW": 5,
+            "smallT": 10
+          },
+          "4": {
+            "bigW": 5,
+            "bigT": 10,
+            "smallW": 5,
+            "smallT": 10
+          },
+          "5": {
+            "bigW": 5,
+            "bigT": 10,
+            "smallW": 5,
+            "smallT": 10
+          }
+        },
+        "regimeStats": {
+          "DRAGON_3+": {
+            "wins": 0,
+            "total": 2
+          },
+          "MIRROR_PALINDROME": {
+            "wins": 3,
+            "total": 5
+          },
+          "PAIR_2_2": {
+            "wins": 1,
+            "total": 1
+          },
+          "ZIGZAG_4+": {
+            "wins": 0,
+            "total": 0
+          },
+          "ONE_CUT_AFTER_DRAGON": {
+            "wins": 0,
+            "total": 1
+          },
+          "CHOPPY_MIXED": {
+            "wins": 2,
+            "total": 5
+          }
+        },
+        "strategyBoostWeights": {
+          "CONDITIONAL_L2L3_SWITCHER": 0.004016768274863483,
+          "MARKOV_2ND_ORDER": 0.004016768274863483,
+          "VARIABLE_ORDER_MARKOV_4": 0.010412746149999982,
+          "NAIVE_BAYES_FEATURE_CLASSIFIER": 0.004016768274863483,
+          "RUN_LENGTH_HAZARD_EQUILIBRIUM": 0.004016768274863483,
+          "MULTI_HORIZON_FOURIER_MARKOV": 0.035018631416514984,
+          "AUTOCORR_HURST_REGIME": -0.02735000000000001,
+          "SELF_LEARNED_META_LEARNER": -0.06199218973263652,
+          "ANTI_BUST_SPECIALIST_ORACLE": -0.02537472650000002,
+          "EXHAUSTIVE_PATTERN_3_10_MATRIX": -0.018818811350000002
+        },
+        "recentLessons": [
+          {
+            "period": "20261231101010998",
+            "regime": "MIRROR_PALINDROME",
+            "level": 1,
+            "basePred": "BIG",
+            "aiPred": "BIG",
+            "actualSize": "BIG",
+            "actualNumber": 17,
+            "outcome": "WIN",
+            "lesson": "L1 WIN on MIRROR_PALINDROME: AI BIG matched BIG(17)",
+            "timestamp": 1798735079525
+          },
+          {
+            "period": "20261231101010997",
+            "regime": "CHOPPY_MIXED",
+            "level": 2,
+            "basePred": "SMALL",
+            "aiPred": "SMALL",
+            "actualSize": "BIG",
+            "actualNumber": 13,
+            "outcome": "LOSS",
+            "lesson": "L2 MISS on CHOPPY_MIXED: AI called SMALL, actual BIG(13) -> Adjust CHOPPY_MIXED weight",
+            "timestamp": 1798735019494
+          },
+          {
+            "period": "20261231101010992",
+            "regime": "DRAGON_3+",
+            "level": 1,
+            "basePred": "SMALL",
+            "aiPred": "SMALL",
+            "actualSize": "BIG",
+            "actualNumber": 15,
+            "outcome": "LOSS",
+            "lesson": "L1 MISS on DRAGON_3+: AI called SMALL, actual BIG(15) -> Adjust DRAGON_3+ weight",
+            "timestamp": 1798734718685
+          },
+          {
+            "period": "20261231101010991",
+            "regime": "PAIR_2_2",
+            "level": 1,
+            "basePred": "SMALL",
+            "aiPred": "SMALL",
+            "actualSize": "SMALL",
+            "actualNumber": 7,
+            "outcome": "WIN",
+            "lesson": "L1 WIN on PAIR_2_2: AI SMALL matched SMALL(7)",
+            "timestamp": 1798734659574
+          },
+          {
+            "period": "20261231101010990",
+            "regime": "CHOPPY_MIXED",
+            "level": 2,
+            "basePred": "SMALL",
+            "aiPred": "SMALL",
+            "actualSize": "SMALL",
+            "actualNumber": 3,
+            "outcome": "WIN",
+            "lesson": "L2 WIN on CHOPPY_MIXED: AI SMALL matched SMALL(3)",
+            "timestamp": 1798734597422
+          },
+          {
+            "period": "20261231101010989",
+            "regime": "MIRROR_PALINDROME",
+            "level": 1,
+            "basePred": "BIG",
+            "aiPred": "BIG",
+            "actualSize": "SMALL",
+            "actualNumber": 8,
+            "outcome": "LOSS",
+            "lesson": "L1 MISS on MIRROR_PALINDROME: AI called BIG, actual SMALL(8) -> Adjust MIRROR_PALINDROME weight",
+            "timestamp": 1798734537608
+          },
+          {
+            "period": "20261231101010988",
+            "regime": "CHOPPY_MIXED",
+            "level": 1,
+            "basePred": "BIG",
+            "aiPred": "BIG",
+            "actualSize": "BIG",
+            "actualNumber": 12,
+            "outcome": "WIN",
+            "lesson": "L1 WIN on CHOPPY_MIXED: AI BIG matched BIG(12)",
+            "timestamp": 1798734477798
+          },
+          {
+            "period": "20261231101010987",
+            "regime": "ONE_CUT_AFTER_DRAGON",
+            "level": 2,
+            "basePred": "SMALL",
+            "aiPred": "SMALL",
+            "actualSize": "BIG",
+            "actualNumber": 11,
+            "outcome": "LOSS",
+            "lesson": "L2 MISS on ONE_CUT_AFTER_DRAGON: AI called SMALL, actual BIG(11) -> Adjust ONE_CUT_AFTER_DRAGON weight",
+            "timestamp": 1798734417491
+          },
+          {
+            "period": "20261231101010986",
+            "regime": "DRAGON_3+",
+            "level": 1,
+            "basePred": "BIG",
+            "aiPred": "BIG",
+            "actualSize": "SMALL",
+            "actualNumber": 6,
+            "outcome": "LOSS",
+            "lesson": "L1 MISS on DRAGON_3+: AI called BIG, actual SMALL(6) -> Adjust DRAGON_3+ weight",
+            "timestamp": 1798734358258
+          },
+          {
+            "period": "20261231101010985",
+            "regime": "MIRROR_PALINDROME",
+            "level": 1,
+            "basePred": "BIG",
+            "aiPred": "BIG",
+            "actualSize": "BIG",
+            "actualNumber": 14,
+            "outcome": "WIN",
+            "lesson": "L1 WIN on MIRROR_PALINDROME: AI BIG matched BIG(14)",
+            "timestamp": 1798734297207
+          },
+          {
+            "period": "20261231101010984",
+            "regime": "MIRROR_PALINDROME",
+            "level": 2,
+            "basePred": "BIG",
+            "aiPred": "BIG",
+            "actualSize": "BIG",
+            "actualNumber": 11,
+            "outcome": "WIN",
+            "lesson": "L2 WIN on MIRROR_PALINDROME: AI BIG matched BIG(11)",
+            "timestamp": 1798734238210
+          },
+          {
+            "period": "20261231101010983",
+            "regime": "CHOPPY_MIXED",
+            "level": 1,
+            "basePred": "SMALL",
+            "aiPred": "SMALL",
+            "actualSize": "BIG",
+            "actualNumber": 15,
+            "outcome": "LOSS",
+            "lesson": "L1 MISS on CHOPPY_MIXED: AI called SMALL, actual BIG(15) -> Adjust CHOPPY_MIXED weight",
+            "timestamp": 1798734179042
+          },
+          {
+            "period": "20261231101010982",
+            "regime": "MIRROR_PALINDROME",
+            "level": 2,
+            "basePred": "BIG",
+            "aiPred": "BIG",
+            "actualSize": "SMALL",
+            "actualNumber": 10,
+            "outcome": "LOSS",
+            "lesson": "L2 MISS on MIRROR_PALINDROME: AI called BIG, actual SMALL(10) -> Adjust MIRROR_PALINDROME weight",
+            "timestamp": 1798734118622
+          },
+          {
+            "period": "20261231101010977",
+            "regime": "CHOPPY_MIXED",
+            "level": 1,
+            "basePred": "SMALL",
+            "aiPred": "SMALL",
+            "actualSize": "BIG",
+            "actualNumber": 14,
+            "outcome": "LOSS",
+            "lesson": "L1 MISS on CHOPPY_MIXED: AI called SMALL, actual BIG(14) -> Adjust CHOPPY_MIXED weight",
+            "timestamp": 1798733820929
+          }
+        ]
+      },
       "recentLocks": [
         {
-          "targetPeriod": "20261225100051820",
-          "latestDrawPeriod": "20261225100051819",
-          "latestDrawNumber": 9,
-          "prediction": "SMALL",
-          "predictedDigit": 1,
-          "singleJackpotDigit": 1,
-          "predictedNumbers": [
-            1,
-            4
-          ],
-          "confidence": 84,
-          "rule": "11 BUILT-IN STRATEGIES ONLY · 11/11 ONLY -> SMALL (7/11 · B · ZIG-ZAG 4x · 2L 77%)",
-          "currentLevel": 1,
-          "recoveryMode": false,
-          "aiInsight": {
-            "ok": true,
-            "provider": "GEMINI",
-            "model": "gemini-3.1-flash-lite",
-            "period": "20261225100051820",
-            "prediction": "SMALL",
-            "pair": [
-              1,
-              4
-            ],
-            "singleDigit": 1,
-            "confidence": 96,
-            "detectedPattern": "ZIGZAG_4X_3_10_CONVERGENCE",
-            "analysisReason": "The 12-core logic and Dirichlet ensemble converge heavily on SMALL (96%), supported by a strong counter-trend entropy signal and the Zero-Bust Digit Mirror logic. Previous L1/L2 success confirms high-reliability path.",
-            "under2Priority": "HIGH_SURESHOT",
-            "selfLearningNote": "Integrated 12-core convergence gate to bypass CHOPPY_MIXED uncertainty; historical N-gram SSBSS trend supports SMALL snap-back.",
-            "memoryRuleLearned": "During CHOPPY_MIXED with 1x BIG streak, prioritize 12-Core consensus >85% convergence over entropy signals to dictate exit or reversal.",
-            "latencyMs": 2971
-          },
-          "aiApplied": false
-        },
-        {
-          "targetPeriod": "20261225100051821",
-          "latestDrawPeriod": "20261225100051820",
-          "latestDrawNumber": 6,
+          "targetPeriod": "20261231101010999",
+          "latestDrawPeriod": "20261231101010998",
+          "latestDrawNumber": 17,
           "prediction": "BIG",
-          "predictedDigit": 6,
-          "singleJackpotDigit": 6,
+          "predictedDigit": 12,
+          "singleJackpotDigit": 12,
           "predictedNumbers": [
-            5,
-            6
+            11,
+            12
           ],
-          "confidence": 84,
-          "rule": "11 BUILT-IN STRATEGIES ONLY · 11/11 ONLY -> BIG (6/11 · B · BALANCED · 2L 77%)",
-          "currentLevel": 2,
+          "confidence": 91,
+          "rule": "11 BUILT-IN STRATEGIES ONLY · 11/11 ONLY -> BIG (7/11 · B · MIRROR AABAA · 2L 94%)",
+          "currentLevel": 1,
           "recoveryMode": false,
           "aiInsight": null,
           "aiApplied": false

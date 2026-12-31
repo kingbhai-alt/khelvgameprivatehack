@@ -1064,7 +1064,6 @@ async function startServer() {
             issueNumber: item.period,
             number: String(sum),
             sum,
-            premium: `${d1}${d2}${d3}`,
             color: sum >= 11 ? 'big' : 'small',
           });
         } else {
@@ -1211,12 +1210,22 @@ async function startServer() {
                 const issue = String(item.issueNumber || item.issue || '').trim();
                 if (issue) {
                   if (isK3) {
+                    const premiumStr = item.premium ? String(item.premium).replace(/\D/g, '') : '';
+                    const diceSum =
+                      premiumStr.length === 3
+                        ? Number(premiumStr[0]) + Number(premiumStr[1]) + Number(premiumStr[2])
+                        : NaN;
                     const sumVal =
                       item.sum !== undefined && item.sum !== null && String(item.sum) !== ''
                         ? Number(item.sum)
+                        : Number.isFinite(diceSum)
+                        ? diceSum
                         : 10;
                     item.number = String(sumVal);
                     item.sum = sumVal;
+                    if (premiumStr.length === 3) {
+                      item.premium = premiumStr;
+                    }
                     newlyFetchedForDb.push({
                       period: issue,
                       number: sumVal,

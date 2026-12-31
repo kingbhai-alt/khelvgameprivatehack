@@ -199,7 +199,7 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
                 {isApiLive ? 'LIVE SYNC' : 'BUFFER'}
               </span>
               {' · '}
-              <span>11 STRATEGIES</span>
+              <span>{String(gameMode).startsWith('K3') ? 'K3 DUAL-MARKET' : '11 STRATEGIES'}</span>
             </div>
           </div>
         </div>
@@ -230,7 +230,9 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
           className="relative w-full text-left px-3 py-2.5 rounded-xl font-display font-semibold text-xs flex items-center justify-between text-white cursor-pointer whitespace-nowrap"
         >
           <span className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#7E22CE] via-[#9333EA] to-[#6D28D9] border border-[#C084FC]/50 shadow-[0_8px_24px_-10px_rgba(147,51,234,0.75)]" />
-          <span className="relative z-10">11-Strategy Desk</span>
+          <span className="relative z-10">
+            {String(gameMode).startsWith('K3') ? 'K3 Dual-Market Desk' : '11-Strategy Desk'}
+          </span>
           <span className="relative z-10 font-mono-code text-[10px] opacity-85">ON</span>
         </button>
       </nav>
@@ -315,18 +317,20 @@ export const SidebarControlRail: React.FC<SidebarControlRailProps> = ({
         )}
       </section>
 
-      {/* Pure 11-Strategy Engine Badge */}
+      {/* Pure Engine Badge */}
       <section className="rounded-xl bg-[#13101E] border border-[#10B981]/25 p-3 space-y-1.5 font-mono-code text-[10px]">
         <div className="flex items-center justify-between gap-1.5">
           <span className="font-display font-bold text-xs uppercase text-[#F5F3FF]">
             Engine Mode
           </span>
           <span className="text-[#34D399] font-bold whitespace-nowrap">
-            11 ONLY
+            {String(gameMode).startsWith('K3') ? 'K3 ONLY' : '11 ONLY'}
           </span>
         </div>
         <p className="text-[10px] text-[#A79EC2] leading-snug">
-          Powered exclusively by 11 Built-In Strategies with Vita Stream &amp; Streak, 2-LVL Fix Lock, Dragon Snap Sniper, Mirror Motif EB &amp; Entry Gate.
+          {String(gameMode).startsWith('K3')
+            ? 'Dedicated K3 3-Dice Engine competing BIG/SMALL (3–10 / 11–18) vs EVEN/ODD causally.'
+            : 'Powered exclusively by 11 Built-In Strategies with Vita Stream & Streak, 2-LVL Fix Lock, Dragon Snap Sniper, Mirror Motif EB & Entry Gate.'}
         </p>
       </section>
 

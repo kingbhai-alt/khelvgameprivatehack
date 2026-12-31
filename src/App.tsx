@@ -33,6 +33,13 @@ import {
 import { MegaQuantum2MResult } from './logic/megaQuantum2MEngine';
 import { BacktestSummary } from './logic/backtestEngine';
 import {
+  K3DedicatedAnalysis,
+  K3Market,
+  K3Pick,
+  evaluateK3DedicatedEngine,
+  isK3PickHit,
+} from './logic/k3DedicatedEngine';
+import {
   clearSession,
   checkSessionHeartbeat,
   LicenseSession,
@@ -120,6 +127,7 @@ export default function App() {
   );
   const [megaEngine, setMegaEngine] = useState<MegaQuantum2MResult | undefined>(undefined);
   const [privateNumberServer, setPrivateNumberServer] = useState<PrivateNumberServerSignal | null>(null);
+  const [k3Analysis, setK3Analysis] = useState<K3DedicatedAnalysis | undefined>(undefined);
   const [previousWasLoss, setPreviousWasLoss] = useState<boolean>(false);
   const [recoveryMode, setRecoveryMode] = useState<boolean>(false);
   const recoveryModeRef = useRef<boolean>(false);
@@ -167,6 +175,7 @@ export default function App() {
 
   // Tracking refs
   const lastProcessedIssueRef = useRef<string>('');
+  const processedIssuesRef = useRef<Set<string>>(new Set());
   const lastPredictedIssueRef = useRef<string>('');
   const currentLossLevelRef = useRef<number>(1);
   const consecutiveLossesRef = useRef<number>(0);
@@ -182,6 +191,8 @@ export default function App() {
         conf: number;
         rule: string;
         lossLevel: number;
+        k3Pick?: K3Pick;
+        k3Market?: K3Market;
       }
     >
   >(new Map());
@@ -226,6 +237,8 @@ export default function App() {
     conf: number;
     rule: string;
     lossLevel: number;
+    k3Pick?: K3Pick;
+    k3Market?: K3Market;
   } | null>(null);
 
   // Auto delete history and session on back / close / reload
@@ -257,6 +270,7 @@ export default function App() {
     setCelebrationResult(null);
     setPredictionDecodeKey('');
     lastProcessedIssueRef.current = '';
+    processedIssuesRef.current.clear();
     lastPredictedIssueRef.current = '';
     predictionHistoryMap.current.clear();
     if (reason) {
@@ -302,6 +316,7 @@ export default function App() {
     setLicenseSession(session);
     setShowModeLaunch(true);
     lastProcessedIssueRef.current = '';
+    processedIssuesRef.current.clear();
     lastPredictedIssueRef.current = '';
     predictionHistoryMap.current.clear();
     const loadedAi = loadSelfLearningState(selectedMode);
@@ -322,6 +337,7 @@ export default function App() {
     setSelectedMode(mode);
     setHistory([]);
     lastProcessedIssueRef.current = '';
+    processedIssuesRef.current.clear();
     lastPredictedIssueRef.current = '';
     predictionHistoryMap.current.clear();
     const loadedAi = loadSelfLearningState(mode);
@@ -516,6 +532,7 @@ export default function App() {
       targetRunsCompleted: 0,
       singleJackpotHits: 0,
     });
+    processedIssuesRef.current.clear();
     setHistory([]);
     setCelebrationResult(null);
   };
@@ -786,6 +803,7 @@ export default function App() {
         ) {
           setIsApiLive(true);
           if (
+            !isK3Game(selectedMode) &&
             globalPred &&
             globalPred.targetPeriod === lastPredictedIssueRef.current &&
             (globalPred.prediction !== lastActivePredictionRef.current?.pred ||
@@ -813,18 +831,35 @@ export default function App() {
           !globalPred && cachedDbDraws.length > 0
             ? mergeWith500Dataset([...liveItems, ...cachedDbDraws], selectedMode)
             : liveItems;
+        const latest = items[0];
+        const latestIssue = String(latest?.issueNumber || '').trim();
+        const toIssueBig = (s: string): bigint => {
+          try {
+            return BigInt(String(s || '').replace(/\D/g, '') || '0');
+          } catch {
+            return 0n;
+          }
+        };
+        const latestBig = toIssueBig(latestIssue);
+        const lastProcessedBig = toIssueBig(lastProcessedIssueRef.current);
+
+        // Reject stale/fallback polls (e.g. old Dec-12 seed list during a transient network hiccup)
+        if (lastProcessedIssueRef.current && latestBig > 0n && latestBig < lastProcessedBig) {
+          return;
+        }
+
         cachedDbDraws = items;
         latestDrawItemsRef.current = items;
         cachedDbPredictionsRef.current = cachedDbPredictions;
 
         setIsApiLive(true);
         setDrawItems(items);
-        const latest = items[0];
-        const latestIssue = latest.issueNumber;
 
         // If this is first load for this mode: start strictly with ZERO past data
-        if (!lastProcessedIssueRef.current && items.length > 0) {
+        if (!lastProcessedIssueRef.current && items.length > 0 && latestIssue) {
           lastProcessedIssueRef.current = latestIssue;
+          processedIssuesRef.current.clear();
+          processedIssuesRef.current.add(latestIssue);
 
           // Strictly start clean with 0 history rows and 0 stats (while syncing live global L1/L2 level)
           setHistory([]);
@@ -855,9 +890,15 @@ export default function App() {
             period: latestIssue,
           };
           setLastResult(confirmedInfo);
-        } else if (latestIssue && latestIssue !== lastProcessedIssueRef.current) {
-          // A new live draw result has arrived!
+        } else if (
+          latestIssue &&
+          latestBig > lastProcessedBig &&
+          !processedIssuesRef.current.has(latestIssue)
+        ) {
+          // A strictly newer, unseen live draw result has arrived!
+          // (Rejects stale/fallback Dec-12 seed periods and prevents duplicate settlement.)
           lastProcessedIssueRef.current = latestIssue;
+          processedIssuesRef.current.add(latestIssue);
 
           const isK3 = isK3Game(selectedMode);
           const num = Number(latest.number);
@@ -895,7 +936,10 @@ export default function App() {
 
             lastActualDrawnRef.current = num;
 
-            const isSizeWin = predForThisRound === actualSize;
+            const isSizeWin =
+              isK3 && savedPredData.k3Pick
+                ? isK3PickHit(savedPredData.k3Pick, num)
+                : predForThisRound === actualSize;
 
             if (isSingleHit) {
               outcome = 'JACKPOT';
@@ -1000,10 +1044,23 @@ export default function App() {
             confidence: confForThisRound,
             rule: ruleForThisRound,
             level: levelAtPred,
+            ...(isK3 && savedPredData?.k3Pick
+              ? { k3Pick: savedPredData.k3Pick, k3Market: savedPredData.k3Market }
+              : {}),
           };
 
-          setHistory((prev) => [logRow, ...prev]);
+          // Only append real settled predictions (never fabricate ghost WIN rows for unpredicted seed periods)
           if (savedPredData) {
+            setHistory((prev) => {
+              if (prev.some((r) => r.period === latestIssue)) return prev;
+              const next = [logRow, ...prev];
+              next.sort((a, b) => {
+                const ba = toIssueBig(a.period);
+                const bb = toIssueBig(b.period);
+                return bb > ba ? 1 : bb < ba ? -1 : 0;
+              });
+              return next;
+            });
             setCelebrationResult(logRow);
           }
 
@@ -1120,8 +1177,51 @@ export default function App() {
           nextIssueNum = globalPred.targetPeriod;
         }
 
-        if (nextIssueNum !== lastPredictedIssueRef.current) {
+        const nextIssueBig = toIssueBig(nextIssueNum);
+        const lastPredBig = toIssueBig(lastPredictedIssueRef.current);
+        if (nextIssueNum && (!lastPredictedIssueRef.current || nextIssueBig > lastPredBig)) {
           const isK3 = isK3Game(selectedMode);
+
+          // Dedicated K3 Dual-Market Engine (independent from 11-strategy WinGo engine)
+          if (isK3) {
+            const nextK3 = evaluateK3DedicatedEngine(nextIssueNum, items);
+            setK3Analysis(nextK3);
+            lastPredictedIssueRef.current = nextIssueNum;
+            const k3Pair: [number, number] =
+              nextK3.topSums.length >= 2
+                ? [nextK3.topSums[0].sum, nextK3.topSums[1].sum]
+                : nextK3.sizePickEquivalent === 'BIG'
+                ? [12, 14]
+                : [7, 9];
+            const k3Digit = nextK3.topSums[0]?.sum ?? k3Pair[0];
+            const k3Rec = {
+              pred: nextK3.sizePickEquivalent,
+              predDigit: k3Digit,
+              singleJackpotDigit: k3Digit,
+              predNumbers: k3Pair,
+              conf: nextK3.confidencePct,
+              rule: nextK3.summary,
+              lossLevel: currentLossLevelRef.current,
+              period: nextIssueNum,
+              k3Pick: nextK3.pick,
+              k3Market: nextK3.market,
+            };
+            lastActivePredictionRef.current = k3Rec;
+            predictionHistoryMap.current.set(nextIssueNum, k3Rec);
+            setCurrentPrediction({
+              period: nextIssueNum,
+              prediction: nextK3.sizePickEquivalent,
+              predictedDigit: k3Digit,
+              singleJackpotDigit: k3Digit,
+              singleJackpotConfidence: nextK3.confidencePct,
+              predictedNumbers: k3Pair,
+              confidence: nextK3.confidencePct,
+              rule: nextK3.summary,
+            });
+            setPredictionDecodeKey(`${selectedMode}-${nextIssueNum}`);
+            return;
+          }
+
           const recentSlice = items.slice(0, 30000);
           const recentNumbers = recentSlice.map((it) => Number(it.number));
           const recentPeriods = recentSlice.map((it) => it.issueNumber);
@@ -1746,6 +1846,7 @@ export default function App() {
             licenseSession={licenseSession}
             onLockPanel={() => handleLockPanel()}
             onOpenModeSelect={() => setShowModeLaunch(true)}
+            k3Analysis={k3Analysis}
           />
         </div>
       )}

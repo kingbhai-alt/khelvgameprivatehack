@@ -20,6 +20,8 @@ export interface DrawItem {
   number: string;
   openTime?: string;
   colour?: string;
+  premium?: string;
+  sum?: number;
 }
 
 export interface QuantumDriftResult {
@@ -68,6 +70,8 @@ export interface HistoryLogRow {
   confidence: number;
   rule?: string;
   level?: 1 | 2 | 3 | 4 | 5;
+  k3Pick?: 'BIG' | 'SMALL' | 'EVEN' | 'ODD';
+  k3Market?: 'SIZE' | 'PARITY';
 }
 
 export interface LastResultInfo {
@@ -262,11 +266,17 @@ export async function fetchLiveDrawHistory(type: WinGoMode = '1M'): Promise<Draw
           if ((!numStr || numStr === '') && item.sum !== undefined && item.sum !== null) {
             numStr = String(item.sum);
           }
+          const sumVal =
+            item.sum !== undefined && item.sum !== null && String(item.sum) !== ''
+              ? Number(item.sum)
+              : undefined;
           return {
             issueNumber: String(item.issueNumber || item.issue || item.period || item.id || '').trim(),
             number: numStr,
             openTime: item.openTime,
             colour: item.colour || item.color,
+            premium: item.premium ? String(item.premium) : undefined,
+            sum: Number.isFinite(sumVal) ? sumVal : undefined,
           };
         });
         return mergeWith500Dataset(items, type);
@@ -306,11 +316,17 @@ export async function fetchLiveDrawHistory(type: WinGoMode = '1M'): Promise<Draw
           if ((!numStr || numStr === '') && item.sum !== undefined && item.sum !== null) {
             numStr = String(item.sum);
           }
+          const sumVal =
+            item.sum !== undefined && item.sum !== null && String(item.sum) !== ''
+              ? Number(item.sum)
+              : undefined;
           return {
             issueNumber: String(item.issueNumber || item.issue || item.period || item.id || '').trim(),
             number: numStr,
             openTime: item.openTime,
-            colour: item.colour || item.color
+            colour: item.colour || item.color,
+            premium: item.premium ? String(item.premium) : undefined,
+            sum: Number.isFinite(sumVal) ? sumVal : undefined,
           };
         });
         return mergeWith500Dataset(items, type);
