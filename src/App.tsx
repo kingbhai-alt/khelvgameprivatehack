@@ -1184,7 +1184,8 @@ export default function App() {
 
           // Dedicated K3 Dual-Market Engine (independent from 11-strategy WinGo engine)
           if (isK3) {
-            const nextK3 = evaluateK3DedicatedEngine(nextIssueNum, items);
+            const prevK3Sum = lastActivePredictionRef.current?.singleJackpotDigit;
+            const nextK3 = evaluateK3DedicatedEngine(nextIssueNum, items, prevK3Sum);
             setK3Analysis(nextK3);
             lastPredictedIssueRef.current = nextIssueNum;
             const k3Pair: [number, number] =

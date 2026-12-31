@@ -770,33 +770,96 @@ function buildDiceTelemetry(drawsDesc: K3RawDraw[]): K3DiceTelemetry {
 function rankTopK3Sums(
   drawsDesc: K3RawDraw[],
   primaryMarket: K3Market,
-  primaryPick: K3Pick
+  primaryPick: K3Pick,
+  lastPredictedSum?: number
 ): K3DedicatedAnalysis['topSums'] {
+  const n = drawsDesc.length;
   const counts: Record<number, number> = {};
-  for (let s = 3; s <= 18; s++) counts[s] = 0;
-  const scan = Math.min(drawsDesc.length, 90);
-  const decay = Math.pow(0.5, 1 / 35);
+  const lastSeenGap: Record<number, number> = {};
+  const markovSum: Record<number, number> = {};
+  const markovZone: Record<number, number> = {};
+  for (let s = 3; s <= 18; s++) {
+    counts[s] = 0;
+    lastSeenGap[s] = n;
+    markovSum[s] = 0;
+    markovZone[s] = 0;
+  }
+
+  // 1. Faster recency-weighted frequency (halfLife 14 instead of sluggish 35)
+  const scan = Math.min(n, 90);
+  const decay = Math.pow(0.5, 1 / 14);
   let totalW = 0;
   for (let i = 0; i < scan; i++) {
     const s = drawsDesc[i].sum;
     const w = Math.pow(decay, i);
     counts[s] = (counts[s] || 0) + w;
     totalW += w;
+    if (lastSeenGap[s] === n) lastSeenGap[s] = i;
   }
 
+  // 2. Dynamic Markov transition from the latest sum & latest zone (low/mid/high)
+  const latestSum = drawsDesc[0]?.sum ?? 10;
+  const latestZone = latestSum <= 7 ? 0 : latestSum <= 13 ? 1 : 2;
+  const mScan = Math.min(n - 1, 220);
+  let mSumTot = 0;
+  let mZoneTot = 0;
+  for (let i = 1; i <= mScan; i++) {
+    const prevS = drawsDesc[i].sum;
+    const nextS = drawsDesc[i - 1].sum;
+    const w = Math.pow(0.985, i - 1);
+    if (prevS === latestSum) {
+      markovSum[nextS] += w;
+      mSumTot += w;
+    }
+    const prevZ = prevS <= 7 ? 0 : prevS <= 13 ? 1 : 2;
+    if (prevZ === latestZone) {
+      markovZone[nextS] += w;
+      mZoneTot += w;
+    }
+  }
+
+  // 3. Also blend exact dice-sum mirror step delta (prevents getting glued to 7 or 12)
   const scored: Array<{ sum: number; score: number; size: 'BIG' | 'SMALL'; parity: 'EVEN' | 'ODD' }> = [];
   for (let s = 3; s <= 18; s++) {
-    const prior = K3_SUM_WAYS[s] / 216;
-    const empirical = totalW > 0 ? (counts[s] + prior * 10) / (totalW + 10) : prior;
     const size = getK3Size(s);
     const parity = getK3Parity(s);
     const matchesPrimary =
       primaryMarket === 'SIZE' ? size === primaryPick : parity === primaryPick;
     if (!matchesPrimary) continue;
-    scored.push({ sum: s, score: empirical, size, parity });
+
+    const prior = K3_SUM_WAYS[s] / 216;
+    // Lighter prior strength so live Markov & gap signals meaningfully move the #1 pick
+    const empirical = totalW > 0 ? (counts[s] + prior * 4.5) / (totalW + 4.5) : prior;
+    const mSumProb = mSumTot > 0 ? (markovSum[s] + prior * 2.5) / (mSumTot + 2.5) : prior;
+    const mZoneProb = mZoneTot > 0 ? (markovZone[s] + prior * 4.0) / (mZoneTot + 4.0) : prior;
+
+    // Overdue gap ratio (capped gently so extremes like 3 or 18 don't dominate blindly)
+    const expectedGap = 216 / K3_SUM_WAYS[s];
+    const gapRatio = Math.min(2.0, lastSeenGap[s] / Math.max(1, expectedGap));
+    const gapFactor = 0.85 + 0.25 * gapRatio;
+
+    // Base blended score
+    let score = (empirical * 0.34 + mSumProb * 0.36 + mZoneProb * 0.30) * gapFactor;
+
+    // Slight damp on exact back-to-back repeat of the last actual drawn sum
+    if (s === latestSum) {
+      score *= 0.82;
+    }
+    // Strong anti-repeat damp if caller reports this exact sum was just predicted on previous round
+    if (lastPredictedSum !== undefined && s === lastPredictedSum) {
+      score *= 0.55;
+    }
+    scored.push({ sum: s, score, size, parity });
   }
   const sumScore = scored.reduce((a, b) => a + b.score, 0) || 1;
   scored.sort((a, b) => b.score - a.score);
+  // Strict anti-repeat guarantee: if #1 still equals the immediately previous round's predicted sum,
+  // rotate to the #2 highest-probability distinct sum strictly on the same winning side.
+  if (lastPredictedSum !== undefined && scored.length > 1 && scored[0].sum === lastPredictedSum) {
+    const tmp = scored[0];
+    scored[0] = scored[1];
+    scored[1] = tmp;
+  }
   return scored.slice(0, 4).map((it) => ({
     sum: it.sum,
     probPct: Math.round((it.score / sumScore) * 100),
@@ -811,7 +874,8 @@ function rankTopK3Sums(
 
 export function evaluateK3DedicatedEngine(
   targetPeriod: string,
-  rawDraws: Array<{ issueNumber?: string; number?: string | number; sum?: number | string; premium?: string }>
+  rawDraws: Array<{ issueNumber?: string; number?: string | number; sum?: number | string; premium?: string }>,
+  lastPredictedSum?: number
 ): K3DedicatedAnalysis {
   const normalized = normalizeK3Draws(rawDraws);
   // Prefer pure live 3-dice K3 feed when we have >= 15 live dice rounds; otherwise use all K3 sums
@@ -854,7 +918,7 @@ export function evaluateK3DedicatedEngine(
   const sizePickEquivalent: 'BIG' | 'SMALL' =
     sizeEval.pick === 'BIG' || sizeEval.pick === 'SMALL' ? sizeEval.pick : 'BIG';
 
-  const topSums = rankTopK3Sums(drawsDesc, winner.market, winner.pick);
+  const topSums = rankTopK3Sums(drawsDesc, winner.market, winner.pick, lastPredictedSum);
 
   return {
     period: targetPeriod,

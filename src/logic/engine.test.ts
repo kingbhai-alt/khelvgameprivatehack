@@ -1994,4 +1994,14 @@ test('k3DedicatedEngine decodes 3-dice premium & selects single highest-prob mar
   assert.equal(evenTrapRes.parityEval.pick, 'EVEN');
   const diceModelEven = evenTrapRes.parityEval.models.find((m) => m.id === 'k3_dice');
   assert.equal(diceModelEven?.pick, 'EVEN');
+
+  // Anti-repeat: consecutive rounds passing lastPredictedSum MUST rotate to a distinct number on the SAME winning side
+  const k3BigFirst = evaluateK3DedicatedEngine('202612312061', bigDraws);
+  const k3BigSecond = evaluateK3DedicatedEngine('202612312062', bigDraws, k3BigFirst.topSums[0].sum);
+  assert.notEqual(
+    k3BigSecond.topSums[0].sum,
+    k3BigFirst.topSums[0].sum,
+    'Consecutive K3 1-Num pick must not repeat the previous round number'
+  );
+  assert.ok(k3BigSecond.topSums.every((s) => s.size === k3BigSecond.pick));
 });

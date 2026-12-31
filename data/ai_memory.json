@@ -622,7 +622,7 @@
     ]
   },
   "K3_1M": {
-    "totalTrainedRounds": 22,
+    "totalTrainedRounds": 23,
     "l1Wins": 4,
     "l2Wins": 4,
     "l3Wins": 1,
@@ -630,6 +630,16 @@
     "geminiWins": 1,
     "geminiTotal": 2,
     "recentLessons": [
+      {
+        "period": "20261231101011019",
+        "regime": "MIRROR_PALINDROME",
+        "level": 1,
+        "aiPred": "SMALL",
+        "actualSize": "BIG",
+        "outcome": "LOSS",
+        "lesson": "L1 MISS on MIRROR_PALINDROME: AI called SMALL, actual BIG(12) -> Adjust MIRROR_PALINDROME weight",
+        "timestamp": 1798736340032
+      },
       {
         "period": "20261231101010998",
         "regime": "MIRROR_PALINDROME",

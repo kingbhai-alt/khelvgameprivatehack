@@ -313,33 +313,33 @@
     "K3_1M": {
       "currentLevel": 1,
       "consecutiveLosses": 0,
-      "lastActualDrawn": 17,
+      "lastActualDrawn": 13,
       "recoveryMode": false,
-      "lastSettledPeriod": "20261231101010998",
+      "lastSettledPeriod": "20261231101011020",
       "selfLearningState": {
         "mode": "K3_1M",
-        "totalRoundsLearned": 14,
-        "cyclesTotal": 9,
+        "totalRoundsLearned": 16,
+        "cyclesTotal": 10,
         "l1Wins": 4,
-        "l2Wins": 2,
+        "l2Wins": 3,
         "l3Wins": 0,
         "l4Wins": 0,
         "l5Wins": 0,
         "lossesOverL3": 3,
         "geminiWins": 0,
         "geminiTotal": 0,
-        "bigAccEMA": 0.55255707140096,
-        "smallAccEMA": 0.37904243818496,
+        "bigAccEMA": 0.6062502228328448,
+        "smallAccEMA": 0.3335573456027648,
         "levelSideStats": {
           "1": {
             "bigW": 5.8582005760000015,
             "bigT": 10.852296192000003,
-            "smallW": 4.501964800000001,
-            "smallT": 10.709017600000003
+            "smallW": 4.141807616000001,
+            "smallT": 10.852296192000003
           },
           "2": {
-            "bigW": 5.232000000000001,
-            "bigT": 10.384000000000002,
+            "bigW": 5.813440000000001,
+            "bigT": 10.553280000000003,
             "smallW": 4.813440000000001,
             "smallT": 10.553280000000003
           },
@@ -369,7 +369,7 @@
           },
           "MIRROR_PALINDROME": {
             "wins": 3,
-            "total": 5
+            "total": 6
           },
           "PAIR_2_2": {
             "wins": 1,
@@ -384,23 +384,47 @@
             "total": 1
           },
           "CHOPPY_MIXED": {
-            "wins": 2,
-            "total": 5
+            "wins": 3,
+            "total": 6
           }
         },
         "strategyBoostWeights": {
-          "CONDITIONAL_L2L3_SWITCHER": 0.004016768274863483,
-          "MARKOV_2ND_ORDER": 0.004016768274863483,
-          "VARIABLE_ORDER_MARKOV_4": 0.010412746149999982,
-          "NAIVE_BAYES_FEATURE_CLASSIFIER": 0.004016768274863483,
-          "RUN_LENGTH_HAZARD_EQUILIBRIUM": 0.004016768274863483,
-          "MULTI_HORIZON_FOURIER_MARKOV": 0.035018631416514984,
+          "CONDITIONAL_L2L3_SWITCHER": 0.011753582302639419,
+          "MARKOV_2ND_ORDER": 0.011753582302639419,
+          "VARIABLE_ORDER_MARKOV_4": -0.02562852846500002,
+          "NAIVE_BAYES_FEATURE_CLASSIFIER": 0.011753582302639419,
+          "RUN_LENGTH_HAZARD_EQUILIBRIUM": 0.011753582302639419,
+          "MULTI_HORIZON_FOURIER_MARKOV": 0.07151676827486349,
           "AUTOCORR_HURST_REGIME": -0.02735000000000001,
-          "SELF_LEARNED_META_LEARNER": -0.06199218973263652,
-          "ANTI_BUST_SPECIALIST_ORACLE": -0.02537472650000002,
-          "EXHAUSTIVE_PATTERN_3_10_MATRIX": -0.018818811350000002
+          "SELF_LEARNED_META_LEARNER": -0.041713673683435586,
+          "ANTI_BUST_SPECIALIST_ORACLE": -0.012053528465000019,
+          "EXHAUSTIVE_PATTERN_3_10_MATRIX": -0.006743237193500007
         },
         "recentLessons": [
+          {
+            "period": "20261231101011020",
+            "regime": "CHOPPY_MIXED",
+            "level": 2,
+            "basePred": "BIG",
+            "aiPred": "BIG",
+            "actualSize": "BIG",
+            "actualNumber": 13,
+            "outcome": "WIN",
+            "lesson": "L2 WIN on CHOPPY_MIXED: AI BIG matched BIG(13)",
+            "timestamp": 1798736398920
+          },
+          {
+            "period": "20261231101011019",
+            "regime": "MIRROR_PALINDROME",
+            "level": 1,
+            "basePred": "SMALL",
+            "aiPred": "SMALL",
+            "actualSize": "BIG",
+            "actualNumber": 12,
+            "outcome": "LOSS",
+            "lesson": "L1 MISS on MIRROR_PALINDROME: AI called SMALL, actual BIG(12) -> Adjust MIRROR_PALINDROME weight",
+            "timestamp": 1798736339265
+          },
           {
             "period": "20261231101010998",
             "regime": "MIRROR_PALINDROME",
@@ -556,35 +580,23 @@
             "outcome": "LOSS",
             "lesson": "L2 MISS on MIRROR_PALINDROME: AI called BIG, actual SMALL(10) -> Adjust MIRROR_PALINDROME weight",
             "timestamp": 1798734118622
-          },
-          {
-            "period": "20261231101010977",
-            "regime": "CHOPPY_MIXED",
-            "level": 1,
-            "basePred": "SMALL",
-            "aiPred": "SMALL",
-            "actualSize": "BIG",
-            "actualNumber": 14,
-            "outcome": "LOSS",
-            "lesson": "L1 MISS on CHOPPY_MIXED: AI called SMALL, actual BIG(14) -> Adjust CHOPPY_MIXED weight",
-            "timestamp": 1798733820929
           }
         ]
       },
       "recentLocks": [
         {
-          "targetPeriod": "20261231101010999",
-          "latestDrawPeriod": "20261231101010998",
-          "latestDrawNumber": 17,
+          "targetPeriod": "20261231101011021",
+          "latestDrawPeriod": "20261231101011020",
+          "latestDrawNumber": 13,
           "prediction": "BIG",
           "predictedDigit": 12,
           "singleJackpotDigit": 12,
           "predictedNumbers": [
-            11,
-            12
+            12,
+            14
           ],
-          "confidence": 91,
-          "rule": "11 BUILT-IN STRATEGIES ONLY · 11/11 ONLY -> BIG (7/11 · B · MIRROR AABAA · 2L 94%)",
+          "confidence": 94,
+          "rule": "11 BUILT-IN STRATEGIES ONLY · 11/11 ONLY -> BIG (9/11 · A+ · BALANCED · 2L 94%)",
           "currentLevel": 1,
           "recoveryMode": false,
           "aiInsight": null,

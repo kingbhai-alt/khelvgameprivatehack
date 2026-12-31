@@ -8207,9 +8207,9 @@
         }
       ]
     },
-    "totalTrades": 14,
+    "totalTrades": 15,
     "wins": 6,
-    "losses": 8,
+    "losses": 9,
     "jackpots": 1,
     "l1Wins": 4,
     "l2Wins": 2,
@@ -8232,9 +8232,9 @@
       "MIRROR_PALINDROME": {
         "wins": 3,
         "jackpots": 0,
-        "losses": 2,
-        "total": 5,
-        "winRatePct": 60
+        "losses": 3,
+        "total": 6,
+        "winRatePct": 50
       },
       "DRAGON_3+": {
         "wins": 0,
@@ -8268,6 +8268,25 @@
       "Always select 9X singleJackpotDigit strictly from the predicted 2-number pair."
     ],
     "recentTrades": [
+      {
+        "period": "20261231101011019",
+        "gameMode": "K3_1M",
+        "level": 1,
+        "regime": "MIRROR_PALINDROME",
+        "predictedSize": "SMALL",
+        "predictedPair": [
+          7,
+          10
+        ],
+        "predictedDigit": 7,
+        "actualNumber": 12,
+        "actualSize": "BIG",
+        "outcome": "LOSS",
+        "modelUsed": "google/gemma-3-12b-it",
+        "confidence": 90,
+        "lesson": "L1 MISS on MIRROR_PALINDROME: AI called SMALL, actual BIG(12) -> Adjust MIRROR_PALINDROME weight",
+        "timestamp": 1798736340033
+      },
       {
         "period": "20261231101010998",
         "gameMode": "K3_1M",
@@ -8535,7 +8554,7 @@
         "timestamp": 1798733821668
       }
     ],
-    "nvidiaTotal": 14,
+    "nvidiaTotal": 15,
     "nvidiaWins": 6
   },
   "3M": {
